@@ -1,0 +1,582 @@
+\section{Evolution of wireless networks, part 1}
+\label{sec:06a}
+
+This section presents the first generations of wireless networks, up to the Global
+System for Mobile Communications (GSM) and its data extensions. The generations are
+named 1G, 2G, 3G, 4G, 5G, and so on. For each generation, the section shows the
+motivation for the change and the technical solutions. Many of these technologies are
+now obsolete. Do not memorise their small details. They help to explain the core
+concepts and the evolution trends of each generation.
+
+\subsection{Introduction}
+
+This subsection gives the background for the study of mobile networks. It reviews
+wireless communication in general. Then it presents the first mobile telephone
+services.
+
+\subsubsection{Wireless communication}
+
+Radio transmission started at the end of the 19th century. Wireless communication is
+one of the fastest growing areas of telecommunications. Its main application areas are:
+
+\begin{itemize}
+      \item cellular systems;
+      \item satellite phones;
+      \item wireless local area networks;
+      \item personal area networks.
+\end{itemize}
+
+The two main advantages are mobility and cost savings.
+
+\begin{itemize}
+      \item Mobility: users can move and keep their communication. Other parties
+            contact a user with the same number or address, in any physical location.
+            Users can move freely in their home, workplace, city, region, country, and
+            in the world. Mobility must work for all kinds of services, not only for
+            telephony;
+      \item Cost savings: there is less cabling or no cabling. This makes the network
+            deployment easier in areas that are difficult to wire. The deployment takes
+            less time. Networks are possible where cables cannot be installed, for
+            example in historical buildings. Wireless networks also suit temporary
+            networks.
+\end{itemize}
+
+\subsubsection{Early mobile telephony}
+
+The Mobile Telephone System (MTS) was the first public mobile telephone system. Its
+commercial deployment started in 1946 in 25 cities in the USA. It was a car-based
+system. Only vehicles could carry the unit, because of its size and weight.
+
+The technical characteristics of MTS are:
+
+\begin{itemize}
+      \item Analogue system;
+      \item Half-duplex: only one side can transmit at a time. The user pushes a
+            ``push-to-talk'' button, as on a walkie-talkie;
+      \item Single base station (BS): one high-power transmitter covers the entire
+            operating area of the system;
+      \item Mobile units transmit to receiving sites. The sites are spread along the
+            operating area. They relay the voice calls to and from the BSs;
+      \item Manual switching: an operator establishes the calls;
+      \item Very limited number of channels: typically 3.
+\end{itemize}
+
+The Improved Mobile Telephone System (IMTS) is an enhancement of MTS. It was deployed
+in the 1960s. Its characteristics are:
+
+\begin{itemize}
+      \item Automatic call switching;
+      \item Full duplex: both sides can transmit at the same time;
+      \item Up to 23 channels;
+      \item BS coverage with a radius of $30$ to $50\,\mathrm{km}$.
+\end{itemize}
+
+A typical IMTS car unit was the Motorola TLD-1100 ``MJ''.
+
+\subsection{1G cellular systems}
+
+This subsection describes the first generation of cellular systems. It gives the
+general characteristics, the cellular concept, and the system architecture. Then it
+lists the main problems and reviews the main 1G systems.
+
+\subsubsection{General characteristics}
+
+The design of 1G systems started in the late 1960s. The first service trial took place
+in Chicago in 1978. Because of regulatory issues, the systems entered into operation
+only in the early 1980s. They descend from MTS and IMTS, and they are analogue. Their
+key innovation is the use of the cellular concept.
+
+\subsubsection{Cellular concept}
+
+Section~\ref{sec:01} introduces the cellular concept. In 1G, it replaces the single
+high-coverage BS of MTS and IMTS with many lower-coverage stations. The available
+spectrum is divided into channel sets. Neighbouring cells use different sets, to avoid
+interference, and non-adjacent cells reuse them. BSs connect to Mobile Switching
+Centres (MSCs), and the MSCs
+assign the channel sets to the cells. The assignment can be dynamic.
+
+Frequency reuse is the reason for the shorter coverage of the 1G BSs compared to IMTS.
+A cell must be small and its BS must use low power. Then a distant cell can use the
+same channels without interference. Reuse multiplies the number of simultaneous calls
+in the whole area. Example (added): a system has 395 voice channels and reuses three
+channel sets. Each cell gets about $395/3 \approx 131$ channels. Each of the three sets
+is used in many cells, so the whole area carries many more calls than 395.
+
+\subsubsection{1G system architecture}
+
+The 1G architecture is the three-level structure of Section~\ref{sec:01}. A core network
+connects to the MSCs. Each MSC controls several BSs, and each BS serves the Mobile Stations
+(MSs) of one cell.
+
+\subsubsection{Main problems of 1G}
+
+\begin{itemize}
+      \item No encryption: analogue signalling does not allow efficient encryption. With
+            a scanner, an attacker can listen to the control channels. Then the
+            attacker can easily eavesdrop on phone conversations. The attacker can also
+            clone mobile phones, that is, copy the user identification numbers, to
+            place illegal calls;
+      \item Inferior call quality: interference easily degrades analogue traffic, and
+            there are no error correction schemes;
+      \item Spectrum inefficiency: in analogue systems, one Radio Frequency (RF) carrier
+            serves only one user.
+\end{itemize}
+
+\subsubsection{Overview of 1G systems}
+
+The Advanced Mobile Phone System (AMPS) was the first commercial analogue system in the
+USA. It became operational in 1982/83 and carried voice only. It was also deployed
+in Canada, Central and South America, Australia, and other places. The AMPS shutdown in
+the USA was in February 2008. A typical early terminal was the Motorola DynaTAC 8000X
+(1983). It cost 4000 USD and had 8 hours of standby and 30 minutes of talk time.
+
+The technical characteristics of AMPS are:
+
+\begin{itemize}
+      \item Speech channels use Frequency Modulation (FM);
+      \item Control channels use Binary Frequency Shift Keying (BFSK) at $10\,\mathrm{kbps}$;
+      \item The spectrum is divided into $30\,\mathrm{kHz}$ channels;
+      \item $824$ to $849\,\mathrm{MHz}$: 416 upstream channels;
+      \item $869$ to $894\,\mathrm{MHz}$: 416 downstream channels;
+      \item In total, there are $2 \times 395$ voice channels and $2 \times 21$ control
+            channels. Check: $395 + 21 = 416$ channels in each direction.
+\end{itemize}
+
+Note (added): each band is $25\,\mathrm{MHz}$ wide, and $25\,\mathrm{MHz} / 30\,\mathrm{kHz}
+\approx 833$. The 416 channels per direction are about half of the band. In practice,
+two operators share each band.
+
+Europe used several different 1G systems:
+
+\begin{itemize}
+      \item Total Access Communications System (TACS): UK, Italy, Spain, Austria, and
+            Ireland;
+      \item Nordic Mobile Telephone (NMT): the Nordic countries and others;
+      \item C-450: Germany, and Portugal (1989 to 1999);
+      \item Radiocom: France;
+      \item Radio Telephone Mobile System: Italy.
+\end{itemize}
+
+The table compares the main 1G systems. Frequencies are in $\mathrm{MHz}$. The channel
+number shows two directions, for example $2 \times 300$.
+
+\begin{center}
+\small
+\begin{tabular}{p{2.6cm} p{1.6cm} p{1.9cm} p{2cm} p{2cm} p{2cm}}
+\toprule
+System & NTT & AMPS & TACS & NMT450 & C450 \\
+\midrule
+Region & Japan & USA, others & Several countries & Nordic, others & Germany, Portugal \\
+Downlink (BS) & 870--885 & 869--894 & 917--950 & 463--467 & 461--465 \\
+Uplink (MS) & 925--940 & 824--849 & 872--905 & 453--457 & 451--455 \\
+Channels & $2 \times 300$ & $2 \times 416$ & $2 \times 660$ & $2 \times 90$
+  & $2 \times 111$ \\
+Coverage (km) & 5 to 15 & 2 to 20 & 2 to 20 & 2 to 40 & 5 to 30 \\
+Signalling rate (kbps) & 0.3 & 10 & 8 & 1.2 & 5.28 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The slide asks why the coverage of 1G systems is shorter than the coverage of IMTS. The
+reason is frequency reuse, as explained above.
+
+\subsection{2G cellular systems}
+
+This subsection describes the second generation of cellular systems. It gives the
+general characteristics of 2G. Then it reviews the main 2G systems.
+
+\subsubsection{General characteristics}
+
+2G systems appeared in the early 1990s. They overcome several shortcomings of 1G and
+are completely digital. 2G was the first truly widespread generation of mobile
+communications, and it is used all over the world. In some countries, the number of 2G
+subscribers became higher than the number of fixed terminals. For the transition to 3G,
+2.5G systems added data operation.
+
+Advantages of 2G:
+
+\begin{itemize}
+      \item Security: digitised traffic is easy to encrypt, for confidentiality and
+            authentication. Sometimes operators failed to activate encryption. Even
+            with encryption, some weaknesses exist;
+      \item Robustness and reliability: the systems detect and correct errors. The voice
+            quality is better, and data applications are faster;
+      \item Efficient spectrum use: several users share one RF carrier. The system
+            assigns slots to users only when they have traffic. There are fewer
+            retransmissions, and data compression is possible.
+\end{itemize}
+
+2G systems allow the use of Time Division Multiple Access (TDMA) and Code Division
+Multiple Access (CDMA). The benefits are:
+
+\begin{itemize}
+      \item Natural integration with the digital wireline network;
+      \item Flexibility for mixed voice and data communications;
+      \item Easy support of new services;
+      \item Potential for capacity increase, when more efficient speech coders are
+            developed;
+      \item Reduced RF transmit power;
+      \item Reduced system complexity;
+      \item Mobile-assisted handoffs;
+      \item Fewer radio transceivers.
+\end{itemize}
+
+\subsubsection{Overview of 2G systems}
+
+\begin{itemize}
+      \item GSM: the common pan-European standard and the most popular 2G technology.
+            The European Telecommunications Standards Institute (ETSI) led the
+            standardisation. The first commercial deployment was in 1991. GSM works in
+            several bands: 450, 850 (for example USA and Canada), 900, 1800, and
+            $1900\,\mathrm{MHz}$. The structure is channels, divided into frames,
+            divided into time slots. It supports voice or low data rates
+            ($9.6$ to $14.4\,\mathrm{kbps}$). A later subsection gives more detail;
+      \item Digital AMPS (D-AMPS): it is based on IS-54 (1993) and IS-136 (1996). These
+            are time-slot-based 2G systems from the USA. D-AMPS is compatible with
+            AMPS. Mobile terminals can be dual mode (AMPS or D-AMPS). The digital
+            channels overlay the $30\,\mathrm{kHz}$ AMPS carriers. The reason (added)
+            is that an operator can keep the existing spectrum and migrate users
+            step by step. Handoffs are mobile-assisted: the terminals measure and
+            report the perceived signal strength. The data rate is low, typically
+            $3\,\mathrm{kbps}$;
+      \item D-AMPS+: an enhancement of D-AMPS for data, with rates of $9.6$ to
+            $19.2\,\mathrm{kbps}$;
+      \item IS-95, also known as cdmaOne: it was developed in 1993 and uses CDMA. The
+            first commercial systems started in 1995 (South Korea, Hong Kong) and in
+            1996 (USA). It supports data at $4.8$ and $14.4\,\mathrm{kbps}$;
+      \item IS-95b, also known as cdmaTwo: it supports $115.2\,\mathrm{kbps}$ by
+            pipelining eight simultaneous transmissions. Check:
+            $8 \times 14.4 = 115.2\,\mathrm{kbps}$;
+      \item High Speed Circuit Switched Data (HSCSD) and General Packet Radio Service
+            (GPRS): extensions of GSM for data applications at higher rates. The last
+            subsections describe them.
+\end{itemize}
+
+\subsection{GSM}
+
+This subsection studies GSM, the most widely used 2G system. It starts with the
+objectives, the variants, and the services. Then it explains the network architecture,
+the transmission and frame structures, the control channels, SMS support, and the data
+extensions.
+
+\subsubsection{Objectives and variants}
+
+GSM stands for Global System for Mobile Communications. The initial objectives were:
+
+\begin{itemize}
+      \item Good subjective speech quality;
+      \item Low terminal and service cost;
+      \item Support for international roaming;
+      \item Ability to support handheld terminals;
+      \item Spectral efficiency;
+      \item Support for a range of new services and facilities.
+\end{itemize}
+
+GSM is the unified 2G standard in Europe. It has a large market and is deployed in many
+countries around the world.
+
+\begin{center}
+\small
+\begin{tabular}{p{2.4cm} p{2.6cm} p{2.6cm} p{5cm}}
+\toprule
+Variant & Uplink (MHz) & Downlink (MHz) & Comments \\
+\midrule
+GSM 900 & 890--915 & 935--960 & First to be used \\
+GSM 1800 (DCN) & 1710--1785 & 1805--1880 & Europe only. Also known as Digital
+  Communications Network \\
+GSM 1900 (PCS) & 1850--1910 & 1930--1990 & America. Also known as Personal
+  Communications System \\
+GSM 450 & 450.4--457.6 or 478--486 & 460.4--467.6 or 488.8--496 & Provides a
+  migration path from the 1G NMT standard, which uses this frequency \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{GSM services}
+
+\begin{itemize}
+      \item Voice telephony;
+      \item Data services: send and receive data at up to $9.6\,\mathrm{kbps}$, and
+            Group 3 facsimile (fax);
+      \item Short Message Service (SMS);
+      \item Cell Broadcast Service (CBS);
+      \item Additional services: call forwarding, voice mail, call barring (incoming or
+            outgoing), caller identification, call waiting, and multiparty
+            conversations.
+\end{itemize}
+
+\subsubsection{GSM network architecture}
+
+A GSM network has three parts: the mobile station, the Base Station Subsystem (BSS),
+and the network subsystem. The mobile station connects to a BS through the Um
+interface. The BSS connects to the network subsystem through the A interface. The
+network subsystem connects to other networks, such as the Public Switched Telephone
+Network (PSTN), the Integrated Services Digital Network (ISDN), and other MSCs.
+
+\paragraph{Mobile station (MS).} It has two parts:
+
+\begin{itemize}
+      \item Terminal equipment (TE): the device. The International Mobile Equipment
+            Identity (IMEI) identifies it uniquely. The IMEI identifies the
+            manufacturer and the serial number of the unit;
+      \item Subscriber Identification Module (SIM): a card that holds the International
+            Mobile Subscriber Identity (IMSI) and the actual telephone number of the
+            user. A password or Personal Identification Number (PIN) protects it. It
+            enables access to services on any terminal, and so it gives personal
+            mobility.
+\end{itemize}
+
+The MS and the BS interact through the Um interface. This is the air interface, also
+called the radio link.
+
+\paragraph{Base Station Subsystem (BSS).}
+
+\begin{itemize}
+      \item Base Station (BS), also called Base Transceiver Station (BTS): it handles the
+            radio link protocols with the MSs. It manages the frequencies and the
+            handover;
+      \item Base Station Controller (BSC): it manages the radio resources of one or more
+            cells. It interacts with the MSCs.
+\end{itemize}
+
+The BS and the BSC can be in the same place. They interact through the standard Abis
+interface. A BSC can also be in the same place as an MSC.
+
+\paragraph{Network subsystem.}
+
+\begin{itemize}
+      \item Mobile Switching Centre (MSC): the central component. It switches the user
+            calls and handles the mobile subscribers: registration, authentication,
+            location updating, handovers, call routing, and roaming. A Gateway MSC
+            (GMSC) connects the GSM network to other networks;
+      \item Home Location Register (HLR): it holds all administrative information on the
+            subscribers, including the current location of the MSs. A GSM network has
+            one logical HLR, but it can be distributed;
+      \item Visitor Location Register (VLR): it supports roaming. It holds selected
+            information from the HLR of the MS. It is implemented together with the
+            MSC;
+      \item Equipment Identity Register (EIR): it lists all valid MSs (IMEI) of the
+            network. An IMEI can become invalid, or black-listed, for example for stolen
+            equipment or for equipment that cannot use the network;
+      \item Authentication Centre (AuC): it stores the authentication and encryption data
+            of the users. The SIM cards also store this data.
+\end{itemize}
+
+The entities of the network subsystem interact with the Signalling System Number 7
+(SS7) protocol. Some wired telecommunications systems, such as ISDN, also use SS7.
+
+\subsubsection{GSM transmission characteristics}
+
+GSM combines Frequency Division Multiple Access (FDMA) and TDMA.
+
+\begin{itemize}
+      \item A bandwidth of $25\,\mathrm{MHz}$ is divided into 124 carrier frequency
+            channels. Each channel is $200\,\mathrm{kHz}$ wide. Check:
+            $124 \times 0.2 = 24.8\,\mathrm{MHz}$, and the rest is a guard band;
+      \item Each carrier is divided in the time domain;
+      \item The network assigns one or more carrier frequencies to each BS;
+      \item Each $200\,\mathrm{kHz}$ channel carries $270.8\,\mathrm{kbps}$;
+      \item A time frame has 8 slots (Time Division Multiplexing, TDM). Typically, 2
+            slots carry signalling and 2 slots (uplink and downlink) carry the circuit
+            mode traffic.
+\end{itemize}
+
+For GSM 900, the first uplink carrier is $890.2\,\mathrm{MHz}$ and the last is
+$914.8\,\mathrm{MHz}$. The downlink carriers go from $935.2$ to $959.8\,\mathrm{MHz}$.
+The uplink and downlink of a pair are $45\,\mathrm{MHz}$ apart (added).
+
+\subsubsection{GSM frame structure for traffic channels}
+
+A multiframe has 26 frames. Two of them are control signalling frames. A frame has 8
+slots. A slot has 156.25 bits and lasts $0.577\,\mathrm{ms}$. The fields of a slot are:
+
+\begin{enumerate}
+      \item 3 head bits;
+      \item 57 traffic bits;
+      \item 1 stealing bit;
+      \item 26 training bits;
+      \item 1 stealing bit;
+      \item 57 traffic bits;
+      \item 3 tail bits;
+      \item 8.25 guard bits.
+\end{enumerate}
+
+Check: $3 + 57 + 1 + 26 + 1 + 57 + 3 + 8.25 = 156.25$ bits. The slot rate is
+$156.25 / 0.577\,\mathrm{ms} \approx 270.8\,\mathrm{kbps}$, the channel rate.
+
+The functions of the fields are:
+
+\begin{itemize}
+      \item Head and tail bits: ramp the signal up and down, for synchronisation;
+      \item Training sequence: a fixed sequence of 26 bits. The receiver uses it for
+            equalisation, that is, to correct the distortion of the radio channel;
+      \item Stealing bits: identify the slot as data or control;
+      \item Traffic bits: carry the user traffic;
+      \item Guard interval: separates the slots. It accounts for the propagation delay
+            between the MS and the BS, so that the MSs do not miss consecutive slots.
+            The slide states that, with this guard interval, the MS-BS distance can be
+            up to $35\,\mathrm{km}$.
+\end{itemize}
+
+Correction (added): the bit duration is $0.577\,\mathrm{ms} / 156.25 \approx
+3.69\,\mu\mathrm{s}$. The guard of 8.25 bits lasts $8.25 \times 3.69 \approx
+30.5\,\mu\mathrm{s}$. The signal travels to the BS and back in this time. At $3 \times
+10^{8}\,\mathrm{m/s}$, this gives a round trip of about $9.1\,\mathrm{km}$, so a
+distance of about $4.6\,\mathrm{km}$. The $35\,\mathrm{km}$ range needs a timing
+advance: the BS tells each MS to transmit earlier by its own delay.
+
+Frame timing and data rate:
+
+\begin{itemize}
+      \item 8 slots make a GSM frame of $8 \times 0.577 = 4.615\,\mathrm{ms}$;
+      \item The network assigns each MS one slot in a frame;
+      \item The rate of one slot is $270.8\,\mathrm{kbps} / 8 = 33.9\,\mathrm{kbps}$;
+      \item Forward Error Correction (FEC) and encryption reduce the user rate to
+            $9.6\,\mathrm{kbps}$;
+      \item In each multiframe of 26 frames, two frames carry control signalling;
+      \item The stolen frames are not always the same. They move by one frame for every
+            multiframe. The slide asks why and gives no answer. A probable reason
+            (added): the control loss does not always hit the same part of the speech,
+            and it is spread over all slots.
+\end{itemize}
+
+\subsubsection{GSM frame structure for control channels}
+
+The control channels use a multiframe of 51 frames. Each frame has 8 slots of 156.25
+bits and $0.577\,\mathrm{ms}$. There are four types of control slots:
+
+\begin{itemize}
+      \item Frequency correction slot: synchronises the MS with the master frequency of
+            the system;
+      \item Synchronisation slot: synchronises the MS and the BS in time;
+      \item Access slot: the MS uses it to request a slot assignment;
+      \item Dummy slot: fills empty slots.
+\end{itemize}
+
+\subsubsection{GSM control channels}
+
+Idle MSs access the control channels. They exchange the signalling information needed to
+switch to dedicated mode. Active MSs access them for handover and other information.
+The channels are defined inside the 51-frame multiframe. The types are:
+
+\begin{itemize}
+      \item Broadcast Control Channel (BCCH);
+      \item Frequency Correction Channel (FCCH);
+      \item Synchronisation Channel (SCH);
+      \item Random Access Channel (RACH);
+      \item Paging Channel (PCH);
+      \item Access Grant Channel (AGCH).
+\end{itemize}
+
+\subsubsection{GSM support for SMS}
+
+The Short Messaging Service Centre (SMSC) stores and forwards short messages. The MS
+sends an SMS to the MSC through a signalling channel. An SMS contains:
+
+\begin{itemize}
+      \item the text;
+      \item the Mobile Station International Subscriber Directory Number (MSISDN) of the
+            destination party, that is, the telephone number;
+      \item the address of the SMSC.
+\end{itemize}
+
+If the network cannot deliver the message, it can set the message waiting flag in the
+HLR. A specific Application Programming Interface (API) lets applications send and
+receive large volumes of SMS without a mobile device.
+
+\subsubsection{Data extensions of GSM}
+
+HSCSD is a simple upgrade of GSM. It is circuit switched.
+
+\begin{itemize}
+      \item It aggregates two, three, or four slots per frame, to get higher data rates;
+      \item The maximum rate is $38.4\,\mathrm{kbps}$. Check: $4 \times 9.6 = 38.4$;
+      \item It supports asymmetric links.
+\end{itemize}
+
+GPRS also uses slot aggregation, but it is packet switched. Packet switching uses the
+bandwidth efficiently. The rates go from $14.4$ to $115.2\,\mathrm{kbps}$, in symmetric
+and asymmetric configurations. Check (added): $8 \times 14.4 = 115.2\,\mathrm{kbps}$,
+that is, all 8 slots at the highest rate of one slot.
+
+\subsection{General Packet Radio Service}
+
+GPRS enhances the GSM standard. It transports data efficiently and lets wireless
+devices access the Internet. GPRS is an end-to-end packet-switched network. Its
+advantages are:
+
+\begin{itemize}
+      \item Higher data rates;
+      \item Charging by volume and not by time: the user pays for the download, and not
+            for the time spent reading it;
+      \item Idle data calls do not waste air interface resources;
+      \item Reduced call set-up time;
+      \item ``Always on'': the user does not need to disconnect the call to save costs;
+      \item Enhanced mobility support: connections are not dropped, because the logical
+            GPRS connection is independent of the physical connection to the network.
+\end{itemize}
+
+\subsubsection{Multislot operation}
+
+In circuit-switched GSM, a subscriber uses a single Traffic Channel (TCH). In GPRS, the
+subscriber is not bound to a single TCH. If more than one timeslot is available when a
+subscriber wants to send or receive data, the network can give several timeslots to one
+subscriber. This is multislot operation. A timeslot carries Packet Data Traffic Channel
+(PDTCH) bursts. The bursts of different users can share one timeslot in turn. For
+example, the bursts of user 1, user 2, user 1 again, and user 3 follow each other.
+
+The multislot class sets the maximum number of timeslots:
+
+\begin{center}
+\begin{tabular}{c c c c}
+\toprule
+Multislot class & Downlink & Uplink & Sum \\
+\midrule
+8 & 4 & 1 & 5 \\
+10 & 4 & 2 & 5 \\
+12 & 4 & 4 & 5 \\
+32 & 5 & 3 & 6 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+GPRS and GSM can work together. Different coding schemes increase the data transfer
+speed. Enhanced Datarates for GSM Evolution (EDGE), also called Enhanced GPRS, is a new
+modulation and coding scheme that increases the data transmission speed.
+
+\subsubsection{GPRS network elements}
+
+GPRS adds three new network components to the GSM network:
+
+\begin{itemize}
+      \item Packet Control Unit (PCU): it extends the BSC;
+      \item Serving GPRS Support Node (SGSN): it corresponds to the MSC;
+      \item Gateway GPRS Support Node (GGSN): it connects to the Internet.
+\end{itemize}
+
+The BSC and the PCU connect to the SGSN through the Gb interface. The SGSN connects to
+the GGSN through the Gn interface. The GGSN connects to the Internet through the Gi
+interface. The SGSN connects to the HLR through the Gr interface, and the GGSN connects
+to the HLR through the Gc interface. The BSC also keeps its A interface to the
+circuit-switched GSM network. A full system also has a charging gateway, which connects
+through the Ga interface to a billing centre. A GPRS backbone links the nodes. Firewalls
+and a border gateway protect it, and the Gp interface connects it to other Public Land
+Mobile Networks (inter-PLMN).
+
+The PCU performs these functions:
+
+\begin{itemize}
+      \item Assigns timeslots to subscribers in the uplink direction, when the mobile
+            device requests them;
+      \item Assigns timeslots to subscribers in the downlink direction, for data that
+            arrives from the core network;
+      \item Controls the flow of data in the uplink and downlink directions, and
+            prioritises the traffic;
+      \item Checks for errors and retransmits lost or faulty frames;
+      \item Pages the subscribers.
+\end{itemize}
+
+The SGSN manages the user plane and the signalling plane. The Gb interface links the
+radio access network (PCU) to the core network (SGSN). It uses Frame Relay (FR), E-1, or
+IP. The Gn interface inside the core network uses IP, Ethernet, or Asynchronous Transfer
+Mode (ATM).

@@ -1,0 +1,380 @@
+\section{Security in the OSI model and history of encryption}
+\label{sec:02}
+
+A network protocol stack divides communication into layers. Each layer offers its
+own security solutions. This lecture compares the layers, introduces the basic
+vocabulary of cryptography, shows the oldest ciphers, and describes Transport
+Layer Security (TLS).
+
+\subsection{Layers of the OSI and TCP/IP models}
+
+The Open Systems Interconnection (OSI) model has seven layers. The Transmission
+Control Protocol/Internet Protocol (TCP/IP) model has four layers. Each layer in
+the TCP/IP model groups one or more OSI layers.
+
+\begin{tabular}{@{}p{2.6cm}p{3cm}p{7.6cm}@{}}
+      \toprule
+      OSI layer & TCP/IP layer & Description \\
+      \midrule
+      7 Application & 4 Application & Services, end user applications \\
+      6 Presentation & 4 Application & Data formats, encryption, compression \\
+      5 Session & 4 Application & Handles sessions \\
+      4 Transport & 3 Transport & Reliable data transport (TCP, UDP) \\
+      3 Network & 2 Internet & Path for data, logical addressing, routing (IP) \\
+      2 Data link & 1 Network access & Physical addressing (MAC), error detection \\
+      1 Physical & 1 Network access & Transmission over the medium (bitstreams) \\
+      \bottomrule
+\end{tabular}
+
+\subsection{Security in the TCP/IP layers}
+
+An attacker can target any layer. Therefore, a designer must secure all layers.
+However, the designer does not need to secure all layers at the same time. The
+use case decides which layers need protection.
+
+The table lists the protocols of each layer and the security solutions for the
+layer.
+
+\begin{tabular}{@{}p{3cm}p{4.8cm}p{5.2cm}@{}}
+      \toprule
+      Layer & Protocols and standards & Security solutions \\
+      \midrule
+      4 Application & HTTP, FTP, SMTP, POP, DNS, DHCP, SSH, SNMP & HTTPS (secure HTTP) \\
+      3 Transport & TCP, UDP, SCTP, QUIC & TLS (Transport Layer Security) \\
+      2 Internet & IPv4, ARP, IPv6, ICMP & IPsec (IP Security), VPN (Virtual Private Network) \\
+      1 Network access & Ethernet, WiFi, PPP, 5G NR & Security mechanisms, for example 802.1X \\
+      \bottomrule
+\end{tabular}
+
+The slides write 802.11X for the network access example. The correct name of the
+standard is IEEE 802.1X.
+
+The protection at each layer has a different scope:
+
+\begin{itemize}
+      \item Application layer: protects one specific service. Examples of protocols at
+            this layer are S/MIME, SMTP, HTTP and DNS;
+      \item Transport layer: TLS and QUIC give a common protection to all
+            applications and services;
+      \item Network layer: IPsec and VPN give an extra layer of protection. They can
+            also protect the information in the IP addresses.
+\end{itemize}
+
+\subsubsection{Example: Instagram}
+
+The Instagram application uses HTTPS. HTTPS needs the support of TLS. Therefore,
+the application layer uses HTTP (HTTPS) and the transport layer uses TLS. The
+network access layer can also be secured. A VPN to access Instagram does not make
+sense, because HTTPS and TLS already protect the data.
+
+\subsubsection{Example: an organization}
+
+An organization can use HTTPS with the support of TLS. It can also need specific
+security through a Virtual Private Network (VPN). A VPN gives remote access to the
+infrastructure of the organization. For example, with a VPN to the infrastructure
+of DEI, a user at home can access the same resources as a user who is physically
+at DEI. The network access layer can also be secured.
+
+\subsection{Introduction to cryptography}
+
+This subsection gives the base of cryptography. It starts with the context and the
+main concepts. Then it shows the notation for confidentiality, public key encryption,
+and digital signatures.
+
+\subsubsection{Context and concepts}
+
+Cryptology is the science of secret communication. It has two branches:
+cryptography and cryptanalysis. This course focuses on cryptography.
+
+\begin{itemize}
+      \item Cryptography: the science of securing communication against an adversary.
+            It includes symmetric ciphers, asymmetric ciphers and protocols;
+      \item Cryptanalysis: the science and art of breaking cryptosystems. It includes
+            classical cryptanalysis (mathematical analysis and brute-force attacks),
+            implementation attacks and social engineering;
+      \item Symmetric cipher: a cipher based on one shared secret key;
+      \item Asymmetric cipher: a cipher based on two keys, one public key and one
+            private key;
+      \item Protocol: a procedure that performs a complex security function with
+            encryption algorithms. TLS is an example.
+\end{itemize}
+
+\subsubsection{Notation and generic setting for confidentiality}
+
+Alice and Bob want to communicate securely. This is a use case for confidentiality.
+Eve is an adversary. She reads the encrypted message $c$ on the channel, but she
+cannot read the plaintext.
+
+The notation is:
+
+\begin{itemize}
+      \item $m$: the plaintext message;
+      \item $Gen$: the key generation algorithm;
+      \item $k$: the key;
+      \item $E$: the encryption algorithm;
+      \item $c$: the encrypted message;
+      \item $D$: the decryption algorithm.
+\end{itemize}
+
+Alice encrypts and Bob decrypts. Decryption of an encrypted message gives back
+the original message:
+
+\[
+      c = E(k, m) \qquad m = D(k, c) \qquad D(k, E(k, m)) = m
+\]
+
+\subsubsection{Public key encryption}
+
+In public key encryption, each user has two keys:
+
+\begin{itemize}
+      \item Public key: everyone can know it;
+      \item Secret key: only the owner knows it.
+\end{itemize}
+
+A message encrypted with one key of the pair can be decrypted only with the other
+key. This simplifies key distribution. The users distribute only the public key,
+and it needs no secrecy.
+
+Public key encryption is much less efficient than secret key encryption. Practical
+systems use a combination of both types:
+
+\begin{itemize}
+      \item Public key encryption: establishes and exchanges a secret key;
+      \item Secret key encryption: uses the secret key to encrypt the actual data.
+\end{itemize}
+
+\subsubsection{Digital signatures}
+
+A digital signature is the public key equivalent of a Message Authentication Code
+(MAC).
+
+\subsection{Historical perspective of cryptography}
+
+Old ciphers show the ideas that modern cryptography uses. This subsection presents the
+Caesar cipher, the shift cipher, and the mono-alphabetic substitution cipher. It ends
+with the Enigma machine.
+
+\subsubsection{Caesar cipher}
+
+The Caesar cipher shifts each letter of the alphabet three places forward. The
+cipher has no key. An attacker who knows the algorithm can decrypt the message.
+
+For example, the plaintext below gives the ciphertext below it. The letter b
+becomes E, the letter e becomes H, and so on:
+
+\begin{center}
+      \texttt{begintheattacknow} $\rightarrow$ \texttt{EHJLQWKHDWWDFNQRZ}
+\end{center}
+
+\subsubsection{Shift cipher}
+
+The shift cipher is a variation of the Caesar cipher. The key $k$ is the number of
+places to shift, with $0 < k < 25$. The encryption of a message $m_1 \dots m_l$ is
+$c_1 \dots c_l$, where each letter is converted with:
+
+\[
+      c_i = (m_i + k) \bmod 26
+\]
+
+The shift cipher is still too easy to break by a brute-force attack, because only
+26 keys are possible. The lesson is that the key space must be large enough: more
+than $2^{70}$ keys.
+
+\subsubsection{Mono-alphabetic substitution cipher}
+
+This cipher maps each letter of the alphabet one-to-one to another arbitrary
+letter. For example, a becomes M, b becomes D, and c becomes W.
+
+The key space has $26! = 26 \times 25 \times 24 \times \dots \times 2 \times 1
+\approx 2^{88}$ keys. This is much larger than $2^{70}$. A brute-force attack is
+infeasible, but the cipher is still not secure. An attacker can use the
+statistical patterns of the language.
+
+\subsubsection{Enigma machine}
+
+The Enigma machine was an encryption device of World War II. The Germans invented
+it and used it to communicate with their U-boat fleet. It had several versions
+in the Enigma series.
+
+\begin{itemize}
+      \item Technology: a combination of mechanical and electronic systems;
+      \item Algorithm: symmetric key, the same key encrypts and decrypts;
+      \item Key: rotors, a daily key and wire settings determine the key in use;
+      \item Cryptanalysis: the Allies cracked Enigma. They used electronic computers,
+            thousands of hours, many scientists (including Alan Turing) and a bit of
+            luck.
+\end{itemize}
+
+\subsection{Transport Layer Security}
+
+TLS is not one protocol. It has two layers of protocols:
+
+\begin{itemize}
+      \item TLS Record Protocol: gives basic security services to the higher layer
+            protocols, in particular the Hypertext Transfer Protocol (HTTP);
+      \item TLS management protocols: three higher layer protocols manage the TLS
+            exchanges. They are the Handshake Protocol, the Change Cipher Spec
+            Protocol and the Alert Protocol.
+\end{itemize}
+
+\subsubsection{Connections and sessions}
+
+A TLS connection has these properties:
+
+\begin{itemize}
+      \item Transport: it is a transport that provides a suitable type of service;
+      \item Relationship: for TLS, the connections are peer-to-peer relationships;
+      \item Lifetime: the connections are transient;
+      \item Session: every connection is associated with one session.
+\end{itemize}
+
+A TLS session has these properties:
+
+\begin{itemize}
+      \item Definition: it is an association between a client and a server;
+      \item Creation: the Handshake Protocol creates it;
+      \item Parameters: it defines a set of cryptographic security parameters. Many
+            connections can share these parameters;
+      \item Purpose: it avoids the expensive negotiation of new security parameters
+            for each connection.
+\end{itemize}
+
+\subsubsection{Session state}
+
+The session state has these elements:
+
+\begin{itemize}
+      \item Session identifier: an arbitrary byte sequence that the server chooses to
+            identify an active or resumable session state;
+      \item Peer certificate: an X.509 v3 certificate of the peer. This element can be
+            null;
+      \item Compression method: the algorithm that compresses the data before
+            encryption;
+      \item Cipher spec: it specifies the bulk data encryption algorithm and the hash
+            algorithm for the MAC calculation. It also defines cryptographic
+            attributes such as the \texttt{hash\_size};
+      \item Master secret: a 48-byte secret that the client and the server share;
+      \item Is resumable: a flag that shows if the session can start new connections.
+\end{itemize}
+
+\subsubsection{Connection state}
+
+The connection state has these elements:
+
+\begin{itemize}
+      \item Server and client random: byte sequences that the server and the client
+            choose for each connection;
+      \item Server write MAC secret: the secret key for MAC operations on data that the
+            server sends;
+      \item Client write MAC secret: the secret key for MAC operations on data that the
+            client sends;
+      \item Server write key: the secret encryption key for data that the server
+            encrypts and the client decrypts;
+      \item Client write key: the symmetric encryption key for data that the client
+            encrypts and the server decrypts;
+      \item Initialization Vector (IV): a block cipher in CBC mode needs an IV for each
+            key. The Handshake Protocol first initializes this field. The final
+            ciphertext block of each record is the IV for the next record;
+      \item Sequence numbers: each party keeps separate sequence numbers for the sent
+            and the received messages of each connection. A party sets the
+            applicable sequence number to zero when it sends or receives a change
+            cipher spec message. A sequence number cannot exceed $2^{64} - 1$.
+\end{itemize}
+
+\subsubsection{Record Protocol}
+
+The TLS Record Protocol gives two services to the TLS connections:
+
+\begin{itemize}
+      \item Confidentiality: the Handshake Protocol defines a shared secret key. The
+            protocol uses this key for conventional encryption of the TLS payloads;
+      \item Message integrity: the Handshake Protocol also defines a shared secret key
+            that forms a MAC.
+\end{itemize}
+
+The Record Protocol processes the application data in these steps:
+
+\begin{enumerate}
+      \item Fragment: the protocol splits the application data into fragments;
+      \item Compress: the protocol compresses each fragment;
+      \item Add MAC: the protocol adds a MAC to the compressed fragment;
+      \item Encrypt: the protocol encrypts the compressed fragment and the MAC;
+      \item Append record header: the protocol adds the record header.
+\end{enumerate}
+
+\subsubsection{Handshake Protocol}
+
+The Handshake Protocol negotiates the security parameters of a connection. RFC 8446
+defines it. It has these tasks:
+
+\begin{itemize}
+      \item Key exchange: the parties exchange the security capabilities of the client
+            and the server, and they establish shared secrets;
+      \item Extensions: the parties negotiate extensions;
+      \item Server parameters: the server shares its parameters;
+      \item Authentication: the parties authenticate the messages.
+\end{itemize}
+
+The TLS 1.3 handshake has three phases (RFC 8446):
+
+\begin{sloppypar}
+\begin{enumerate}
+      \item Key exchange: the client sends a \texttt{ClientHello} message. It has a
+            \texttt{key\_share}, \texttt{signature\_algorithms}, optional
+            \texttt{psk\_key\_exchange\_modes} and an optional \texttt{pre\_shared\_key};
+      \item Server parameters: the server answers with a \texttt{ServerHello} message.
+            It has a \texttt{key\_share} and an optional \texttt{pre\_shared\_key}. The
+            server then sends \texttt{EncryptedExtensions} and an optional
+            \texttt{CertificateRequest};
+      \item Authentication: the server sends an optional \texttt{Certificate},
+            \texttt{CertificateVerify} and \texttt{Finished}. The client then sends
+            an optional \texttt{Certificate}, \texttt{CertificateVerify} and
+            \texttt{Finished}. After this, both parties exchange application data.
+\end{enumerate}
+\end{sloppypar}
+
+In the message flow, a message in braces uses keys from a
+\texttt{handshake\_traffic\_secret}. Application data uses keys from an
+\texttt{application\_traffic\_secret}. An asterisk marks an optional message or an
+extension that the parties do not always send.
+
+Previous versions of TLS had a slower handshake. They also included legacy
+encryption algorithms. For example, some did not perform authentication.
+
+\subsubsection{TLS versions}
+
+\begin{itemize}
+      \item v1.3: the most current version. Use it because it is more secure;
+      \item v1.2: acceptable, but migration to v1.3 is better for performance and
+            security;
+      \item v1.1: not recommended. It is deprecated and uses algorithms that are not
+            safe.
+\end{itemize}
+
+\subsubsection{Example: TLS with Instagram}
+
+The OpenSSL command below connects to the TLS server of Instagram and shows the
+messages:
+
+\begin{center}
+      \small\texttt{openssl s\_client -connect instagram.com:443 -msg -msgfile test.txt}
+\end{center}
+
+The client sends a \texttt{ClientHello} (TLS 1.3, length 0x0605). The server
+answers in this order:
+
+\begin{enumerate}
+      \item \texttt{ServerHello} (length 0x04ba);
+      \item \texttt{ChangeCipherSpec} (length 0x0001);
+      \item \texttt{EncryptedExtensions} (length 0x0006);
+      \item \texttt{Certificate} (length 0x0b48);
+      \item \texttt{CertificateVerify} (length 0x004e);
+      \item \texttt{Finished} (length 0x0024).
+\end{enumerate}
+
+The client then sends a \texttt{ChangeCipherSpec} (length 0x0001) and a
+\texttt{Finished} message (length 0x0024). Last, the server sends a
+\texttt{NewSessionTicket} (length 0x009c). A record header of length 0x0005 comes
+before each message. OpenSSL labels the first client record header as TLS 1.0 and
+the other record headers as TLS 1.2.

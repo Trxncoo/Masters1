@@ -1,0 +1,954 @@
+\section{DNS}
+\label{sec:02}
+
+This section explains the Domain Name System (DNS). It covers the hierarchical
+namespace, the types of servers, the name translation process, the resource
+records, the configuration of clients and servers with BIND, and the query
+tools. It ends with DNS attacks and the need for DNS security.
+
+\subsection{Introduction}
+
+This subsection introduces the purpose of DNS. It then lists the design problems that
+the system must solve.
+
+\subsubsection{Key concepts}
+
+DNS identifies machines on the Internet with a textual
+name, in addition to the IP address. A person remembers a name more easily than a
+number.
+
+DNS is a distributed database that maps machine names (host names) to IP addresses.
+It is based on hierarchical delegation of domains. A domain that is managed as a
+unit is a zone. The owner of a zone manages its database alone. The owner can
+define new subdomains. These subdomains also become autonomous.
+
+\subsubsection{Design challenges}
+
+The design of DNS must answer these questions:
+
+\begin{itemize}
+      \item Distribution: how to make DNS a massively distributed, successively
+            delegated, and loosely coupled database;
+      \item Changes: how to handle database changes, for example new names;
+      \item Resilience: how to give resilience and load balancing.
+\end{itemize}
+
+The next sections show the answers: delegation (zones), master and slave servers,
+and caching.
+
+\subsection{DNS hierarchy}
+
+This subsection describes how DNS organizes names in a tree. It covers the levels of
+the namespace and the top-level domains. It ends with the mapping from IP addresses
+to names.
+
+\subsubsection{The namespace}
+
+The DNS namespace is an inverted tree. The levels are:
+
+\begin{enumerate}
+      \item the root (written ``\texttt{.}'');
+      \item the top-level domains;
+      \item the subdomains;
+      \item the subdomains of the subdomains, and so on.
+\end{enumerate}
+
+The DNS server of each domain knows two things:
+
+\begin{itemize}
+      \item Own machines: the mapping between names and addresses of all machines that
+            belong to this domain;
+      \item Subdomains: the mapping between each defined subdomain and the DNS servers
+            of that subdomain.
+\end{itemize}
+
+A domain defines subdomains and delegates the responsibility for them. In this way,
+the whole name space is managed without a central database. The mapping information
+is spread across thousands or millions of DNS servers. Each domain corresponds to a
+zone. Examples are \texttt{uc.pt.}, \texttt{dei.uc.pt.}, and
+\texttt{210.137.193.in-addr.arpa.}.
+
+To create a subdomain, the owner of the parent zone delegates it. For example, the
+path \texttt{.pt.}, \texttt{.uc.pt.}, \texttt{.dei.uc.pt.}, \texttt{lgsr.dei.uc.pt.}
+has three delegations. At each step, the parent zone has NS records that point to
+the servers of the child zone.
+
+The slide diagram shows the tree. The root has the organizational domains below it
+(\texttt{edu}, \texttt{int}, \texttt{net}, \texttt{org}, \texttt{mil},
+\texttt{gov}, \texttt{com}), the geographic domains (\texttt{fr}, \texttt{pt},
+\texttt{es}), and the \texttt{arpa} domain, which contains \texttt{in-addr}. Under
+\texttt{pt} is \texttt{uc}. Under \texttt{uc} are \texttt{mat} and \texttt{dei}.
+Under \texttt{dei} is the host \texttt{eden}.
+
+\subsubsection{Top-level domains}
+
+A Top-Level Domain (TLD) has one of these types:
+
+\begin{itemize}
+      \item Generic domains, unsponsored: historically they have three characters. Examples
+            are \texttt{com}, \texttt{edu}, \texttt{gov}, \texttt{int}, \texttt{mil},
+            \texttt{net}, \texttt{org}, \texttt{biz}, \texttt{travel}, and
+            \texttt{museum};
+      \item Generic domains, sponsored: private companies buy and operate them. Examples
+            are \texttt{barclays}, \texttt{amsterdam}, and \texttt{berlin};
+      \item Country-code TLDs: they have two characters. The characters are the ISO 3166
+            country code. Examples are \texttt{pt}, \texttt{fr}, and \texttt{es};
+      \item Infrastructure TLD: this is the \texttt{arpa} domain. It is a special domain for
+            reverse mapping, which maps IP addresses to names.
+\end{itemize}
+
+The Internet Assigned Numbers Authority (IANA) publishes the complete list of TLDs.
+Domains that start with \texttt{xn--} are Internationalized Domain Names (IDN). They
+encode names with non-ASCII characters (for example accents or other alphabets) into
+ASCII letters, digits, and hyphens. This encoding is Punycode.
+
+\subsubsection{Reverse mapping}
+
+The TLD \texttt{in-addr.arpa.} puts the reverse mapping (IP address to name) into
+the same hierarchical tree. The zone name is the network address with the octets in
+reverse order, followed by \texttt{in-addr.arpa.}. The order is reversed because a
+name is read from the most specific label to the root, and an IP address is read
+from the root (network) to the host.
+
+\begin{itemize}
+      \item The zone \texttt{193.in-addr.arpa.} corresponds to the network
+            \texttt{193.0.0.0/8};
+      \item The network \texttt{193.137.209.0/24} corresponds to
+            \texttt{209.137.193.in-addr.arpa.};
+      \item The network \texttt{193.136.200.0/24} corresponds to
+            \texttt{200.136.193.in-addr.arpa.}.
+\end{itemize}
+
+Usually the same administrators and servers manage a direct zone and its reverse
+zone. This is not mandatory. In some cases it is not possible, for example when
+different entities own the network addresses and the names.
+
+\subsection{Name translation process}
+
+A machine that knows only the name of another machine must translate the name into
+an IP address before it communicates. A local service, the resolver, does this
+translation. If the name is not in the local cache, the resolver queries a
+predefined DNS server. Usually there are two or three predefined servers, and they
+are close to the client. The application starts to communicate only after the
+resolver gives the destination IP address.
+
+When a client queries a DNS server, one of three situations occurs:
+
+\begin{itemize}
+      \item Known answer: the server knows the IP address for the name and returns it;
+      \item Recursive mode: the server does not know the answer. It queries other name
+            servers itself, according to the DNS hierarchy. Then it answers the
+            client with the requested address;
+      \item Iterative mode (non-recursive): the server does not know the answer. It tells
+            the client and gives a referral to the root servers. It does not query the
+            root servers or other servers itself. The client continues the search.
+\end{itemize}
+
+\subsection{Types of DNS servers}
+
+A server is authoritative or non-authoritative for a zone:
+
+\begin{itemize}
+      \item Authoritative: master servers and slave servers;
+      \item Non-authoritative: caching servers and forwarding servers.
+\end{itemize}
+
+One server can have several roles. For example, it can be master for one zone, slave
+for another zone, and caching server for all other zones.
+
+\subsubsection{Root servers}
+
+A set of 13 root servers gives the entry points to find the TLD servers. The
+resolvers and the recursive DNS servers have the IP addresses of these servers
+configured statically. The root servers hold the root zone file. This file lists the
+names and numeric IP addresses of the authoritative DNS servers of all TLDs.
+
+The Internet does not depend on only 13 machines. The 13 are logical servers, named
+with the letters A to M. Each letter is a service with a different operator. Many
+physical machines in many places answer for each letter. The site root-servers.org
+shows them. The slide table lists the 13 letters, their IPv4 addresses, and their
+operators:
+
+\begin{center}
+\small
+\begin{tabular}{@{}llp{5.5cm}@{}}
+\toprule
+Letter & IPv4 address & Operator \\
+\midrule
+A & \texttt{198.41.0.4} & VeriSign \\
+B & \texttt{192.228.79.201} & University of Southern California, Information Sciences
+Institute (USC-ISI) \\
+C & \texttt{192.33.4.12} & Cogent Communications \\
+D & \texttt{199.7.91.13} & University of Maryland \\
+E & \texttt{192.203.230.10} & NASA \\
+F & \texttt{192.5.5.241} & Internet Software Consortium (ISC) \\
+G & \texttt{192.112.36.4} & U.S. Department of Defense Network Information Center \\
+H & \texttt{128.63.2.53} & US Army Research Lab \\
+I & \texttt{192.36.148.17} & Autonomica \\
+J & \texttt{192.58.128.30} & VeriSign \\
+K & \texttt{193.0.14.129} & RIPE NCC \\
+L & \texttt{199.7.83.42} & Internet Corporation for Assigned Names and Numbers
+(ICANN) \\
+M & \texttt{202.12.27.33} & WIDE Project \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Master servers}
+
+A master server of a zone knows all the machines (names or IP addresses) in that
+domain. It also knows the references to the authoritative servers of all
+subdomains.
+
+\begin{itemize}
+      \item Authority: the master server is authoritative for the domain. Its information
+            comes directly from the domain administrators;
+      \item Maintenance: it maintains the configuration files and databases of the domain;
+      \item Slaves: it knows the slave servers to which it transfers the domain database
+            periodically.
+\end{itemize}
+
+\subsubsection{Slave servers}
+
+Slave servers are backups, load balancers, or both for the master server.
+
+\begin{itemize}
+      \item Zone transfer: a slave server periodically checks for updates. It then
+            transfers the zone database from the master server. This operation is a zone
+            transfer. It uses port 53/TCP. It should be encrypted, but this is not
+            mandatory;
+      \item Authority: a slave server is also authoritative for the domain. It has the
+            complete domain information that the administrator defines;
+      \item Redundancy: each domain must have at least two authoritative servers, for
+            example one master and one slave. They should be in different networks or
+            locations.
+\end{itemize}
+
+\subsubsection{Caching servers}
+
+A caching server does not have the complete database of the domain. It is
+non-authoritative.
+
+\begin{itemize}
+      \item Cache: it builds a temporary cache of names and addresses. Each recursive
+            resolution of a client query adds records to the cache. This improves
+            performance and reduces network traffic;
+      \item Answers: a new query for a record in the cache gets a direct answer. No new
+            recursive operation is necessary;
+      \item Expiry: each cached resource record expires after a predefined time.
+\end{itemize}
+
+\subsubsection{Forwarding servers}
+
+A forwarding server is similar to a caching server. It contacts only one predefined
+server, as a regular client does. It does not perform recursive queries.
+
+\begin{itemize}
+      \item Difference: a caching server descends the tree until it finds an authoritative
+            server for the zone. A forwarding server uses another server that does this
+            work;
+      \item Use: it is useful for a local DNS server behind a firewall. An example is a
+            domestic router that uses the DNS server of the Internet Service Provider
+            (ISP). It never contacts the TLD servers directly.
+\end{itemize}
+
+\subsection{DNS resource records}
+
+The domain databases and the DNS queries use Resource Records (RR). These are the
+main types:
+
+\begin{itemize}
+      \item \texttt{SOA}: start of authority;
+      \item \texttt{NS}: name server;
+      \item \texttt{A}: address record;
+      \item \texttt{PTR}: pointer record;
+      \item \texttt{CNAME}: canonical name;
+      \item \texttt{MX}: mail exchanger;
+      \item \texttt{TXT}: text;
+      \item \texttt{HINFO}: host information (obsolete).
+\end{itemize}
+
+The examples use the syntax of the Berkeley Internet Name Domain (BIND) server.
+Other implementations can use a different syntax. A line in a zone file has this
+general form: name, class, type, data. The class \texttt{IN} means Internet. DNS
+defines other classes, so the field is always present.
+
+\subsubsection{SOA: start of authority}
+
+The \texttt{SOA} record gives the general parameters of the zone.
+
+\begin{verbatim}
+uc.pt. IN SOA dns1.uc.pt. hostmaster.uc.pt. (
+   2020021802   ; serial number
+   10800        ; refresh rate in seconds (3 hours)
+   1800         ; retry in seconds (30 minutes)
+   1209600      ; expire in seconds (2 weeks)
+   604800 )     ; minimum in seconds (1 week)
+\end{verbatim}
+
+The first line has this syntax:
+
+\begin{verbatim}
+domain IN SOA serverName administratorsAddress (
+\end{verbatim}
+
+\begin{itemize}
+      \item Names: the domain and the server name must be complete names, called Fully
+            Qualified Domain Names (FQDN). An FQDN ends with a dot;
+      \item \texttt{IN}: the record belongs to the Internet class;
+      \item \texttt{SOA}: this is the type of the record;
+      \item Administrator address: the name \texttt{hostmaster.uc.pt.} means the e-mail
+            address \texttt{hostmaster@uc.pt}. The first dot replaces the character
+            \texttt{@}.
+\end{itemize}
+
+The other lines of the record are:
+
+\begin{itemize}
+      \item Serial number: it signals changes in the domain database. It must always
+            increase. Usually it is a coded date, for example \texttt{2020021802} for
+            18 February 2020 and change number 02. A new number triggers the zone
+            transfer to the slave servers;
+      \item Refresh: it tells the slave servers how often to query the master server to
+            check for updates. They compare the serial numbers;
+      \item Retry: the number of seconds that a slave server waits after a failed refresh
+            check before it queries the master again. The slide says ``master servers''.
+            This is an error, because the slave servers wait;
+      \item Expire: the maximum lifetime of the domain copy in a slave server that cannot
+            check for updates. After this time, the slave no longer answers for the zone;
+      \item Minimum: the minimum lifetime of the records stored on caching servers. The
+            \texttt{\$TTL} directive defines the maximum time. TTL means Time To Live.
+\end{itemize}
+
+\subsubsection{NS: name server}
+
+The \texttt{NS} record specifies the authoritative DNS servers of the domain.
+
+\begin{verbatim}
+        IN NS dns1.uc.pt.
+        IN NS dns2.uc.pt.
+\end{verbatim}
+
+The authoritative servers of this zone are these two machines.
+
+\begin{itemize}
+      \item Redundancy: have at least two authoritative servers for each zone, preferably
+            in different networks. If the servers are not available, the domain
+            temporarily ``ceases to exist''. Key services such as web and e-mail then
+            stop;
+      \item Masters and slaves: the \texttt{NS} records do not distinguish them. A
+            resolver can ask any authoritative server, and all of them give the same
+            answers. The distinction is only for the zone transfer.
+\end{itemize}
+
+\subsubsection{A: address record}
+
+The \texttt{A} record maps a name to an IPv4 address.
+
+\begin{verbatim}
+hostname    IN A IP-address
+\end{verbatim}
+
+The server adds the domain name of the \texttt{SOA} record to the host name to build
+the FQDN. It does not add it when the host name ends with a dot.
+
+\begin{verbatim}
+eden           IN A 193.136.212.2
+teste.uc.pt.   IN A 193.136.212.202
+\end{verbatim}
+
+\subsubsection{PTR: pointer record}
+
+The \texttt{PTR} record gives the reverse mapping, from an IP address to a host
+name, in the domain \texttt{in-addr.arpa.}.
+
+\begin{verbatim}
+IP-address    IN PTR hostname
+193.136.212.2 IN PTR eden.dei.uc.pt.
+\end{verbatim}
+
+The slide simplifies the name field. In a real reverse zone file, the name is the
+address in reverse order, here \texttt{2.212.136.193.in-addr.arpa.}. Example~2
+below shows a real reverse zone.
+
+\subsubsection{MX: mail exchanger}
+
+The \texttt{MX} record specifies the mail servers of a domain. A mail server uses it
+to deliver mail to a recipient such as \texttt{fulano@dei.uc.pt}.
+
+\begin{verbatim}
+domainname.   IN MX weight hostname
+dei.uc.pt.    IN MX 10     eden.dei.uc.pt
+\end{verbatim}
+
+\begin{itemize}
+      \item \texttt{domainname}: the domain;
+      \item \texttt{weight}: the priority of the server. A domain can have several mail
+            servers. The server with the lowest number is contacted first. A server with
+            a higher number is contacted only if the servers with lower numbers are not
+            available;
+      \item \texttt{hostname}: the name of the mail server. The slide example omits
+            the final dot. Without it, BIND adds the zone name to the host name.
+\end{itemize}
+
+\subsubsection{CNAME: canonical name}
+
+The \texttt{CNAME} record defines an alias for a host name. The alias points to the
+canonical (real) name.
+
+\begin{verbatim}
+aliasname IN CNAME hostname
+
+eden   IN A     193.136.236.12
+[...]
+www    IN CNAME eden
+smtp   IN CNAME eden
+\end{verbatim}
+
+\subsubsection{TXT and HINFO}
+
+The \texttt{TXT} record adds textual information about the domain.
+
+\begin{verbatim}
+domain.com.   IN TXT "Test domain"
+              IN TXT "contact address: XXXX"
+              IN TXT "Phone number XYEAAD"
+\end{verbatim}
+
+The \texttt{HINFO} record adds two text fields about a host: the Central Processing
+Unit (CPU) and the Operating System (OS).
+
+\begin{verbatim}
+server1  IN A     193.136.236.12
+         IN HINFO "Xeon 2.8" "Cent OS"
+\end{verbatim}
+
+\texttt{HINFO} has security implications, because it reveals the hardware and
+software of a host to attackers. It is now obsolete. The slide gives it only as an
+example of how to extend DNS.
+
+\subsubsection{Adjustments for IPv6}
+
+The \texttt{AAAA} record maps a name to an IPv6 address.
+
+\begin{verbatim}
+myHost IN AAAA 2001:0db8:85a3:0000:0000:8a2e:0370:7334
+\end{verbatim}
+
+The address can be abbreviated, but this is not recommended. The domain
+\texttt{ip6.arpa.} maps IPv6 addresses to names (reverse mapping). The slide writes
+it as \texttt{ipv6.arpa}. The real name is \texttt{ip6.arpa}. Each hexadecimal digit
+of the address (a nibble) becomes one label, in reverse order.
+
+\subsubsection{Other record types}
+
+New RR types extend DNS for additional purposes, for example secure DNS. The slide
+shows a map of the record types by group.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lp{9.5cm}@{}}
+\toprule
+Group & Record types \\
+\midrule
+DNS (meta) & \texttt{NS}, \texttt{SOA}, \texttt{CNAME}, \texttt{DNAME} (delegation
+name), \texttt{PTR}, \texttt{NAPTR} (naming authority pointer), \texttt{OPT} (EDNS
+option), \texttt{CSYNC} (child-to-parent synchronization), \texttt{IXFR}
+(incremental zone transfer), \texttt{AXFR} (authoritative zone transfer) \\
+IP & \texttt{A}, \texttt{AAAA}, \texttt{APL} (address prefix list), \texttt{DHCID}
+(DHCP identifier), \texttt{HIP} (host identification protocol), \texttt{IPSECKEY}
+(IPsec key) \\
+Informational & \texttt{TXT}, \texttt{HINFO}, \texttt{RP} (responsible person),
+\texttt{LOC} (geographical location) \\
+Service discovery & \texttt{SRV} (service locator) \\
+Email & \texttt{MX}, \texttt{SMIMEA} (S/MIME association), \texttt{OPENPGPKEY}
+(OpenPGP public key) \\
+Transaction security & \texttt{TKEY} (transaction key), \texttt{TSIG} (transaction
+signature), \texttt{ZONEMD} (message digests for DNS zones) \\
+DNSSEC & \texttt{DNSKEY}, \texttt{CDNSKEY}, \texttt{RRSIG}, \texttt{NSEC},
+\texttt{NSEC3}, \texttt{NSEC3PARAM}, \texttt{DS}, \texttt{CDS}, \texttt{TA},
+\texttt{DLV} \\
+Security & \texttt{SSHFP} (SSH public key fingerprint), \texttt{TLSA} (TLS
+certificate association), \texttt{CERT} (certificate), \texttt{KX} (key exchange),
+\texttt{CAA} (certification authority authorization) \\
+Miscellaneous & \texttt{AFSDB} (AFS database location), \texttt{URI}, \texttt{EUI48}
+and \texttt{EUI64} (MAC addresses), \texttt{SVCB} (service binding), \texttt{HTTPS}
+(HTTPS binding) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{DNS message format}
+
+This background is not in the slides. DNS uses one message format for queries and
+answers. Queries use the port 53 of UDP. A client
+uses TCP port 53 when the answer is too large for one UDP message. Zone transfers
+use TCP.
+
+The message has a 12-byte header and four sections:
+
+\begin{itemize}
+      \item Header: it has these fields: a 16-bit identifier that links an answer to its
+            query; flags; and the four section counts. The flags include QR (query or
+            response), the operation code, AA (authoritative answer), TC (truncated), RD
+            (recursion desired), RA (recursion available), and the response code
+            (\texttt{NOERROR}, \texttt{NXDOMAIN} for a name that does not exist, and
+            others);
+      \item Question: the name, the type, and the class that the client asks for;
+      \item Answer: the resource records that answer the question;
+      \item Authority: the \texttt{NS} records of the authoritative servers. A referral in
+            iterative mode uses this section;
+      \item Additional: extra records that help, for example the \texttt{A} records of the
+            name servers in the authority section.
+\end{itemize}
+
+Each resource record in the message has a name, a type, a class, a TTL, a data
+length, and the data. The TTL is the time in seconds that a cache can keep the
+record.
+
+\subsection{Configuration of DNS clients}
+
+Applications contact DNS servers through a local resolver service. This service
+changes from one operating system to another. On Linux, three files configure the
+resolver.
+
+\subsubsection{The file /etc/host.conf}
+
+This file gives the order of the sources for a name search. The sources are the local
+static database and DNS.
+
+\begin{verbatim}
+order hosts, bind
+\end{verbatim}
+
+With this line, the resolver searches the local database first. If the name is not
+there, it uses the resolver and DNS.
+
+\subsubsection{The file /etc/hosts}
+
+This file is a local static database. It associates names with IP addresses.
+Usually it contains only the name of the machine (with its external IP address) and
+\texttt{localhost} with the address \texttt{127.0.0.1}.
+
+The name \texttt{localhost} is important because it always means the machine
+itself. Programs use it to talk to local services through the loopback interface.
+This works without any network and without DNS.
+
+\subsubsection{The file /etc/resolv.conf}
+
+This file gives the working parameters of the resolver.
+
+\begin{verbatim}
+search dei.uc.pt
+nameserver 193.136.212.1
+nameserver 193.136.212.21
+\end{verbatim}
+
+\begin{itemize}
+      \item \texttt{search}: the resolver adds the suffix \texttt{dei.uc.pt.} to names that
+            are not FQDN;
+      \item \texttt{nameserver}: the resolver uses this DNS server. The file has two
+            such lines, one for \texttt{193.136.212.1} and one for
+            \texttt{193.136.212.21}. The slide example shows the second address as
+            \texttt{193.126.212.21}. This is a typing error.
+\end{itemize}
+
+\subsection{Configuration of DNS servers}
+
+This subsection shows how to set up a DNS server with BIND. It covers the
+installation, the main configuration file, and the three server roles. Two complete
+examples follow.
+
+\subsubsection{Installation of BIND}
+
+The most popular DNS server software is the Berkeley Internet Name Domain server
+(BIND). It is available from the Internet Software Consortium (ISC). The package has
+the server, templates of the configuration files, and the utilities to test DNS
+services (\texttt{dig} and \texttt{nslookup}).
+
+These are the typical locations of the main files. The names and directories can
+change from one operating system to another.
+
+\begin{itemize}
+      \item \texttt{/etc/named.conf}: the general configuration of the server;
+      \item \texttt{/var/named/*}: the directory with the configuration file of each zone
+            for which the server is master;
+      \item \texttt{/var/named/named.ca}: the addresses of the root servers (zone
+            ``\texttt{.}'');
+      \item \texttt{/var/named/localhost.zone}: the pseudo-zone \texttt{localhost}
+            (direct mapping);
+      \item \texttt{/var/named/named.local}: the pseudo-zone
+            \texttt{0.0.127.in-addr.arpa.} (reverse mapping).
+\end{itemize}
+
+\subsubsection{The file /etc/named.conf}
+
+This file configures BIND. It has the general parameters, the zones that the server
+serves with their database files, the security definitions, and so on. Each entry
+has this syntax:
+
+\begin{verbatim}
+statement {
+    options;      // comments
+};
+\end{verbatim}
+
+The statement has one of these values:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lp{9cm}@{}}
+\toprule
+Statement & Description \\
+\midrule
+\texttt{acl} & Access control list \\
+\texttt{include} & Includes additional files in the configuration file \\
+\texttt{logging} & Specifies which information the server records in the log \\
+\texttt{options} & Global configuration parameters of the server \\
+\texttt{controls} & Control channels that \texttt{ndc} uses (\texttt{ndc} is the
+application to manage BIND) \\
+\texttt{server} & Specific parameters of the configuration of a server \\
+\texttt{zone} & Defines a DNS zone \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Master servers}
+
+A \texttt{zone} statement with \texttt{type master} defines a zone for which the
+server is authoritative. The \texttt{file} option names the file with the records.
+The second entry is the corresponding reverse mapping zone.
+
+\begin{verbatim}
+zone "acme.com" {
+    type master;
+    file "acme.com.db";
+};
+
+zone "1.136.192.in-addr.arpa" {
+    type master;
+    file "acme.com.rev";
+};
+\end{verbatim}
+
+\subsubsection{Slave servers}
+
+A slave zone has no local file in the slide example. The \texttt{masters} option
+gives the address of the master server. The slave transfers the zone from it.
+
+\begin{verbatim}
+zone "gsr.dei.uc.pt" {
+    type slave;
+    masters { 193.136.212.1; };
+};
+\end{verbatim}
+
+\subsubsection{Caching servers}
+
+A zone of type \texttt{hint} for the root zone ``\texttt{.}'' configures the
+resolution through the root servers. The file \texttt{named.ca} has the addresses of
+the root servers.
+
+\begin{verbatim}
+zone "." {
+    type hint;
+    file "named.ca";
+};
+\end{verbatim}
+
+The server needs this entry to answer queries about external zones. It is necessary
+even when the server is authoritative for some domains. One case where the entry is
+not wanted is a server that must answer only for its own zones. Such a server must
+not resolve external names. A forwarding server also does not need it, because it
+asks another server.
+
+\subsubsection{Example 1: caching-only name server}
+
+The file \texttt{/etc/named.conf} defines an access control list, the working
+directory, the root hints, and the two loopback zones. The option \texttt{allow-query}
+limits the clients that can query the server to the network of the list.
+
+\begin{verbatim}
+acl "lgsr" { 10.4.0.0/24; };
+options {
+    directory "/var/named";
+    allow-query { "lgsr"; };
+};
+// caching only nameserver
+zone "." IN {
+    type hint;
+    file "named.ca";
+};
+// reverse mapping for local addresses (loopback interface)
+zone "localhost" IN {
+    type master;
+    file "localhost.zone";
+};
+zone "0.0.127.in-addr.arpa" IN {
+    type master;
+    file "named.local";
+};
+\end{verbatim}
+
+The file \texttt{/var/named/named.local} holds the reverse zone of the loopback
+address. The directive \texttt{\$TTL} sets the default TTL to 86400 seconds (one
+day). The symbol \texttt{@} means the zone name. The record \texttt{1 IN PTR} maps the
+address \texttt{127.0.0.1} to \texttt{localhost.}.
+
+\begin{verbatim}
+$TTL 86400
+@ IN SOA localhost. root.localhost. (
+    2025091802   ; Serial Number
+    28800        ; Refresh Interval (slave-master)
+    14400        ; Retry Interval (slave-master)
+    3600000      ; Expire (slave-master)
+    86400 )      ; Minimum (for caching TTL)
+
+  IN NS localhost.
+
+1 IN PTR localhost.    ; 127.0.0.1 -> localhost
+\end{verbatim}
+
+The file \texttt{/var/named/localhost.zone} holds the direct zone. The directive
+\texttt{\$ORIGIN} sets the domain name that the server adds to names without a final
+dot. The time values use units: \texttt{D} for day, \texttt{H} for hour, \texttt{M}
+for minute, and \texttt{W} for week. The first field \texttt{1D} of a record is its
+TTL: one day for each of the two records.
+
+\begin{verbatim}
+$TTL 86400
+$ORIGIN localhost.
+@ 1D IN SOA @ root (
+      421    ; serial (sequential numbering convention)
+      3H     ; refresh
+      15M    ; retry
+      1W     ; expiry
+      1D )   ; minimum
+  1D IN NS @
+  1D IN A 127.0.0.1
+\end{verbatim}
+
+\subsubsection{Example 2: zone aulas.dei.uc.pt}
+
+First, add these declarations to the file \texttt{/etc/named.conf}. The server is
+authoritative for the zone and for the matching reverse zone. The slide uses the
+character \texttt{;} for comments. In BIND, a comment in \texttt{named.conf} starts
+with \texttt{//}.
+
+\begin{verbatim}
+zone "aulas.dei.uc.pt" IN {
+    type master;               // authority for this zone
+    file "aulas.db";           // file with the records
+};
+
+zone "0.4.10.in-addr.arpa" IN {   // matching reverse zone
+    type master;
+    file "aulas_rev.db";
+};
+\end{verbatim}
+
+The file \texttt{aulas.db} has the records of the direct zone. It has these
+features:
+
+\begin{itemize}
+      \item Two \texttt{MX} records: the server \texttt{pcg5101} has priority 10 and the
+            server \texttt{student} has priority 20. Mail goes first to \texttt{pcg5101};
+      \item A \texttt{CNAME} record: \texttt{www} is an alias of \texttt{pcg5102};
+      \item An \texttt{MX} record for a host: mail to \texttt{pcg5102} goes to
+            \texttt{pcg5101};
+      \item \texttt{A} records: they give the addresses of \texttt{localhost},
+            \texttt{pcg5101}, and \texttt{pcg5102};
+      \item An \texttt{HINFO} record: it describes the host \texttt{pcg5102}. The record
+            has no name, so it applies to the last name, \texttt{pcg5102}.
+\end{itemize}
+
+\begin{verbatim}
+$TTL 86400
+@ IN SOA pcg5101.aulas.dei.uc.pt. root.dei.uc.pt. (
+    2025093006   ; Serial
+    28800        ; Refresh
+    14400        ; Retry
+    3600000      ; Expire
+    86400 )      ; Minimum
+
+  IN TXT "Dominio de teste Aulas"
+  IN NS  pcg5101.aulas.dei.uc.pt.
+  IN MX  10 pcg5101.aulas.dei.uc.pt.
+  IN MX  20 student.aulas.dei.uc.pt.
+
+www     IN CNAME pcg5102
+pcg5102 IN MX    10 pcg5101
+
+localhost IN A 127.0.0.1
+pcg5101   IN A 10.4.0.1
+pcg5102   IN A 10.4.0.2
+          IN HINFO "i486" "Linux 2.2.14"
+\end{verbatim}
+
+The file \texttt{aulas\_rev.db} has the reverse zone. In the \texttt{PTR} records,
+the first field is only the last octet of the address, because the zone name
+\texttt{0.4.10.in-addr.arpa} gives the other three octets.
+
+\begin{verbatim}
+$TTL 86400
+@ IN SOA pcg5101.aulas.dei.uc.pt. root.dei.uc.pt. (
+    2025100102   ; Serial
+    28800        ; Refresh
+    14400        ; Retry
+    3600000      ; Expire
+    86400 )      ; Minimum
+
+  IN  NS  pcg5101.aulas.dei.uc.pt.
+1 PTR pcg5101.aulas.dei.uc.pt.
+2 PTR pcg5102.aulas.dei.uc.pt.
+\end{verbatim}
+
+The values in the \texttt{SOA} records of the examples are: refresh 28800 seconds
+(8 hours), retry 14400 seconds (4 hours), expire 3600000 seconds (about 41.7 days),
+and minimum 86400 seconds (1 day).
+
+\subsection{Useful tools}
+
+The tools \texttt{nslookup} and \texttt{dig} query DNS servers. The slide gives
+these examples, with questions for the student:
+
+\begin{itemize}
+      \item \texttt{nslookup www.dei.uc.pt 193.136.212.1}: queries the server
+            \texttt{193.136.212.1} for the name;
+      \item \texttt{nslookup www.dei.uc.pt 8.8.8.8}: queries the public server
+            \texttt{8.8.8.8} for the name;
+      \item \texttt{nslookup www.dei.uc.pt}: queries the server in \texttt{resolv.conf}.
+            The difference to the two previous commands is the server that answers;
+      \item \texttt{dig -t NS 212.136.193.in-addr.arpa.}: lists the authoritative servers
+            of the reverse zone;
+      \item \texttt{dig -t AXFR 212.136.193.in-addr.arpa.}: requests a zone transfer. A
+            well configured server refuses it for unauthorized clients (the transfer is
+            only for slave servers);
+      \item \texttt{dig -t NS publico.pt} or \texttt{dig publico.pt ns}: lists the name
+            servers of the domain;
+      \item \texttt{dig publico.pt}: queries the \texttt{A} record, which is the default
+            type;
+      \item \texttt{dig pt.}: queries the \texttt{A} record of the TLD. There is
+            usually no such record;
+      \item \texttt{dig -t NS pt.}: lists the name servers of the TLD. This is correct. The
+            command is not an error;
+      \item \texttt{dig -t MX uc.pt} or \texttt{dig uc.pt mx}: lists the mail servers of
+            the domain.
+\end{itemize}
+
+\subsection{Questions for discussion}
+
+The slides pose these questions. Short answers follow.
+
+\begin{itemize}
+      \item How to create subdomains? The owner of a domain adds NS records for the
+            subdomain. The records delegate it to the servers of the subdomain;
+      \item Can a domain have more than one master server? In the classic BIND model, a
+            zone has one master, and the other authoritative servers are slaves. Some
+            products allow several masters, for example zones integrated in Microsoft
+            Active Directory. The slides do not give this answer;
+      \item Does each direct zone need a reverse zone? No. The two zones are independent.
+            Without the reverse zone, the \texttt{PTR} lookups fail;
+      \item Does a BIND master work with a slave on Windows Server? Yes. The zone transfer is
+            a standard protocol, and the implementation does not matter;
+      \item How to manage the reverse mapping of a class C network split into subnets with
+            different entities? The slides give the zytrax reference (section 3.3). The
+            usual method is the classless delegation of RFC 2317. The parent reverse
+            zone has \texttt{CNAME} records that point into one delegated subzone for
+            each subnet;
+      \item How to handle private networks that use NAT? The slides give references to
+            split DNS. In split DNS, internal clients see the private names and external
+            clients see only the public names;
+      \item Which are the implications of DNS security failures? Which are the risks of
+            server-to-server and of server-to-client transactions, and the solutions?
+            The attack sections below and the DNSSEC section give these answers;
+      \item Can applications bypass the configuration of the local operating system and
+            network? Yes. DNS over TLS (DoT) and DNS over HTTPS (DoH) let an
+            application send encrypted queries to a server that it chooses. The
+            local resolver and the network then do not see or control the queries.
+\end{itemize}
+
+\subsection{DNS security}
+
+DNS has several weak points that attackers use. This subsection describes attacks
+that use DNS, attacks on the data in servers, and the extensions that protect DNS.
+
+\subsubsection{DNS-based DrDoS attacks}
+
+A Distributed Reflection Denial of Service (DrDoS) attack uses DNS. It has these
+characteristics:
+
+\begin{itemize}
+      \item Mechanism: it uses the UDP transport of DNS and the protocol semantics to
+            combine reflection and amplification. The amplification factor is up to
+            70:1;
+      \item Vectors: it uses third-party resolvers (DNS servers), typically recursive
+            ones;
+      \item Spoofed queries: the attacker sends queries to open servers, recursive or
+            authoritative. The queries have the address of the victim as source address;
+      \item Defense: some servers deny such queries. For other servers this is not possible,
+            because of the way DNS works;
+      \item Result: the servers send large answers to the victim. This causes a
+            Distributed Denial of Service (DDoS) on the target.
+\end{itemize}
+
+In the slide diagram, the attacker sends spoofed queries to open recursive servers
+on the Internet. These servers send amplified, reflected packets to the victim.
+
+\subsubsection{DNS server cache poisoning}
+
+The attack has these steps, which match the numbers in the slide diagram:
+
+\begin{enumerate}
+      \item The attacker queries a target recursive name server. The query is for data
+            from a domain whose authoritative server is under the control of the attacker;
+      \item The recursive server queries the malicious server to get the data;
+      \item The malicious server answers and injects additional RRs for other domains, for
+            example the addresses of home banking sites, for phishing;
+      \item The recursive server stores the fake RRs of the third-party domains in its
+            cache;
+      \item A user sends a request about one of those domains;
+      \item The recursive server answers with the fake information;
+      \item The user goes to a fake replica of the legitimate site.
+\end{enumerate}
+
+While the RRs stay in the cache, all user requests about those domains receive the
+wrong answer. HTTPS and security certificates cause some warnings, but most users do
+not pay attention to them.
+
+\subsubsection{Master-slave cache poisoning}
+
+Slave authoritative servers transfer the whole domain database from the master
+server. If the communication between master and slave is not encrypted and
+authenticated, a malicious user can:
+
+\begin{itemize}
+      \item Eavesdrop: read the zone transfers and get sensitive data of the target
+            domains;
+      \item Poison: perform a Man-in-the-Middle (MitM) attack to poison the authoritative
+            domain database that the slave servers store.
+\end{itemize}
+
+\subsubsection{DNSSEC}
+
+The slides propose to make the DNS chains more secure with authentication and
+encryption. Some vulnerabilities remain, but the whole DNS infrastructure becomes
+much safer. These chains need protection:
+
+\begin{itemize}
+      \item Master-slave zone transfers: classic DNS already secures them with Transaction
+            Signature (TSIG). TSIG uses shared secrets. This is not practical for
+            client-server communications;
+      \item Client to name server queries;
+      \item Recursive to authoritative name server queries.
+\end{itemize}
+
+Every server must be authenticated. All communications should be encrypted and
+authenticated. The authentication of the client is the only possible exception.
+
+The open problem is how to manage public keys across thousands or millions of DNS
+servers. The answer is to use DNS itself to distribute the keys. This is the purpose
+of the DNS Security Extensions (DNSSEC). DNSSEC signs the records, so it gives
+authentication and integrity of the data. It does not encrypt the queries. The record types
+\texttt{DNSKEY}, \texttt{RRSIG}, \texttt{DS}, and \texttt{NSEC} in the record map
+above support this.

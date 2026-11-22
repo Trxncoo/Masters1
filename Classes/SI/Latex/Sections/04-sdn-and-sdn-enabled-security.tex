@@ -1,0 +1,640 @@
+\section{SDN and SDN-enabled security applications}
+\label{sec:04}
+
+This section explains Software-Defined Networking (SDN) from the beginning. It
+starts with the history of SDN and the problems of classic networks. Then it
+explains the three abstractions of SDN, the OpenFlow protocol, and the SDN
+architecture. It ends with security applications that use SDN.
+
+\subsection{Introduction to SDN}
+
+This subsection introduces Software-Defined Networking (SDN). It gives the history
+and the reasons for SDN. Then it explains the problems of classic networks, the
+analogy with programming, and the data plane and the control plane.
+
+\subsubsection{History}
+
+SDN grew from research on new network management methods:
+
+\begin{itemize}
+      \item About 2004: research on new management paradigms. Examples are the
+            Routing Control Platform (RCP) and 4D (Princeton, Carnegie Mellon
+            University (CMU), and others), and SANE and Ethane (Stanford and
+            Berkeley);
+      \item 2008: the term SDN appears. The NOX Network Operating System (Nicira) and
+            the OpenFlow switch interface (Stanford and Nicira) exist;
+      \item 2011: the Open Networking Foundation (ONF) starts, with about 69 members.
+            Its board has Google, Yahoo, Verizon, Deutsche Telekom (DT), Microsoft,
+            Facebook, and NTT. Its members include Cisco, Juniper, HP, Dell, Broadcom,
+            and IBM;
+      \item 2013: the Open Networking Summit has 1600 attendees. Google reports that it
+            uses SDN for its Wide Area Network (WAN). SDN is now commercial and in
+            production use, but only in a few places.
+\end{itemize}
+
+\subsubsection{Why SDN}
+
+Three problems motivate SDN:
+
+\begin{itemize}
+      \item Networks are hard to manage: computation and storage are virtualized, and
+            this makes the infrastructure flexible and easy to manage. Networks are
+            still very hard to manage, and they need a large share of the system
+            administrator staff;
+      \item Networks are hard to evolve: systems software changes fast (new languages
+            and operating systems), but networks stay the same. Routing algorithms
+            change very slowly, and network management is very primitive;
+      \item Network design has no formal principles: operating system courses teach
+            fundamental principles, such as mutual exclusion and other
+            synchronization primitives, files, file systems, and threads. Networking
+            courses teach a large set of protocols. They give only general design
+            guidelines.
+\end{itemize}
+
+\subsubsection{Complexity of classic networks}
+
+Networks were simple in the past. Basic Ethernet and the Internet Protocol (IP) are
+easy to manage. New control requirements added complexity: Access Control Lists
+(ACLs), Virtual LANs (VLANs), traffic engineering, middleboxes, and Deep Packet
+Inspection (DPI). The infrastructure still works only because people are good at
+mastering complexity. This ability is both a blessing and a curse.
+
+Two new challenges broke this situation:
+
+\begin{itemize}
+      \item Large datacenters: they have 100\,000s of machines and 10\,000s of
+            switches. This pushes the limits of what people can handle;
+      \item Multi-tenancy: a large datacenter hosts many customers. Each customer gets
+            a logical network and must be able to set policies on it, such as ACLs,
+            VLANs, and load balancing. With 1000 customers, the work grows by three
+            orders of magnitude.
+\end{itemize}
+
+This is more than network operators can handle. Complexity and dynamics defeat them.
+The era of ad hoc control mechanisms is over, and networks need simpler and more
+systematic designs.
+
+\subsubsection{The analogy with programming}
+
+Programming became simpler through abstractions. Machine languages had no
+abstractions, and programmers handled low-level details. Higher-level languages added
+the operating system and other abstractions, such as file systems, virtual memory, and
+abstract data types. Modern languages added more, such as object orientation and
+garbage collection. Abstractions make programs easier to write, maintain, and
+understand.
+
+Imagine a program that must know the hardware it runs on, must say where each bit is
+stored, and must change for each different device. Programmers would define a
+machine-independent interface and a virtual memory interface. They use abstractions
+to separate concerns. Network designers must do the same.
+
+\subsubsection{Data plane and control plane}
+
+A network has two parts:
+
+\begin{itemize}
+      \item Data plane: it processes and delivers packets. It uses state in routers and
+            endpoints. Examples are IP, the Transmission Control Protocol (TCP), and
+            Ethernet. It works on a fast timescale (per packet);
+      \item Control plane: it establishes the state in the routers. It decides how and
+            where packets are forwarded. Examples are routing, traffic engineering, and
+            firewall state. It uses distributed protocols, manual configuration (and
+            scripts), or centralized computation. It works on a slow timescale (per
+            control event).
+\end{itemize}
+
+The data plane has good abstractions. They are layers, and each layer builds on the
+one below:
+
+\begin{enumerate}
+      \item Local physical transfer of bits;
+      \item Best-effort local packet delivery;
+      \item Best-effort global packet delivery;
+      \item Reliable (or unreliable) transport;
+      \item Applications.
+\end{enumerate}
+
+These layers split delivery into basic components. Each layer can innovate in an
+independent but compatible way. The result is the Internet, a practical success of
+unprecedented size. But the layers did not solve the complexity problem or the control
+plane problem.
+
+\subsubsection{The control plane problem}
+
+Each control requirement has its own mechanism:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lp{9cm}@{}}
+\toprule
+Requirement & Mechanism \\
+\midrule
+Routing & Distributed routing algorithms \\
+Isolation & VLANs, ACLs \\
+Traffic engineering & Multiprotocol Label Switching (MPLS), Equal-Cost Multi-Path
+(ECMP), weights \\
+Packet processing & Firewalls, Network Address Translators (NATs), middleboxes \\
+Payload analysis & DPI \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+People designed and deployed these mechanisms independently. The control plane design
+is complicated, and its functions are primitive. This contrasts with the modular data
+plane. The result is a growing bag of unstructured tools.
+
+The control plane must compute forwarding state. For this, it must do three tasks:
+
+\begin{enumerate}
+      \item Find what the network looks like (the topology);
+      \item Find how to reach the goal on this topology;
+      \item Tell the switches what to do (configure the forwarding state).
+\end{enumerate}
+
+These tasks seem natural. But each new protocol must solve all three in a distributed
+way, and it must coexist with other protocols. This was already hard in the classic
+Internet. It is harder in virtualized networks, because of the number of virtual
+networks and the relocation of Virtual Machines (VMs).
+
+\subsubsection{Classic network devices}
+
+In the classic architecture, the control plane is distributed. Distributed routing
+protocols run between neighbors: Open Shortest Path First (OSPF), IS-IS, and the
+Border Gateway Protocol (BGP). Each device has specialized packet forwarding hardware,
+an operating system, and many features.
+
+\begin{itemize}
+      \item Features: routing, management, mobility management, access control, and
+            Virtual Private Networks (VPNs);
+      \item Software: millions of lines of source code and 5400 Requests for Comments
+            (RFCs). This is a barrier to entry;
+      \item Hardware: billions of gates. It is complex and uses much power.
+\end{itemize}
+
+These devices are closed, vertically integrated, complex, and proprietary. Many
+functions are built into the infrastructure: OSPF, BGP, multicast, differentiated
+services, traffic engineering, NAT, firewalls, MPLS, and redundant layers. A standard
+defines each function, vendors put it in hardware, and operators deploy it on nodes.
+Operators that are not telecommunication companies have little ability to get what
+they want.
+
+\subsection{The three abstractions of SDN}
+
+The control plane tasks give three requirements. Each requirement needs an
+abstraction. When the abstractions exist, the control mechanism has a much easier job.
+
+\begin{enumerate}
+      \item The control mechanism operates without communication guarantees. It needs a
+            distributed state abstraction;
+      \item It computes the configuration of each physical device. It needs an
+            abstraction that simplifies configuration (specification abstraction);
+      \item It operates within a given network-level protocol. It needs an abstraction
+            for a general forwarding model.
+\end{enumerate}
+
+The first and third abstractions match two tasks of the control plane: knowing the
+topology and configuring the forwarding state.
+
+\subsubsection{Distributed state abstraction}
+
+This abstraction shields control mechanisms from the distribution of state. It still
+gives access to the state. The natural abstraction is a global network view: an
+annotated network graph that an Application Programming Interface (API) provides.
+
+A Network Operating System (NOS) implements it. The NOS runs on servers in the
+network. The servers are replicated for reliability. The NOS gives current
+information about the network.
+
+The control mechanism is now a program that uses the API. It is no longer a
+distributed protocol. It is a graph algorithm, which is easier than a classic routing
+protocol. For example, the program can use Dijkstra instead of Bellman-Ford.
+
+This changes the paradigm. Designers no longer design distributed control protocols.
+They design one distributed system, the NOS, and use it for all control functions.
+They only define a centralized control function:
+\[
+\text{Configuration} = \text{Function}(\text{view}).
+\]
+
+In the classic network, a distributed algorithm runs between neighbors in the
+switches or routers. In SDN, a control program (for example routing or access
+control) runs on top of the global network view, which the NOS provides.
+
+\subsubsection{Specification abstraction}
+
+The control program expresses the desired behavior. It is not responsible for
+implementing that behavior on the physical network. The natural abstraction is a
+simplified model of the network, with only enough detail to specify goals.
+
+This needs a new shared control layer that maps the abstract configuration to the
+physical configuration. This layer is network virtualization.
+
+In the access control example, the abstract network model says \emph{what} the
+policy is. The abstract model is one big node with many ports. The global network
+view, a graph of real switches, says \emph{how} the network implements it.
+
+The control program writes a simple configuration for the simple model. The
+configuration only says what the operator wants. Examples:
+
+\begin{itemize}
+      \item ACLs: who can talk to whom;
+      \item Isolation: who can hear my broadcasts;
+      \item Routing: the operator specifies routing only as far as needed. For
+            example, some flows go over satellite and others over a landline;
+      \item Traffic engineering: the operator specifies Quality of Service (QoS), not
+            routes.
+\end{itemize}
+
+The virtualization layer compiles these requirements. It produces a suitable
+configuration for the real devices. The NOS then sends these settings to the physical
+boxes.
+
+The full SDN stack has four parts. The control program specifies behavior on the
+abstract network model. Network virtualization compiles the model to the topology
+(global network view). The NOS transmits the result to the switches.
+
+Two examples show the use of this stack:
+
+\begin{itemize}
+      \item Scale-out router: the abstract view is one router. The physical network is
+            a set of interconnected switches. The router can ``scale out, not up''.
+            Standard routing protocols run on top;
+      \item Multi-tenant networks: each tenant controls a ``private'' network. The
+            virtualization layer compiles all individual control requests into one
+            physical configuration.
+\end{itemize}
+
+These cases are hard without SDN. In principle, they are easy with SDN.
+
+\subsubsection{Forwarding abstraction}
+
+A switch has two ``brains'':
+
+\begin{itemize}
+      \item Management Central Processing Unit (CPU): smart but slow;
+      \item Forwarding Application-Specific Integrated Circuit (ASIC): fast but
+            simple.
+\end{itemize}
+
+The switch needs a forwarding abstraction for both. The CPU abstraction can be almost
+anything. The ASIC abstraction is more subtle. OpenFlow is this abstraction.
+
+With OpenFlow, the controller controls the switch by inserting \texttt{<header;
+action>} entries. This gives the NOS remote access to the forwarding table. Several
+implementations exist, for example Open vSwitch.
+
+\subsubsection{Separation of concerns}
+
+Each SDN layer has its own driver:
+
+\begin{itemize}
+      \item Control program: specifies behavior on the abstract model. The operator
+            requirements drive it;
+      \item Network virtualization: maps the abstract model to the global view. The
+            specification abstraction drives it;
+      \item NOS: maps the global view to the physical switches. The API is driven by
+            the distributed state abstraction. The switch or fabric interface is
+            driven by the forwarding abstraction.
+\end{itemize}
+
+\subsection{OpenFlow}
+
+This subsection describes OpenFlow, the protocol that links a controller to the
+switches. It explains the basic model, the match and action pair, and the flow table
+entry. Then it shows how to program the controller, with example applications.
+
+\subsubsection{Basics}
+
+In an OpenFlow network, control programs (for example A and B) run on a NOS. The NOS
+talks to the switches with the OpenFlow protocol. Each switch has a control path,
+which has the OpenFlow client, and a data path in hardware. The controller connects to
+the switch through the OpenFlow protocol, over Secure Sockets Layer (SSL) or TCP.
+
+The NOS installs rules in the flow tables of the switches. Three examples:
+
+\begin{itemize}
+      \item If the header is $p$, send to port 4;
+      \item If the header is $q$, overwrite the header with $r$, add header $s$, and
+            send to ports 5 and 6;
+      \item If the header is unknown, send to the controller.
+\end{itemize}
+
+\subsubsection{Match and action}
+
+The primitive of OpenFlow is the pair \texttt{<match, action>}.
+
+Match: the switch can match arbitrary bits in the headers. An example is the pattern
+\texttt{1000x01xx}\texttt{0101001x}, where \texttt{x} means ``any value''. The switch
+can match on any header, including a new header. Thus any flow granularity is
+possible.
+
+Action:
+
+\begin{itemize}
+      \item Forward to one or more ports, drop, or send to the controller;
+      \item Overwrite the header with a mask, push a header, or pop a header;
+      \item Forward at a specific bit rate.
+\end{itemize}
+
+A flow can be defined at different levels: an application-level flow, an IP flow, a
+custom flow, or any flow that the operator defines.
+
+\subsubsection{Flow table entry}
+
+An OpenFlow table entry has three parts:
+
+\begin{itemize}
+      \item Rule: the fields to match, with a mask. The fields are the switch port, the
+            Media Access Control (MAC) source and destination, the Ethernet type, the
+            VLAN ID, the IP source and destination, the IP protocol, and the TCP
+            source and destination ports;
+      \item Action: forward the packet to port(s); encapsulate it and forward it to
+            the controller; drop it; or send it to the normal processing pipeline;
+      \item Stats: packet and byte counters.
+\end{itemize}
+
+A switch has an OpenFlow client in its software layer and a table in its hardware
+layer. For example, the entry with IP destination \texttt{5.6.7.8}, all other
+fields \texttt{*}, and action \texttt{port 1} sends any packet with IP destination
+5.6.7.8 out of port 1.
+
+\subsubsection{OpenFlow unifies network boxes}
+
+Different boxes are only different tables of \texttt{<match, action>} entries:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Box & Match & Action \\
+\midrule
+Router & Longest destination IP prefix & Forward out of a link \\
+Switch & Destination MAC address & Forward or flood \\
+Firewall & IP addresses and TCP/UDP port numbers & Permit or deny \\
+NAT & IP address and port & Rewrite address and port \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Three entries show this. In all of them, the fields not shown are \texttt{*}.
+
+\begin{itemize}
+      \item Switching: MAC destination \texttt{00:1f:..}, action port 6;
+      \item Routing: IP destination 5.6.7.8, action port 6;
+      \item Firewall: TCP destination port 22, action drop.
+\end{itemize}
+
+\subsubsection{Programming the controller}
+
+A controller application sits on the NOS. It receives events from the switches and
+sends commands to them:
+
+\begin{itemize}
+      \item Events from switches: topology changes, traffic statistics, and arriving
+            packets;
+      \item Commands to switches: install or remove rules, query statistics, and send
+            packets.
+\end{itemize}
+
+In a typical use, a user (Alice) writes her own controller code. When a switch has no
+rule for a packet, it asks the controller for a decision. Her code can be a simple
+learning switch, per-flow switching, network access control or a firewall, static
+``VLANs'', her own routing protocol (unicast, multicast, multipath), a home network
+manager, or a packet processor in the controller, even for a new protocol such as
+IPvAlice.
+
+\subsubsection{Example applications}
+
+OpenFlow applications include dynamic access control, seamless mobility and
+migration, server load balancing, network virtualization, use of multiple wireless
+access points, energy-efficient networking, adaptive traffic monitoring, and
+Denial-of-Service (DoS) attack detection. Four examples follow:
+
+\begin{itemize}
+      \item Dynamic access control: the controller inspects the first packet of a
+            connection and consults the access control policy. It installs rules to
+            block or route the traffic;
+      \item Seamless mobility and migration: the controller sees a host send traffic
+            from a new location. It modifies the rules to reroute the traffic;
+      \item Server load balancing: the controller pre-installs a load-balancing
+            policy. It splits traffic by source IP. For example, source addresses
+            that start with bit 0 (\texttt{src=0*}) go to one server and those that
+            start with bit 1 (\texttt{src=1*}) go to another;
+      \item Network virtualization: the space of packet headers is partitioned. Each
+            controller (for example controllers 1, 2, and 3) controls one part of
+            this space.
+\end{itemize}
+
+\subsubsection{Comparison with the computer industry}
+
+The computer industry went from mainframes to a horizontal model. Mainframes were
+vertically integrated, closed, and proprietary. They had specialized applications,
+operating systems, and hardware. Innovation was slow, and the industry was small. The
+new model has open interfaces: many applications run on a choice of operating systems
+(Windows, Mac OS, or Linux) over a microprocessor. Innovation is fast, and the
+industry is huge.
+
+Routers and switches are today in the mainframe situation. They have specialized
+features, a specialized control plane, and specialized hardware. SDN gives the same
+horizontal model. Applications use an open interface to a choice of control planes.
+They use another open interface to merchant switching chips.
+
+\subsection{SDN architecture}
+
+SDN has two planes, and the interfaces between them and the applications have names:
+
+\begin{itemize}
+      \item Network infrastructure: forwarding devices that form the data plane;
+      \item Southbound API: an open interface between the data plane and the NOS. It
+            is the OpenFlow protocol;
+      \item NOS (SDN controller): it keeps the global network view. It is in the
+            control plane;
+      \item Network abstractions: for example topology abstraction. They are in the
+            control plane above the NOS;
+      \item Northbound API: an open interface between the control plane and the
+            network applications;
+      \item Network applications (Net App 1 to $n$): they use abstract network views.
+\end{itemize}
+
+In an OpenFlow-enabled SDN, the SDN controller contains network applications and the
+NOS. The NOS has a control communications module. The SDN device has a matching
+control communications module and flow tables. Each flow table entry has a rule, an
+action, and statistics. The rule matches the switch port, MAC source and destination,
+Ethernet type, VLAN ID, IP source and destination, and TCP source and destination
+ports. The action is one of four: forward to port(s), encapsulate and forward to the
+controller, drop, or send to the normal processing pipeline. The statistics are packet
+counters.
+
+\subsection{SDN applications for security}
+
+SDN gives a global view, central control, statistics, and fast rule changes. These
+features give new security applications. The main examples are firewalls, DDoS
+detection, scan detection, reflector networks with enhanced honeypots, vulnerable port
+protectors, tar pits, dynamic quarantine, and data diodes.
+
+\subsubsection{SDN-enabled firewalls}
+
+There are two ways to build an SDN firewall:
+
+\begin{itemize}
+      \item SDN switches as firewalls: OpenFlow rules do the filtering. A simple rule
+            matches IP addresses and TCP/UDP port numbers, and its action is permit or
+            deny. The controller can dynamically deploy more complex rules;
+      \item SDN-assisted placement of a classic firewall appliance: the SDN redirects
+            the target traffic to a physical or virtual firewall appliance.
+\end{itemize}
+
+The two ways can be combined in a hybrid model:
+
+\begin{itemize}
+      \item Whitelisted traffic skips the firewall at the SDN switch;
+      \item Blacklisted traffic is dropped immediately;
+      \item The remaining traffic is redirected to the firewall appliance.
+\end{itemize}
+
+\subsubsection{SDN-enabled DDoS detection and mitigation}
+
+Section~\ref{sec:02} describes Distributed Denial-of-Service (DDoS) attacks. SDN
+helps against them in two steps:
+
+\begin{itemize}
+      \item Detection: it uses the native statistics collection of SDN. The SDN network
+            sends telemetry data to a DDoS management system. The data covers traffic
+            volumes, application attacks, protocol DDoS, and amplification;
+      \item Diversion: it uses the native control operation of SDN. The DDoS management
+            system uses the northbound interface to configure the controller policy for
+            the destination of the attack. SDN switches drop suspicious inbound traffic
+            towards the victim, or redirect it to specialized appliances for more
+            analysis and processing. Clean traffic passes directly.
+\end{itemize}
+
+The Radware solution shows this design. A DefenseFlow application on the network
+controller does the diversion. DefenseFlow is the control application, and
+DefensePro is the mitigation appliance. Attack traffic goes from the switch to
+DefensePro, and clean traffic returns to the servers. The solution moves from point
+security to a network-wide service that is dynamic, programmable, scalable, and easy
+to operate. The appliances stay out of the traffic path except during an attack. The
+attack detection span is wide.
+
+\subsubsection{SDN-enabled scan detection}
+
+A scan probes many addresses or ports to find open services. The detection program
+is a chain of three modules: check the blacklist, apply threshold-based scan
+detection, then drop or forward. The chain works as follows:
+
+\begin{enumerate}
+      \item Blacklist check: it is a table lookup. The events are TCP connection
+            success and TCP connection failure. The input is the source IP. If the
+            source IP is in the table, the output is 1. Otherwise, the output is 0;
+      \item Scan detection: when it receives the output, it works as follows. If the
+            output is 1, the result is 1. Otherwise, it calls the function
+            \texttt{detect\_scan()}. If this function returns 1, the result is 1.
+            Otherwise, the result is 0;
+      \item Final action: if the result is 1, it drops the packet. Otherwise, it
+            forwards the packet.
+\end{enumerate}
+
+The slide gives the three modules in a rule language. Each module has a type, an
+event, an input, an output, a parameter, and an action:
+
+\begin{itemize}
+      \item \texttt{blacklist\_check}: type \texttt{TableLookup}. Its events are
+            \texttt{TCP\_CONNECTION\_FAIL} and
+            \texttt{TCP\_CONNECTION\_SUCCESS}. Its output is
+            \texttt{blacklist\_out};
+      \item \texttt{scan\_detect}: type \texttt{ScanDetect}, event \texttt{PUSH}. Its
+            input is \texttt{blacklist\_out} and its output is
+            \texttt{detect\_result};
+      \item \texttt{final\_action}: type \texttt{ActionHandler}, event \texttt{PUSH}.
+            Its input is \texttt{detect\_result}. Its action is
+            \texttt{detect\_result == 1 ? DROP : FORWARD}.
+\end{itemize}
+
+\subsubsection{Reflector net and enhanced honeypot}
+
+Here, SDN switches act as firewalls with OpenFlow rules. They redirect malicious
+scanners to a honeypot. The system has a detector of suspicious traffic (a scan
+detector, or a check for traffic that is not whitelisted) and a redirector. The
+attacker sees the honeypot on the address and ports of the target. This needs SDN
+support, explicit honeypot support, or both.
+
+The slide gives two modules in the same rule language:
+
+\begin{itemize}
+      \item \texttt{find\_scan}: type \texttt{ScanDetector}. Its event is
+            \texttt{TCP\_CONNECTION\_FAIL}. Its input is \texttt{source\_IP}.
+            Its outputs are \texttt{source\_IP} and \texttt{scan\_result}. Its parameter is
+            5, which means five failed connection attempts;
+      \item \texttt{do\_redirect}: type \texttt{ActionHandler}, event \texttt{PUSH}.
+            Its inputs are \texttt{source\_IP} and \texttt{scan\_result}. Its action is
+            \texttt{scan\_result ? REDIRECT : FORWARD}.
+\end{itemize}
+
+The slide example uses a scanner at 10.0.0.2, a target at 10.0.0.4, and a honeynet
+host at 10.0.0.3. Port 445 is open on the target, and port 444 is open on the
+honeynet host:
+
+\begin{enumerate}
+      \item The scanner scans the target;
+      \item The SDN redirects the scan to the honeynet;
+      \item The honeynet returns the answer to the scanner;
+      \item The scanner thinks that port 444 is open on the target.
+\end{enumerate}
+
+\subsubsection{SDN-enabled tar pits}
+
+A tar pit, or sticky honeypot, traps the machine of an attacker. A program creates it
+as follows. It takes over unused IP addresses and answers connection attempts. The
+program watches Address Resolution Protocol (ARP) requests and replies:
+
+\begin{enumerate}
+      \item It assumes that an IP address is unoccupied when consecutive ARP requests
+            are several seconds apart and no ARP reply comes between them;
+      \item It crafts an ARP reply with a fake MAC address. The router then believes
+            that machines exist at the unoccupied IP addresses, each with a fake MAC
+            address.
+\end{enumerate}
+
+The program handles the follow-up TCP traffic to the fake MAC address:
+
+\begin{enumerate}
+      \item It answers a TCP SYN with a SYN/ACK. This traps the connection attempt;
+      \item After the handshake, it advertises a small TCP receive window. This limits
+            the data that the scanner sends. A zero-sized window keeps the sender in a
+            persistent connection.
+\end{enumerate}
+
+\subsubsection{SDN-enabled dynamic quarantine}
+
+Dynamic quarantine detects infected machines and isolates their traffic
+dynamically. The slide example is machines that a spam bot infects.
+
+\subsubsection{SDN-enabled vulnerable port protector}
+
+An attacker scans the ports of a server systematically to find vulnerabilities. The
+system protects the detected vulnerable ports dynamically:
+
+\begin{itemize}
+      \item Traffic from whitelisted clients (for example internal clients) is
+            redirected to a backup server;
+      \item Traffic from other clients is locked out or redirected to a honeypot.
+\end{itemize}
+
+\subsubsection{Virtual data diode and unidirectional network}
+
+A data diode (Section~\ref{subsec:02-issues}) is also called a unidirectional
+gateway. It connects a protected network to another network. The classic example is the
+Waterfall product. In it, an industrial network (Programmable Logic Controllers
+(PLCs), Remote Terminal Units (RTUs), and industrial systems) has a transmit (Tx)
+agent and a Tx appliance. The one-way link goes to a receive (Rx) appliance and Rx
+agent in the corporate network. There, a replica server serves the user stations.
+
+The slide also shows a small USB data diode device. A generic design has a send-only
+circuit in the source network, a receive-only
+circuit in the destination, and a security boundary between them. Data such as files,
+historian data, databases, and alarms flows one way only. Cyber threats from the
+destination side cannot reach the source network. SDN can create a virtual data diode
+with rules that allow traffic in one direction only.
+
+The Evaluation Assurance Level 7 (EAL7) criteria require data diodes (unidirectional
+gateways) between networks as a security mechanism.

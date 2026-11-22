@@ -1,0 +1,422 @@
+\section{DHCP}
+\label{sec:01}
+
+This section explains the Dynamic Host Configuration Protocol (DHCP). It covers
+the key concepts, the message exchange, the ISC DHCP software and its
+configuration, relay agents, dynamic DNS updates, security risks, address
+planning, and the IPv6 case.
+
+\subsection{Key concepts}
+
+This subsection explains what DHCP is. It then describes the client-server model of
+the protocol and how it started.
+
+\subsubsection{What DHCP is}
+
+DHCP gives configuration information to
+hosts on a TCP/IP network. The Internet Engineering Task Force (IETF) defines it in
+the Request For Comments (RFC) 2131. An RFC is a numbered public document that
+describes an Internet standard or practice.
+
+DHCP has two components:
+
+\begin{itemize}
+      \item Delivery protocol: it sends host-specific configuration parameters from a
+            DHCP server to a host;
+      \item Allocation mechanism: it assigns network addresses to hosts.
+\end{itemize}
+
+DHCP delivers IP addresses and other configuration parameters automatically and
+dynamically to local computers. This gives three benefits:
+
+\begin{itemize}
+      \item Mobility support: a laptop gets a valid address in each network that it
+            joins;
+      \item Efficient use of the address space: the server loans an address for a
+            limited time. This loan is a lease. The server can reuse the address after
+            the lease ends;
+      \item Central management: the administrator changes the parameters (addresses,
+            routers, Domain Name System (DNS) servers) in one place. No local change on
+            each client is necessary.
+\end{itemize}
+
+DHCP is a standard protocol and does not depend on the operating system.
+
+\subsubsection{Model and origin}
+
+DHCP uses the client-server model. It is an evolution of the Boot Protocol (BOOTP).
+BOOTP gave an IP address to diskless clients, which are computers without a local
+disk.
+
+A DHCP server gives these items to its clients:
+
+\begin{itemize}
+      \item Addresses: the IP address, the network mask, and the default gateway;
+      \item Name server pointers: the addresses of the DNS servers and others;
+      \item Other parameters: the domain name, parameters for Microsoft Windows, and so
+            on.
+\end{itemize}
+
+In the basic exchange, the client sends a DHCP request on the local network. The
+server answers with a DHCP reply. The reply contains the IP address, the default
+gateway, the DNS server, and other parameters.
+
+\subsection{Basic operation}
+
+This subsection describes how a client and a server work together. It covers the
+message exchange to get an address. It then shows how the server and the client each
+manage the addresses.
+
+\subsubsection{Obtaining an IP address}
+
+The client and the server exchange four main messages:
+
+\begin{enumerate}
+      \item \texttt{DHCP Discover}: the client sends a broadcast message to the UDP port
+            67 (the server port). The client has no IP address yet. It uses the address
+            \texttt{0.0.0.0} as the sender address;
+      \item \texttt{DHCP Offer}: one or more servers answer. The destination is the UDP
+            port 68 (the client port). The message contains the offered IP address, the
+            network mask, the DHCP server address, the lease duration, and possibly
+            other service parameters. Each server reserves the offered address until
+            the client accepts or rejects the offer, or until a timeout occurs;
+      \item \texttt{DHCP Request}: the client selects one offered address and sends a
+            broadcast message. The message identifies the selected address and the
+            server that offered it. The message is a broadcast. Thus the other servers
+            see that they were not selected and can release the addresses that they
+            reserved;
+      \item \texttt{DHCP Ack}: the selected server confirms the lease. Ack means
+            acknowledgement;
+      \item Use: the client that receives the \texttt{DHCP Ack} starts to use the IP
+            address;
+      \item \texttt{DHCP Release}: the client can release the address before the lease
+            expires. This step is optional. For example, the client sends it at a
+            graceful shutdown. The server discards the lease.
+\end{enumerate}
+
+\subsubsection{Address management on the server}
+
+The server keeps a list of all the addresses that it can assign. An address that
+the server assigns to a client is a lease. Each lease has a maximum lifetime
+(the lease time). The server keeps a record of all leases and their lifetimes.
+
+After the lease time, the client cannot use the address without an express renewal
+authorization from the server.
+
+Optionally, the administrator configures the server to always assign the same
+address to a specific client. The server identifies the client with its physical
+address (Media Access Control (MAC) address).
+
+\subsubsection{Address management on the client}
+
+The client tries to renew the lease when the lease time reaches half of its
+lifetime. It sends a \texttt{DHCP Request} to the server. If the renewal fails, the
+client retries later. It keeps trying until the lease expires.
+
+The renewal starts early for a reason. The client has half of the lease time left
+to retry. A temporary server failure does not interrupt the service.
+
+Usually, the client stores the leased address in persistent memory. It then keeps
+the address after a reboot, if the lease does not expire. This behavior is not
+guaranteed, because some clients behave differently.
+
+\subsection{DHCP implementations}
+
+The main implementations are:
+
+\begin{itemize}
+      \item ISC DHCP: the best known DHCP implementation for Unix and Linux. The Internet
+            Software Consortium (ISC) develops it;
+      \item ISC Kea: a new ISC implementation that replaces ISC DHCP. This lecture still
+            uses ISC DHCP, because it is more suitable for an introduction;
+      \item Windows Server: it includes a DHCP server;
+      \item DHCP client: every operating system includes one (Windows, Unix, macOS,
+            iOS, Android, and others).
+\end{itemize}
+
+\subsubsection{ISC DHCP programs and files}
+
+ISC DHCP has three programs:
+
+\begin{itemize}
+      \item DHCP server: \texttt{/usr/sbin/dhcpd};
+      \item DHCP client: \texttt{/sbin/dhclient};
+      \item DHCP relay agent: \texttt{/usr/sbin/dhcrelay}.
+\end{itemize}
+
+It uses these files:
+
+\begin{itemize}
+      \item Server configuration file: \texttt{/etc/dhcpd.conf};
+      \item Example configuration file: \texttt{/usr/share/doc/dhcp-x.0/dhcpd.conf.sample};
+      \item Assigned leases file: \texttt{/var/lib/dhcp/dhcpd.leases}.
+\end{itemize}
+
+The exact file names and locations can change from one operating system to another.
+
+\subsection{DHCP clients}
+
+On most Linux systems, a network script file configures the client. For example,
+the file for the interface \texttt{eth0} is in the directory
+\texttt{/etc/sysconfig/network-scripts/}. The slide writes the name as
+\texttt{cfg-eth0}. The usual name is \texttt{ifcfg-eth0}.
+
+\begin{verbatim}
+DEVICE=eth0
+BOOTPROTO=dhcp
+ONBOOT=yes
+\end{verbatim}
+
+\begin{itemize}
+      \item \texttt{DEVICE}: the network interface;
+      \item \texttt{BOOTPROTO=dhcp}: the interface gets its configuration with DHCP;
+      \item \texttt{ONBOOT=yes}: the interface starts at boot.
+\end{itemize}
+
+On Windows, the user selects the option ``Obtain IP address / DNS automatically''.
+
+\subsection{DHCP servers}
+
+This subsection explains how to configure a DHCP server. It describes the structure
+of the configuration file and its three kinds of content. It ends with an example and
+a comparison of two server programs.
+
+\subsubsection{Structure of the configuration file}
+
+The main configuration file is \texttt{/etc/dhcpd.conf}. It contains parameters,
+options, and declarations:
+
+\begin{itemize}
+      \item Parameters: they define the server behavior, for example the lease time.
+            They are global or local to a declaration;
+      \item Options: they define the configuration values that the server sends to the
+            clients, for example the IP address of the DNS server;
+      \item Declarations: they define networks, hosts, or groups, and the address
+            ranges. Declarations can be nested inside other declarations.
+\end{itemize}
+
+\subsubsection{Types of declarations}
+
+\begin{itemize}
+      \item \texttt{group}: applies a set of parameters and declarations to a set of
+            clients or subnets;
+      \item \texttt{host}: defines parameters and declarations for one specific host;
+      \item \texttt{subnet}: applies a set of parameters and declarations to all the
+            clients of one subnet;
+      \item \texttt{range}: defines the range of IP addresses that the server can assign
+            to DHCP clients.
+\end{itemize}
+
+\subsubsection{Types of parameters}
+
+\begin{itemize}
+      \item \texttt{always-reply-rfc1048}: for clients that understand only the BOOTP
+            protocol;
+      \item \texttt{default-lease-time}: the default lease time;
+      \item \texttt{fixed-address}: for \texttt{host} declarations. With the
+            \texttt{hardware} parameter, it assigns a fixed address to the host;
+      \item \texttt{hardware}: identifies a host with its physical (MAC) address;
+      \item \texttt{max-lease-time}: the maximum lease time.
+\end{itemize}
+
+\subsubsection{Types of options}
+
+\begin{itemize}
+      \item \texttt{broadcast-address}: the broadcast address of the client subnet;
+      \item \texttt{domain-name}: the name of the local DNS domain;
+      \item \texttt{domain-name-servers}: the DNS servers that the clients use;
+      \item \texttt{host-name}: a string that gives the name of the client;
+      \item \texttt{routers}: the list of routers that the clients use;
+      \item \texttt{subnet-mask}: the network mask that the clients use.
+\end{itemize}
+
+The Internet Assigned Numbers Authority (IANA) keeps a longer list in its
+``BOOTP and DHCP parameters'' registry.
+
+\subsubsection{Configuration example}
+
+Global options apply to all subnets. A subnet can override them. Text after the
+character \texttt{\#} is a comment.
+
+\begin{verbatim}
+# local DNS domain to be passed to clients
+option domain-name "dei.uc.pt";
+
+# DNS servers to be passed to clients
+option domain-name-servers 193.136.212.1, 193.136.212.21;
+
+# NTP servers to be passed to clients
+option ntp-servers ntp1.dei.uc.pt, ntp2.dei.uc.pt, ntp3.dei.uc.pt;
+\end{verbatim}
+
+The next block configures the subnet of the accounting staff. The server assigns
+addresses from the dynamic range. The host \texttt{contab1} always gets a fixed
+address, because its MAC address is known.
+
+\begin{verbatim}
+subnet 10.10.0.0 netmask 255.255.255.0 {
+    range 10.10.0.1 10.10.0.20;     # dynamic range
+    default-lease-time 86400;       # 24h lease time
+    max-lease-time 90000;           # 25h maximum lease time
+    option subnet-mask 255.255.255.0;
+    option broadcast-address 10.10.0.255;
+    option routers 10.10.0.254;
+
+    host contab1 {                  # host with fixed address
+        hardware ethernet 00:50:04:0a:86:db;
+        fixed-address 10.10.0.50;
+    }
+    (...)
+}
+\end{verbatim}
+
+The last block configures the classroom subnet. The statement
+\texttt{deny unknown-clients} means that the server serves only the hosts that a
+\texttt{host} declaration lists. There is no \texttt{range}, so only these hosts
+get an address.
+
+\begin{verbatim}
+subnet 10.20.0.0 netmask 255.255.255.0 {   # Classes subnet
+    deny unknown-clients;
+    default-lease-time 28800;    # 8h
+    max-lease-time 36000;        # 10h
+    option subnet-mask 255.255.255.0;
+    option broadcast-address 10.20.0.255;
+    option routers 10.20.0.254;
+    host pardal {
+        hardware ethernet 00:02:3F:72:83:CE;
+        fixed-address 10.20.0.20;
+    }
+    host student {
+        hardware ethernet 00:E0:4C:39:00:2F;
+        fixed-address 10.20.0.29;
+    }
+}
+\end{verbatim}
+
+\subsubsection{ISC DHCP and ISC Kea}
+
+Kea differs from ISC DHCP in these points:
+
+\begin{itemize}
+      \item Support: Kea gives better support for high-availability scenarios and for
+            cloud deployments with complex network setups;
+      \item Storage: the configuration can be in text files or in databases;
+      \item Format: text configurations use the JSON format;
+      \item Concepts: most ISC DHCP concepts remain, for example options. The structure
+            of the configuration files is different;
+      \item Stork: this tool gives a graphical interface to administer Kea.
+\end{itemize}
+
+\subsection{DHCP and dynamic DNS updates}
+
+The IETF standardized a mechanism for Dynamic DNS (DDNS) updates in the RFC 2136.
+The administrator can configure the DHCP server to update the DNS zone database
+automatically, based on the assigned leases. The update applies to the direct
+mapping (A records) or to the reverse mapping (PTR records). Section~\ref{sec:02}
+explains these records. Two examples of the result:
+
+\begin{itemize}
+      \item Host names: the DNS records can show the Windows name of a PC;
+      \item Active hosts: only the active (leased) addresses appear in the DNS records.
+\end{itemize}
+
+The communication between the DHCP server and the DNS master server must be secure.
+
+Home connections use Dynamic DNS services to follow frequent IP changes. These
+services have a similar purpose, but they use a different mechanism.
+
+\subsection{DHCP relay agents}
+
+DHCP uses broadcast for the first address assignment. This requires the server and
+the client to be in the same subnet. This is often impossible or inconvenient.
+
+A DHCP relay agent is a mediator between clients and servers. The administrator
+places it in the local network of the clients. It receives the broadcast DHCP
+requests and forwards them to the DHCP servers with unicast communication.
+
+Relay agents are often in routers. A router already connects the client subnet to
+the other networks. It does not forward broadcasts. Thus it is the natural place to
+convert a broadcast into a unicast message.
+
+\subsection{DHCP security risks}
+
+DHCP has no built-in security. This subsection describes two risks, one from false
+servers and one from false clients.
+
+\subsubsection{Rogue servers}
+
+A rogue server is an unauthorized DHCP server that answers the clients.
+
+\begin{itemize}
+      \item Protocol: the protocol is simple on purpose. It has no mechanism to detect
+            rogue servers. The client does not need prior knowledge of the network
+            configuration;
+      \item Protection: protection is possible only at higher layers. For example, use
+            switches with DHCP snooping. This feature accepts DHCP server messages
+            only from trusted switch ports.
+\end{itemize}
+
+\subsubsection{Rogue clients}
+
+DHCP is only a mechanism to pass information. It has no solution to detect clients
+that use addresses that the server did not lease.
+
+\subsection{DHCP and address planning}
+
+DHCP is a mechanism, not an addressing policy. The administrator must also decide
+these points:
+
+\begin{itemize}
+      \item Fixed addresses: whenever possible, analyze the advantages and
+            disadvantages of fixed addresses, even for normal PCs. Fixed addresses make
+            logs, access rules, and troubleshooting easier;
+      \item Lease times: choose them to match the need for renewals. A short lease keeps
+            addresses available for new clients in dynamic networks. A long lease
+            reduces the renewal traffic;
+      \item Duration of DHCP: keep DHCP for reasonable periods of time. A client that
+            depends on DHCP stops if the server is not available for long;
+      \item Public or private addresses: choose between them. The number of available
+            public addresses and the need for access from the Internet are factors.
+\end{itemize}
+
+\subsection{IPv6}
+
+An IPv6 device has four ways to select its address:
+
+\begin{itemize}
+      \item Manual configuration: the user sets the address by hand;
+      \item Stateless Address Autoconfiguration (SLAAC): the node generates its own
+            address. It uses information from nearby IPv6 routers and a unique hardware
+            identifier or random numbers;
+      \item Cryptographically Generated Addresses (CGA): this method makes it difficult
+            to spoof the address of another computer on a network. It is optional and
+            not widely deployed yet;
+      \item DHCPv6 (stateful autoconfiguration): it has the same role in IPv6 as DHCP in
+            IPv4.
+\end{itemize}
+
+DHCPv6 has these characteristics:
+
+\begin{itemize}
+      \item Ports: UDP port 546 for clients and UDP port 547 for servers;
+      \item Legacy: there is less need for legacy support, for example BOOTP;
+      \item Differences: the protocol mechanisms and the names are slightly different.
+\end{itemize}
+
+The slide shows the exchange for prefix delegation (DHCPv6-PD), in which a client
+requests an IPv6 prefix. The client and the server are on the local network. The
+messages use the Identity Association for Prefix Delegation (\texttt{IA\_PD}) option.
+
+\begin{enumerate}
+      \item The client needs an IPv6 prefix. It sends \texttt{Solicit(IA\_PD)}. The
+            client is configured to request rapid commit, which is a short two-message
+            exchange;
+      \item The server has a delegated prefix and other information for this client. It
+            replies with \texttt{Reply(IA\_PD(prefix))}. The server is configured to
+            accept and answer rapid commit. The prefix is assigned;
+      \item When the timer expires, the client sends \texttt{Renew(IA\_PD(prefix))}. The
+            server answers with \texttt{Reply(IA\_PD(prefix))};
+      \item At shutdown or link down, the client sends \texttt{Release(IA\_PD(prefix))}.
+            The server answers with \texttt{Reply(IA\_PD(prefix))}.
+\end{enumerate}

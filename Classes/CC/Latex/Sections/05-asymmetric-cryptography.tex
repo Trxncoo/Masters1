@@ -1,0 +1,602 @@
+\section{Asymmetric Cryptography}
+\label{sec:05}
+
+Asymmetric cryptography is also known as public-key cryptography. It is a
+relatively new development in the history of cryptography. Two groups invented
+it independently in the 1970s:
+
+\begin{itemize}
+      \item James Ellis, Clifford Cocks and Malcolm Williamson, from the UK Government
+            Communications Headquarters (GCHQ);
+      \item Whitfield Diffie and Martin Hellman.
+\end{itemize}
+
+Symmetric algorithms use permutations and substitutions. Asymmetric algorithms
+use mathematical functions that are computationally infeasible to invert. A
+function is easy to compute in one direction. It is not possible, in practice,
+to compute it in the other direction.
+
+\subsection{General principles}
+
+This subsection explains how asymmetric cryptography works. It describes the keys and
+their terminology, and the reason this type of cryptography exists. Then it shows the
+ways to use the keys, the requirements, and the categories of applications.
+
+\subsubsection{Keys and applications}
+
+The most important property of asymmetric cryptography is the key pair of
+Section~\ref{sec:02}. Users share the public key freely over unprotected channels.
+The owner never distributes the private key. What one key does, the other key
+undoes.
+
+There are two main applications:
+
+\begin{itemize}
+      \item Encrypted communication without a pre-shared secret;
+      \item Digital signatures, for authentication and non-repudiation.
+\end{itemize}
+
+\subsubsection{Terminology}
+
+\begin{itemize}
+      \item Asymmetric keys: two related keys, one public and one private. They perform
+            complementary operations;
+      \item Public-key cryptographic algorithm: an algorithm that uses a public key and a
+            private key. It is computationally infeasible to derive the private key from
+            the public key;
+      \item Public-key certificate: a digital document issued by a Certification
+            Authority (CA). It binds the name of a subscriber to a public key. The CA signs
+            it digitally;
+      \item Public-Key Infrastructure (PKI): a set of policies, processes, server
+            platforms and software. It administers certificates and key pairs. Its
+            operations are the issue, maintenance and revocation of keys and
+            certificates.
+\end{itemize}
+
+\subsubsection{Comparison with symmetric cryptography}
+
+The table compares the two types of cryptography:
+
+\begin{center}
+      \small
+      \begin{tabular}{@{}p{3.6cm}p{4.6cm}p{4.6cm}@{}}
+            \toprule
+            Characteristic & Symmetric & Asymmetric \\
+            \midrule
+            Keys for encryption and decryption & The same key & One key encrypts, a
+            different key decrypts \\
+            Speed & Very fast & Slower \\
+            Size of the ciphertext & Usually the same as the plaintext or smaller &
+            Larger than the plaintext \\
+            Key agreement or exchange & A big problem & No problem \\
+            Number of keys & About the square of the number of participants, so it
+            does not scale well & The same as the number of participants, so it
+            scales well \\
+            Usage & Encryption (confidentiality). Not for digital signatures &
+            Encryption and digital signatures (integrity and non-repudiation) \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+
+\subsubsection{Why asymmetric cryptography exists}
+
+Public-key cryptography came from an attempt to solve two difficult problems of
+symmetric encryption:
+
+\begin{itemize}
+      \item Key distribution: how to communicate securely without a Key Distribution
+            Center (KDC) that knows your key;
+      \item Digital signatures: how to verify that a message comes intact from the
+            claimed sender.
+\end{itemize}
+
+In 1976, Whitfield Diffie and Martin Hellman, from Stanford University, produced
+a method that solved both problems. The method was radically different from all
+previous approaches to cryptography.
+
+\subsubsection{Ways to use the keys}
+
+In all the cases below, user A sends a message $M$ to user B. B has the key pair
+$PU_b$ (public key) and $PR_b$ (private key). A has the key pair $PU_a$ and
+$PR_a$.
+
+\begin{itemize}
+      \item Encryption with the public key (secrecy): A encrypts $M$ with $PU_b$. Only B
+            can decrypt the ciphertext, because only B has $PR_b$. A cryptanalyst who
+            sees the ciphertext and knows $PU_b$ tries to find $M$ or $PR_b$. Anyone
+            can send secret messages to B, but B cannot know who sent them;
+      \item Encryption with the private key (authentication): A encrypts $M$ with
+            $PR_a$. Anyone can decrypt the result with $PU_a$. A successful decryption
+            proves that A sent the message, because only A has $PR_a$. It does not give
+            secrecy;
+      \item Authentication and secrecy together: A encrypts $M$ first with $PR_a$ and
+            then with $PU_b$. B decrypts first with $PR_b$ and then with $PU_a$. The
+            message is secret and its sender is authenticated.
+\end{itemize}
+
+\subsubsection{Requirements}
+
+A public-key cryptosystem must meet six requirements:
+
+\begin{enumerate}
+      \item It is computationally easy for a receiver B to generate a key pair $(PU_b,
+                  PR_b)$;
+      \item Given a plaintext $M$ and $PU_b$, it is computationally easy for a sender A
+            to generate the ciphertext $C = E(PU_b, M)$;
+      \item It is computationally easy for B to decrypt the ciphertext with the private
+            key: $M = D(PR_b, C) = D[PR_b, E(PU_b, M)]$;
+      \item It is computationally infeasible for an adversary to determine $PR_b$ when
+            the adversary knows $PU_b$;
+      \item It is computationally infeasible for an adversary to recover $M$ when the
+            adversary knows $PU_b$ and $C$;
+      \item The two keys can be applied in either order:
+            \[ M = D[PU_b, E(PR_b, M)] = D[PR_b, E(PU_b, M)] \]
+            This requirement is optional. Only some algorithms (for example RSA) need
+            it, and only for digital signatures.
+\end{enumerate}
+
+\subsubsection{Categories of applications}
+
+Public-key cryptosystems have three categories of application:
+
+\begin{itemize}
+      \item Encryption and decryption: the sender encrypts a message with the public key
+            of the recipient;
+      \item Digital signature: the sender signs a message;
+      \item Key exchange: two parties exchange a session key for symmetric encryption.
+\end{itemize}
+
+Some algorithms are suitable for all three applications. Others are suitable for
+only one or two:
+
+\begin{center}
+      \begin{tabular}{lccc}
+            \toprule
+            Algorithm      & Encryption  & Signature & Key exchange \\
+            \midrule
+            RSA            & Yes                   & Yes               & Yes          \\
+            Elliptic curve & Yes                   & Yes               & Yes          \\
+            Diffie-Hellman & No                    & No                & Yes          \\
+            DSS            & No                    & Yes               & No           \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+
+\subsection{Mathematical background}
+
+The algorithms below need a few mathematical ideas:
+
+\begin{itemize}
+      \item Prime number: an integer greater than 1 that only 1 and itself divide
+            exactly. For example, 3, 5 and 11 are primes;
+      \item Modular arithmetic: $a \bmod n$ is the remainder of the division of $a$ by
+            $n$. For example, $21 \bmod 20 = 1$, because $21 = 1 \times 20 + 1$. Two
+            numbers are equal modulo $n$ if they have the same remainder;
+      \item Greatest common divisor: $\gcd(a, b)$ is the largest integer that divides both
+            $a$ and $b$. For example, $\gcd(9, 6) = 3$;
+      \item Relatively prime numbers: two numbers $a$ and $b$ are relatively prime if
+            $\gcd(a, b) = 1$;
+      \item Modular inverse: $d$ is the multiplicative inverse of $e$ modulo $m$ if
+            $d \times e \equiv 1 \pmod{m}$. It exists only if $e$ and $m$ are relatively
+            prime;
+      \item Discrete logarithm: given $\alpha$, $q$ and $Y = \alpha^{X} \bmod q$, the
+            discrete logarithm is $X$. Computing $Y$ from $X$ is easy. Computing $X$ from
+            $Y$ is computationally infeasible for large $q$.
+\end{itemize}
+
+\subsection{RSA algorithm}
+
+This subsection presents the RSA algorithm. It gives the background and the
+mathematics that RSA needs. Then it describes key generation, encryption, and
+decryption, and shows a worked example. It ends with the attacks on RSA.
+
+\subsubsection{Overview}
+
+Rivest, Shamir and Adleman developed RSA in 1977 at MIT. Until the 1970s,
+cryptography used only symmetric keys. RSA is the most popular public-key
+cryptosystem.
+
+RSA is a cipher in which the plaintext and the ciphertext are integers between 0
+and $n-1$ for some $n$. A typical size for $n$ is 1024 bits (309 decimal digits).
+RSA encrypts the plaintext in blocks. Each block has a binary value less than
+$n$.
+
+RSA differs from symmetric algorithms such as AES and 3DES. A symmetric
+algorithm needs a Random Number Generator (RNG) or True Random Number Generator
+(TRNG) to make the key. RSA needs mathematics to compute a key pair (private
+and public). The computation uses exponentials.
+
+\subsubsection{Euler's totient function}
+
+Euler's totient function is an important concept in number theory. It is written
+$\phi(n)$ (Greek letter phi). It counts the positive integers up to $n$ that are
+relatively prime to $n$. In other words, it is the number of integers $k$, with
+$1 \le k \le n$, for which $\gcd(n, k) = 1$.
+
+\begin{itemize}
+      \item $\phi(1) = 1$: 1 is the only integer in the range, and $\gcd(1,1) = 1$;
+      \item $\phi(4) = 2$: the numbers 1 and 3 are relatively prime to 4. The other
+            numbers are not, because $\gcd(4,2) = 2$ and $\gcd(4,4) = 4$;
+      \item $\phi(9) = 6$: the numbers 1, 2, 4, 5, 7 and 8 are relatively prime to 9.
+            The other numbers are not, because $\gcd(9,3) = 3$, $\gcd(9,6) = 3$ and
+            $\gcd(9,9) = 9$.
+\end{itemize}
+
+It is easy to compute $\phi(n)$ when the prime factorization of $n$ is known. For
+two primes $p$ and $q$ and $n = p \times q$:
+\[
+      \phi(n) = (p-1) \times (q-1)
+\]
+
+For example, for $n = 3 \times 5 = 15$ the result is $\phi(15) = (3-1) \times
+(5-1) = 8$. The numbers 1, 2, 4, 7, 8, 11, 13 and 14 are relatively prime to 15.
+The numbers 3, 5, 6, 9, 10, 12 and 15 are not.
+
+\subsubsection{Key generation}
+
+The setup phase has five steps:
+
+\begin{enumerate}
+      \item Choose two large primes $p$ and $q$, with $p \ne q$;
+      \item Multiply the two primes: $n = p \times q$;
+      \item Calculate Euler's totient function: $\phi(n) = (p-1)(q-1)$;
+      \item Choose the public encryption key $e$ from the set $\{1, 2, \ldots,
+            \phi(n)-1\}$ such that $\gcd(e, \phi(n)) = 1$. In other words, $e$ and
+            $\phi(n)$ are relatively prime, and $1 < e < \phi(n)$;
+      \item Compute the private key $d$ such that $d \times e \equiv 1 \pmod{\phi(n)}$.
+            The inverse of $e$ is the private key.
+\end{enumerate}
+
+The public key is $PU = \{e, n\}$. The private key is $PR = \{d, n\}$. For example,
+Alice generates the key pair, Bob encrypts with the public key of Alice, and Alice
+decrypts with her private key.
+
+In practice, $p$ and $q$ must be at least $2^{512}$, so $n \ge 2^{1024}$. A real
+system, for example Pretty Good Privacy (PGP), first chooses the length of $n$.
+For example, if $n$ has 2048 bits, then $p$ and $q$ have 1024 bits each.
+
+\subsubsection{Encryption and decryption}
+
+The sender knows the public key $(e, n)$ and the message $M$ from the set
+$\{1, 2, \ldots, n-1\}$. The sender computes the ciphertext:
+\[
+      C = M^{e} \bmod n
+\]
+
+The receiver knows the ciphertext $C$ and the private key $(d, n)$. The receiver
+computes the plaintext:
+\[
+      M = C^{d} \bmod n = (M^{e})^{d} \bmod n = M^{ed} \bmod n
+\]
+
+This works because $e$ and $d$ are multiplicative inverses modulo $\phi(n)$.
+
+\subsubsection{Worked example}
+
+\begin{enumerate}
+      \item Select two primes: $p = 11$ and $q = 3$;
+      \item Calculate $n = p \times q = 11 \times 3 = 33$;
+      \item Calculate $\phi(33) = (p-1)(q-1) = 10 \times 2 = 20$;
+      \item Select $e$ relatively prime to 20 and less than 20. The slides choose
+            $e = 3$. Other values are possible;
+      \item Determine $d$ such that $d \times e \equiv 1 \pmod{20}$. The correct value
+            is $d = 7$, because $7 \times 3 = 21 = 1 \times 20 + 1$, so
+            $7 \times 3 \equiv 1 \pmod{20}$.
+\end{enumerate}
+
+The public key is $PU = \{3, 33\}$. The private key is $PR = \{7, 33\}$.
+
+Now encrypt the message $M = 7$:
+\[
+      C = M^{e} \bmod n = 7^{3} \bmod 33 = 343 \bmod 33 = 13
+\]
+
+The result is correct because $343 = 10 \times 33 + 13$. Decrypt the ciphertext:
+\[
+      M = C^{d} \bmod n = 13^{7} \bmod 33 = 62748517 \bmod 33 = 7
+\]
+
+The result is correct because $62748517 = 1901470 \times 33 + 7$. The slides print
+$13^{7} = 62748510$, which is a typing error. The decryption gives back the
+original message.
+
+\subsubsection{Attacks on RSA}
+
+A press article reported a ``new'' attack on RSA. The attack has these
+properties:
+
+\begin{itemize}
+      \item The attack bypasses factoring. The original research is from 2007. Only the
+            implementation is new;
+      \item It is a forgery attack. It lets an attacker forge digital signatures. It does
+            not recover the private key from the public key;
+      \item It works only against pure signatures, that is, signatures without any
+            formatting or padding. RSA in practice does not use pure signatures;
+      \item It is not a polynomial-time algorithm. It is a subexponential-time
+            algorithm, but it is somewhat faster than factoring. The authors forged
+            messages for 1024-bit RSA with 1380 CPU core-years (over five real-world
+            months).
+\end{itemize}
+
+\subsection{Elliptic curve cryptography}
+
+This subsection presents elliptic curve cryptography. It explains the key sizes, the
+curve equation, and the hard problem that gives security. It ends with the families of
+curves and the curves in OpenSSL.
+
+\subsubsection{Overview}
+
+Elliptic Curve Cryptography (ECC) uses a special class of mathematical
+structures called elliptic curves. It has these properties:
+
+\begin{itemize}
+      \item Reduced processing overhead: it is an advantage for systems with many secure
+            transactions, for example e-commerce;
+      \item Smaller keys: compared to RSA, ECC gives equal security with a far smaller
+            key size;
+      \item Less confidence: products appeared only recently, so people trust it less than
+            tested solutions such as RSA. In recent years it gains wide acceptance.
+\end{itemize}
+
+\subsubsection{Key sizes}
+
+The table compares the key sizes that give the same security level:
+
+\begin{center}
+      \begin{tabular}{ccc}
+            \toprule
+            Symmetric key (bits) & RSA/DH key (bits) & ECC key (bits) \\
+            \midrule
+            80                   & 1024              & 160            \\
+            112                  & 2048              & 224            \\
+            128                  & 3072              & 256            \\
+            192                  & 7680              & 384            \\
+            256                  & 15360             & 521            \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+
+\subsubsection{Curve equation}
+
+An elliptic curve over the real numbers has this equation:
+\[
+      y^{2} = x^{3} + ax + b
+\]
+
+The set of points $E(a,b)$ is an Abelian group if $4a^{3} + 27b^{2} \ne 0$. This
+condition means that the curve has no repeated roots. The operations of an
+Abelian group have five properties: closure, associativity, identity, inverse
+and commutativity. The slides show the curve $y^{2} = x^{3} - 4x$ as an example.
+
+\subsubsection{The hard problem}
+
+ECC uses the addition of points on the curve as its binary operation.
+Multiplication is repeated addition. For a point $P$ and an integer $k$:
+\[
+      Q = k \times P = \underbrace{P + P + \cdots + P}_{k \text{ times}}
+\]
+
+Cryptanalysis must find $k$ when it knows $P$ and $Q = k \times P$. This inverse
+operation is very hard. It is the discrete logarithm problem for elliptic
+curves.
+
+The table compares RSA/DH with ECC:
+
+\begin{center}
+      \begin{tabular}{ll}
+            \toprule
+            RSA/DH                 & ECC counterpart                      \\
+            \midrule
+            Modular multiplication & Addition                             \\
+            Modular exponentiation & Multiple addition                    \\
+            Discrete logarithms    & Discrete logarithms for elliptic curves \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+
+\subsubsection{Families of curves}
+
+Cryptography uses these families of elliptic curves:
+
+\begin{itemize}
+      \item Prime curves over $Z_p$, also called curves over $GF(p)$ (the finite field
+            with prime order $p$);
+      \item Binary curves over $GF(2^{m})$.
+\end{itemize}
+
+\paragraph{Curves over $Z_p$ or $GF(p)$}
+
+The equation is:
+\[
+      y^{2} \bmod p = (x^{3} + ax + b) \bmod p
+\]
+
+$E_p(a,b)$ is an Abelian group if $(4a^{3} + 27b^{2}) \bmod p \ne 0 \bmod p$.
+These curves have these properties:
+
+\begin{itemize}
+      \item They are efficient in software;
+      \item The related standards are NIST P-256, SECP256k1 and Brainpool (RFC 5639);
+      \item They are used in Transport Layer Security (TLS) and in digital signatures;
+      \item The security is related to the size of the number $p$. A larger $p$ gives more
+            security.
+\end{itemize}
+
+\paragraph{Curves over $GF(2^{m})$}
+
+$GF(2^{m})$ is a Galois field (finite field) with $2^{m}$ elements. All variables
+and coefficients take values in $GF(2^{m})$, and all calculations happen in
+$GF(2^{m})$. The cubic equation is:
+\[
+      y^{2} + xy = x^{3} + ax^{2} + b
+\]
+
+Here $x$, $y$, $a$ and $b$ are elements of $GF(2^{m})$. These curves are best for
+hardware, because they need few logic gates.
+
+\subsubsection{Curves in OpenSSL}
+
+The command \texttt{openssl ecparam -list\_curves} lists the elliptic curves that
+OpenSSL supports.
+
+\subsection{Diffie-Hellman key exchange}
+
+This subsection explains how two parties agree on a shared key. It gives an overview,
+the steps of the algorithm, and an example. It ends with the version that uses
+elliptic curves.
+
+\subsubsection{Overview}
+
+Diffie-Hellman (DH) is the first published public-key algorithm. It lets two
+users exchange a key securely. The users can then use the key for symmetric
+encryption. It has these properties:
+
+\begin{itemize}
+      \item Limited use: it only exchanges secret values;
+      \item No authentication: it does not authenticate the sender or the receiver;
+      \item Wide use: many protocols use it, for example the Internet Key Exchange (IKE)
+            protocol, which is part of IPsec.
+\end{itemize}
+
+\subsubsection{Algorithm}
+
+DH uses discrete logarithms and primitive roots of prime numbers. A primitive
+root $\alpha$ of a prime $q$ is a number whose powers modulo $q$ produce all the
+integers from 1 to $q-1$. The public values are:
+
+\begin{itemize}
+      \item $q$: a prime number;
+      \item $\alpha$: a primitive root of $q$, with $\alpha < q$.
+\end{itemize}
+
+The steps are:
+
+\begin{enumerate}
+      \item User A selects a random integer $X_A < q$ (private key) and calculates the
+            public key $Y_A = \alpha^{X_A} \bmod q$;
+      \item User B selects a random integer $X_B < q$ (private key) and calculates the
+            public key $Y_B = \alpha^{X_B} \bmod q$;
+      \item Each side keeps $X$ private and sends $Y$ to the other side;
+      \item A calculates the shared secret key $K = (Y_B)^{X_A} \bmod q$;
+      \item B calculates the shared secret key $K = (Y_A)^{X_B} \bmod q$.
+\end{enumerate}
+
+Both results are equal, because both are $\alpha^{X_A X_B} \bmod q$. An attacker
+sees $q$, $\alpha$, $Y_A$ and $Y_B$. To find $K$, the attacker must compute a
+discrete logarithm.
+
+\subsubsection{Example}
+
+The public values are $q = 17$ and $\alpha = 6$.
+
+\begin{itemize}
+      \item Alice selects $X_A = 3 < q$, calculates $Y_A = 6^{3} \bmod 17 = 216 \bmod 17
+            = 12$, and sends it to Bob;
+      \item Bob selects $X_B = 4 < q$, calculates $Y_B = 6^{4} \bmod 17 = 1296 \bmod 17
+            = 4$, and sends it to Alice;
+      \item Alice calculates the shared key $K = 4^{3} \bmod 17 = 64 \bmod 17 = 13$;
+      \item Bob calculates the shared key $K = 12^{4} \bmod 17 = 20736 \bmod 17 = 13$.
+\end{itemize}
+
+\subsubsection{Elliptic Curve Diffie-Hellman}
+
+Elliptic Curve Diffie-Hellman (ECDH) is DH that uses elliptic curve cryptography.
+The steps are:
+
+\begin{enumerate}
+      \item Both parties generate their own elliptic curve key pair. The private key is a
+            random integer. The public key is the corresponding point on the curve;
+      \item The parties exchange the public keys;
+      \item Each party multiplies the public key of the other party by its own private
+            key. The multiplication is the elliptic curve point multiplication;
+      \item Both parties compute the same shared secret.
+\end{enumerate}
+
+RFC 8418 standardizes the use of the curves curve25519 and curve448. RFC 5753
+specifies the use of ECC in the Cryptographic Message Syntax (CMS) for digital
+signatures.
+
+\subsection{Other algorithms}
+
+This subsection presents three more algorithms for public-key cryptography. They are
+ElGamal, the Digital Signature Algorithm, and the algorithms ECDSA and EdDSA.
+
+\subsubsection{ElGamal}
+
+ElGamal is based on discrete logarithms. Its security depends on the difficulty
+of computing discrete logarithms. It is closely related to the Diffie-Hellman
+technique. It is used in:
+
+\begin{itemize}
+      \item The open source community, for example in the GNU Privacy Guard (GPG), an
+            open source alternative to PGP;
+      \item The Digital Signature Standard (DSS) (FIPS 186-5, 2023);
+      \item Secure/Multipurpose Internet Mail Extensions (S/MIME).
+\end{itemize}
+
+\subsubsection{Digital Signature Algorithm}
+
+The Digital Signature Algorithm (DSA) has these properties:
+
+\begin{itemize}
+      \item Origin: the US National Security Agency (NSA) developed it. It is now a NIST
+            standard;
+      \item Basis: it uses the same principles as the original Diffie-Hellman key exchange
+            algorithm. It derives from the ElGamal encryption system;
+      \item Limited use: it supports only digital signatures. It cannot encrypt data;
+      \item Cost: it is computationally heavier than RSA.
+\end{itemize}
+
+\subsubsection{ECDSA and EdDSA}
+
+\begin{itemize}
+      \item ECDSA: the Elliptic Curve Digital Signature Algorithm. It is DSA with elliptic
+            curves. It replaces RSA. TLS and Secure Shell (SSH) support it;
+      \item EdDSA: the Edwards-curve Digital Signature Algorithm. It uses Edwards curves.
+            It is faster than ECDSA.
+\end{itemize}
+
+\subsection{Public-key cryptography in practice}
+
+OpenSSL shows the public-key algorithms of a real server. The command is:
+
+\begin{center}
+      \texttt{openssl s\_client -connect instagram.com:443 -msg -trace}
+\end{center}
+
+It shows a certificate chain with three levels:
+
+\begin{itemize}
+      \item Depth 2: the root certificate, issued to DigiCert Global Root G2;
+      \item Depth 1: the intermediate certificate, issued to DigiCert Global G2 TLS RSA
+            SHA256 2020 CA1;
+      \item Depth 0: the certificate of the server, issued to \texttt{*.instagram.com}
+            (Meta Platforms, Inc.).
+\end{itemize}
+
+The \texttt{CertificateVerify} message of the server shows the signature
+algorithm (code 0x0403):
+
+\begin{center}
+      \texttt{ecdsa\_secp256r1\_sha256}
+\end{center}
+
+The certificate of
+\texttt{*.instagram.com} defines these choices:
+
+\begin{itemize}
+      \item ECDSA with the curve \texttt{secp256r1}. The signature is 71 bytes long;
+      \item The SHA-256 hash function for the integrity of messages.
+\end{itemize}
+
+The certificate of the entity DigiCert shows other choices:
+
+\begin{itemize}
+      \item Signature algorithm \texttt{sha256WithRSAEncryption}: the SHA-256 hash
+            function for the integrity of messages, and RSA for the signature;
+      \item Public key algorithm \texttt{rsaEncryption} with a 2048-bit key;
+      \item Validity from 30 March 2021 to 29 March 2031.
+\end{itemize}
+
+The server therefore uses ECDSA for its own signature, and the CA uses RSA to
+sign the certificate.

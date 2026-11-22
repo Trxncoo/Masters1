@@ -1,0 +1,400 @@
+\section{Server virtualization}
+\label{sec:03}
+
+This section explains virtualization: its definition, the types of virtual machine,
+and the techniques that virtualize the x86 platform. It then covers virtual
+infrastructures and appliances, the benefits of virtualization, and the tools. It
+ends with short links to containers and to intelligent storage systems.
+
+\subsection{Key concepts}
+
+This subsection defines virtualization and virtual machines. It describes the
+interfaces of a server. It then gives the history of the technology and the reasons
+why it came back.
+
+\subsubsection{What is virtualization}
+
+Two definitions are common:
+
+\begin{itemize}
+      \item Hiding technique: virtualization hides the physical characteristics of
+            computing resources from the systems, applications, and users that use them.
+            One physical resource (a server, an operating system, an application, a
+            storage device, or a network) appears as several logical resources.
+            Alternatively, several physical resources appear as one logical resource;
+      \item Mapping layer: virtualization is a layer that maps its visible interface and
+            resources onto the interface and resources of the underlying layer or system.
+\end{itemize}
+
+Examples of virtualization:
+
+\begin{itemize}
+      \item Virtual memory;
+      \item Virtual Local Area Networks (VLANs);
+      \item Virtual Private Networks (VPNs);
+      \item Virtual execution environments, for example the Java Virtual Machine (JVM);
+      \item Virtual storage volumes;
+      \item Virtual desktops;
+      \item Virtual servers.
+\end{itemize}
+
+\subsubsection{Virtual machines}
+
+A Virtual Machine (VM) is an execution environment. It runs code, such as an
+operating system or applications, as a physical machine does. There are two kinds:
+
+\begin{itemize}
+      \item Process virtual machine: an application that runs on top of an operating
+            system. It gives applications a uniform execution environment, through
+            hardware abstraction and sandboxing (isolated execution). The best known
+            example is the Java Virtual Machine;
+      \item System virtual machine: it multiplexes (shares) the hardware resources
+            between several operating systems, each one in its own VM.
+\end{itemize}
+
+A system virtual machine has these properties:
+
+\begin{itemize}
+      \item The same hardware platform runs several systems (VMs) at the same time;
+      \item The VMs share the hardware;
+      \item The VMs are isolated from each other;
+      \item The hardware can be virtualized. The components that a VM sees (CPU, RAM,
+            Network Interface Cards (NICs), storage) can differ from the physical
+            hardware.
+\end{itemize}
+
+The software that controls the VMs is the hypervisor, also called Virtual Machine
+Monitor (VMM). There are two types of system VM:
+
+\begin{itemize}
+      \item Hosted system VM (Type 2 hypervisor): the hypervisor is a normal application
+            on top of a host operating system. The VMs run on top of the hypervisor
+            application;
+      \item Native system VM (Type 1 hypervisor): the hypervisor runs directly on the
+            native hardware. This is a bare-metal installation.
+\end{itemize}
+
+\subsubsection{Interfaces of a server}
+
+A server has three interfaces. Each interface is a boundary between two layers:
+
+\begin{itemize}
+      \item Instruction Set Architecture (ISA): the interface between the hardware and the
+            software. It has two parts. The user ISA is available to applications. The
+            system ISA is available only to the operating system;
+      \item Application Binary Interface (ABI): the interface between the applications and
+            the hardware, through the operating system. It contains the user ISA and the
+            system calls;
+      \item Application Programming Interface (API): the interface between the applications
+            and the libraries. It contains the user ISA and the library calls.
+\end{itemize}
+
+The slides use these interfaces to classify VMs. A process VM works at the API
+level. A system VM works at the ABI level. The classification has four groups:
+
+\begin{itemize}
+      \item Process VMs with the same ISA: multiprogrammed systems and same-ISA dynamic
+            binary optimizers;
+      \item Process VMs with a different ISA: dynamic translators and high-level-language
+            VMs (for example the JVM);
+      \item System VMs with the same ISA: classic system VMs (Type 1) and hosted VMs
+            (Type 2);
+      \item System VMs with a different ISA: whole-system VMs and codesigned VMs.
+\end{itemize}
+
+The slides focus on high-level-language VMs, classic system VMs, and hosted VMs.
+
+\subsubsection{History: IBM VM/370}
+
+Virtualization is an old technology. The IBM VM/370 mainframe system had these
+goals:
+
+\begin{itemize}
+      \item Run several production operating systems at the same time;
+      \item Test and develop experimental systems;
+      \item Adopt new systems and keep the use of legacy systems;
+      \item Support applications that need a special-purpose operating system.
+\end{itemize}
+
+VM/370 introduced two notions. The handshake and the virtual-equals-real mode let
+the guest share resource control information with the hypervisor. VM/370 also used
+the ability to co-design the hardware, the VMM, and the guest operating system.
+
+\subsubsection{Why virtualization returned}
+
+Virtualization came back for these reasons:
+
+\begin{itemize}
+      \item In the 1960s and 1970s, one very expensive mainframe was a scarce resource.
+            Many applications and users had to share it;
+      \item In the 1980s and 1990s, computing power moved to the x86 PC. Hardware was
+            cheap and available to everyone;
+      \item In the 2000s, the number of servers in the data center grew at an
+            unsustainable rate. Operators needed to manage energy, space, Operation and
+            Maintenance (O\&M), and hardware costs better;
+      \item At the same time, server hardware became more mature and friendly to
+            virtualization. Faster networks and distributed computing allowed more
+            centralization of resources.
+\end{itemize}
+
+The new uses of virtualization are:
+
+\begin{itemize}
+      \item Server and workload consolidation;
+      \item Compatibility with multi-core architectures;
+      \item Simpler distribution of software for complex environments;
+      \item Easy server (VM) migration;
+      \item Better resource management and efficiency;
+      \item Workload (VM) isolation.
+\end{itemize}
+
+In the usual architecture, each VM holds a guest operating system and its
+applications. The VMM runs on the physical hardware and supports all the VMs.
+
+\subsection{Virtualizing the x86 platform}
+
+The x86 processor has four privilege levels, called rings. Ring 0 is the most
+privileged. Ring 3 is the least privileged. A typical operating system is designed
+to run at ring 0, and applications run at ring 3.
+
+If a guest OS runs at ring 0, there is no proper isolation between the operating
+systems. The VMM must control the guest OS. The VMM needs ring 0 for this. The
+simple solution is to move the guest OS to ring 1. This is difficult for these
+reasons:
+
+\begin{itemize}
+      \item Privileged instructions: some instructions execute only in ring 0;
+      \item Fast system calls: the instructions for low-latency system calls
+            (\texttt{SYSENTER} and \texttt{SYSEXIT}) always go to ring 0. This forces the
+            VMM into unwanted emulation or overhead;
+      \item Interrupt masking: only ring 0 can mask interrupts;
+      \item Ring compression: paging does not distinguish the privilege levels 0 to 2.
+            The guest OS must run in ring 3. There it has no protection from its own
+            applications, which also run in ring 3;
+      \item 64-bit guests: this method does not work for 64-bit guests on IA-32;
+      \item Detection: the OS can detect that it does not run in ring 0.
+\end{itemize}
+
+Three techniques solve this problem.
+
+\subsubsection{Paravirtualization}
+
+Paravirtualization is also called OS-assisted virtualization. The designer modifies
+the OS of the VM. The modified OS uses the services of the VMM instead of direct
+hardware resources. It has these properties:
+
+\begin{itemize}
+      \item The hosted OS must give explicit support;
+      \item Not all operating systems support it;
+      \item Isolation depends on a ``well mannered'' hosted OS;
+      \item The VMM and the OS of the VM share ring 0.
+\end{itemize}
+
+\subsubsection{Full virtualization with binary translation}
+
+With full virtualization, an OS made for stand-alone use runs successfully inside a
+VM. The guest OS does not need to support virtualization.
+
+\begin{itemize}
+      \item The system moves the guest OS to ring 1 without recompiling it;
+      \item The OS can still manage its applications;
+      \item The VMM can control the guest OS, which gives isolation.
+\end{itemize}
+
+The guest OS can contain ring 0 instructions. It can also contain instructions that
+change meaning between ring 0 and ring 1. The system does not recompile the OS.
+Instead, it uses binary translation for these instructions. Common instructions can
+still run directly on the hardware, which is faster.
+
+\subsubsection{Hardware-assisted virtualization}
+
+The CPU directly supports the trapping of sensitive instructions. A trap transfers
+control to the VMM. The VMM runs in a new mode below ring 0, called root mode. The
+guest OS keeps ring 0 in non-root mode, and applications keep ring 3. User requests
+run directly. Requests from the OS trap to the VMM. They need no binary translation
+and no paravirtualization.
+
+Two technologies give this support:
+
+\begin{itemize}
+      \item Intel VT: Intel Virtualization Technology;
+      \item AMD-V: AMD Virtualization.
+\end{itemize}
+
+Today most server virtualization platforms use hardware-assisted virtualization.
+They also use a hybrid approach. Full virtualization applies when the hosted system
+must stay unmodified. Paravirtualization applies for performance optimization. The
+concepts in the 2007 VMware white paper on this subject remain mostly valid.
+
+\subsection{From servers to infrastructures}
+
+A virtual infrastructure is an additional virtualization step. It contains:
+
+\begin{itemize}
+      \item A set of physical servers, each with its own hypervisor;
+      \item Integrated management consoles for the hypervisors. They provide monitoring of
+            the physical servers and the VMs, VM snapshots, and VM migration between
+            servers;
+      \item Automation tools for integrated O\&M operations, for example disaster
+            recovery;
+      \item Storage and network resources.
+\end{itemize}
+
+\subsection{Virtual appliances}
+
+A virtual appliance is a VM with an operating system and software components
+installed for a specific purpose, for example a web server or a file server. A LAMP
+appliance is an example. LAMP means Linux, Apache, MySQL, and PHP.
+
+Third parties can prebuild virtual appliances. Two sources are the VMware
+marketplace and TurnKey Linux. Users without the technical skills to install and
+configure all the components can use these appliances. The appliance has a
+simplified configuration interface, which is often limited. For example, a user
+does not need to install the database management system for a new application. The
+user downloads an appliance with everything preinstalled.
+
+A company can use the same concept. The system administrator creates tailored
+appliances for later reuse. This has these advantages:
+
+\begin{itemize}
+      \item One installation is made with extra care, extensive optimization, and tests;
+      \item The appliance is used many times;
+      \item Each use is faster and needs less effort;
+      \item The risk of human error is lower.
+\end{itemize}
+
+Appliances can contain only the OS; the OS and applications; or the OS,
+applications, and configurations.
+
+\subsection{Benefits of virtualization}
+
+This subsection lists the main advantages of virtualization. Each advantage has its
+own topic, from the use of hardware to the standard platform for applications.
+
+\subsubsection{Server consolidation}
+
+In the classic scenario, each server supports one application or service, or a few
+services. The hardware capacity is underused, typically at 5\% to 25\%.
+Virtualization consolidates appliances on physical servers.
+
+Example with a conservative consolidation ratio of 1 to 10: a data center with 1000
+servers needs only 100 physical servers. The benefits are:
+
+\begin{itemize}
+      \item Lower Capital Expenditure (CAPEX);
+      \item Lower cost of physical space (space rental);
+      \item Lower cost of Uninterruptible Power Supply (UPS) and energy;
+      \item Lower cost of room cooling.
+\end{itemize}
+
+The ratio 1 to 10 is not too optimistic. Real consolidation is often higher.
+
+VM density is the number of VMs on one physical host that run normally, with no VM
+starved of any resource. It varies with the hosting hardware and the VM workloads.
+Many authors give 20 to 40 as common values. Some cases accept more than 100.
+Overprovisioning can improve these values further. It assigns more virtual resources
+than the host has, because VMs rarely use all their resources at the same time.
+
+\subsubsection{Enhanced availability}
+
+\begin{itemize}
+      \item Easy save: the system saves each appliance, with snapshots of its running
+            state (including memory and stack). This works independently of the backup
+            support in the OS or the application;
+      \item Easy restore: after a hardware or software failure, the system rolls back to the
+            latest image (backup) of the appliance. It can do this on the original server
+            or on a new server with different hardware and a different location. No reboot
+            and no software reinstall is necessary;
+      \item Proactive use: the process also supports preventive hardware maintenance and
+            planned upgrades.
+\end{itemize}
+
+Long server uptimes become less important to system administrators.
+
+\subsubsection{Live migration}
+
+Live migration moves a running guest VM between hosts. The users and applications
+of the guest keep access during the move. The steps are:
+
+\begin{enumerate}
+      \item The source VMM establishes a connection with the target VMM;
+      \item The target VMM creates a new guest, with a new virtual CPU (VCPU) and other
+            components;
+      \item The source VMM sends all read-only guest memory pages to the target;
+      \item The source sends all read-write pages to the target, marked as clean;
+      \item The source repeats the previous step for the dirty pages. The guest modified
+            these pages during the transfer. This repeats until the cycle is very short;
+      \item The source VMM freezes the guest. It sends the final VCPU state, other state
+            details, and the final dirty pages. It tells the target to run the guest;
+      \item The target acknowledges that the guest runs, and the source terminates its
+            copy of the guest.
+\end{enumerate}
+
+Storage and network need separate treatment, because the guest keeps its disks and
+its network connections.
+
+\subsubsection{Support for legacy systems}
+
+Several businesses use legacy applications. These were made for obsolete hardware or
+operating systems that are no longer supported or sold. Virtualization ports these
+applications to VMs on up-to-date hardware. The applications no longer depend on the
+problems of the obsolete hardware: availability, performance, reliability, and
+spares. This extends the life of the applications. It gives lower maintenance costs,
+less risk of service failure, and fewer performance limits.
+
+\subsubsection{Isolation of services and applications}
+
+\begin{itemize}
+      \item Service isolation: distinct services no longer need to share a server. Each
+            appliance has one service. This reduces the security and failure risks from
+            unforeseen interactions between services;
+      \item Testing: new software runs in isolated VMs. The administrator rolls back to
+            the previous version if problems occur.
+\end{itemize}
+
+\subsubsection{Standardization}
+
+The administrator tunes the deployment of applications and services for reference
+platforms, independently of the available hardware. This reduces the cost and risk of
+configuration. Standardization works at two levels:
+
+\begin{itemize}
+      \item Company: the system administrator defines a reference platform for all
+            services;
+      \item Application provider: the provider gives drivers and optimized configurations
+            for one platform. It does not spread its effort over tens of platforms.
+\end{itemize}
+
+Portability and interoperability at VMM level remain open questions.
+
+\subsection{Virtualization tools}
+
+The main commercial platforms for server virtualization are:
+
+\begin{itemize}
+      \item Citrix XenServer suite;
+      \item VMware product suite, including ESX Server.
+\end{itemize}
+
+Their main advantage is the O\&M features: virtual infrastructures, image
+management, disaster recovery, and dynamic resource management. Basic server
+virtualization is now a commodity. Even commercial products offer it free.
+
+\subsection{Containers}
+
+After consolidation, a classic VM can still be too heavy, because each VM needs a
+complete OS. Containers let several applications share one OS. Section~\ref{sec:04}
+explains containers, Linux Containers (LXC), Docker, and Kubernetes.
+
+\subsection{Intelligent storage systems}
+
+The slides also introduce intelligent storage systems: the storage arrays that connect
+the hosts to their disks. Section~\ref{sec:06} describes them: the front end, the cache,
+the back end, the physical disks, and the Logical Unit Numbers (LUNs).
+
+\subsection{The larger perspective}
+
+Clouds and modern data centers are the subject of the optional SIAD course (Servi\c{c}os
+e Infraestruturas de Alto Desempenho, second year, first semester). It covers data
+center design, physical and virtualized server, network, and storage infrastructures,
+resource management, and cloud services.

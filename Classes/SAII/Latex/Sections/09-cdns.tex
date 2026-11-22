@@ -1,0 +1,379 @@
+\section{Content delivery networks}
+\label{sec:09}
+
+This section explains how to scale the delivery of content on the Internet. It
+covers server farms and caching, including web caches and conditional requests.
+It then describes Content Delivery Networks (CDNs): their architecture, the
+methods that map clients to servers, the optimization of performance, and how
+Akamai and Netflix deliver content. A CDN is also called a Content Distribution Network.
+
+\subsection{How to scale content delivery}
+
+Three techniques improve scalability and performance:
+
+\begin{itemize}
+      \item Server farms: many servers share the load;
+      \item Web proxy: a cache that stores copies of content;
+      \item Content Delivery Network (CDN): a network of caches that the content
+            provider uses.
+\end{itemize}
+
+\subsubsection{Server farms}
+
+Earlier lectures covered server farms in the topics of high availability and
+front-end load balancers (Sections~\ref{sec:04} and~\ref{sec:05}). The main points
+are:
+
+\begin{itemize}
+      \item Multi-level design: a service has several levels, for example
+            front-end and back-end, or microservices. Each level scales
+            horizontally, that is, by adding more servers;
+      \item Replicas: the front-end and the other levels have many replicas of
+            the server. A load balancer shares the requests among them. It can
+            use many strategies, and DNS is only one of them;
+      \item Distribution of microservices: the microservices of one application or
+            of one content can be in one data center or spread over the
+            Internet. Load balancing is more difficult at Internet level.
+\end{itemize}
+
+\subsection{Caching}
+
+For some types of content, for example web content, caching reduces the load on
+the network and improves performance. A cache keeps a copy of an object close to
+the client. There are three main classes of caching:
+
+\begin{itemize}
+      \item Local (browser) caching: the browser of the user keeps the copies;
+      \item Client-side caching: a cache near the clients, for example a proxy of
+            an institution or of an Internet Service Provider (ISP);
+      \item Server-side caching: caches near the content provider. CDNs use this
+            class.
+\end{itemize}
+
+In a cache, the browser sends all HTTP requests to the cache:
+
+\begin{enumerate}
+      \item The client sends an HTTP request to the cache;
+      \item If the object is in the cache, the cache returns it to the client;
+      \item If not, the cache sends an HTTP request to the origin server, which is
+            the server that owns the original content;
+      \item The origin server sends an HTTP response to the cache;
+      \item The cache stores the object and returns it to the client.
+\end{enumerate}
+
+\subsubsection{Browser caching: conditional GET}
+
+The goal is to not send an object when the browser already has an up-to-date
+copy. This removes the transmission delay and the use of network resources. The
+method is the conditional GET:
+
+\begin{itemize}
+      \item Client: the HTTP request contains the date of the cached copy in the
+            header \texttt{If-modified-since: <date>};
+      \item Server, object not modified after the date: the response has no object
+            and has the status line \texttt{HTTP/1.0 304 Not Modified};
+      \item Server, object modified after the date: the response is
+            \texttt{HTTP/1.0 200 OK} and contains the new data.
+\end{itemize}
+
+\subsubsection{Web caches (proxy servers)}
+
+A web cache is also called a proxy server. It acts as both a server and a
+client:
+
+\begin{itemize}
+      \item It is a server for the client that sent the original request;
+      \item It is a client for the origin server.
+\end{itemize}
+
+The origin server tells the cache which caching is allowed for an object. It
+does this in the header of the response.
+
+Web caching has two benefits:
+
+\begin{itemize}
+      \item Lower response time: the cache is closer to the client;
+      \item Less traffic on access links: the Internet is dense with caches. This
+            helps ``poor'' content providers, because they can deliver content
+            more effectively.
+\end{itemize}
+
+\subsubsection{Caching example}
+
+An institutional network connects to the public Internet with an access link.
+The scenario is:
+
+\begin{itemize}
+      \item Access link rate: $1.54\,\mathrm{Mbps}$;
+      \item Round-Trip Time (RTT) from the institutional router to the origin
+            servers: $2\,\mathrm{s}$;
+      \item Web object size: $100\,\mathrm{kbit}$;
+      \item Average request rate from the browsers to the origin servers: 15 per
+            second;
+      \item Average data rate to the browsers:
+            $15 \times 100\,\mathrm{kbit} = 1.50\,\mathrm{Mbps}$;
+      \item Local network (LAN) rate: $1\,\mathrm{Gbps}$.
+\end{itemize}
+
+The performance without improvement is:
+
+\begin{itemize}
+      \item Access link utilization: $1.50/1.54 = 0.97$ (97\%). This causes large
+            queueing delays, because the delay grows fast at high utilization;
+      \item LAN utilization: $1.5\,\mathrm{Mbps}/1\,\mathrm{Gbps} = 0.0015$;
+      \item End-to-end delay: Internet delay + access link delay + LAN delay =
+            $2\,\mathrm{s}$ + minutes + microseconds.
+\end{itemize}
+
+There are two options to improve the performance.
+
+\paragraph{Option 1: faster access link.} The institution buys a link of
+$154\,\mathrm{Mbps}$. The access link utilization becomes $0.0097$. The access
+link delay becomes milliseconds. The end-to-end delay is then about
+$2\,\mathrm{s}$ + milliseconds. The cost is high, because a faster access link is
+expensive.
+
+\paragraph{Option 2: local web cache.} The institution installs a web cache.
+The cost is low. Assume a cache hit rate of $0.4$:
+
+\begin{itemize}
+      \item 40\% of the requests: the cache serves them with a low delay of
+            milliseconds;
+      \item 60\% of the requests: the origin servers serve them;
+      \item Rate over the access link: $0.6 \times 1.50 = 0.9\,\mathrm{Mbps}$;
+      \item Access link utilization: $0.9/1.54 = 0.58$. This gives a low queueing
+            delay of milliseconds;
+      \item Average end-to-end delay:
+            $0.6 \times 2.01\,\mathrm{s} + 0.4 \times (\text{milliseconds})
+            \approx 1.2\,\mathrm{s}$.
+\end{itemize}
+
+The average delay is lower than with the $154\,\mathrm{Mbps}$ link, and the cost
+is lower.
+
+\subsubsection{Privacy and HTTPS}
+
+Client-side and ISP-side web proxies break end-to-end security, because they
+intercept the traffic of the users. HTTPS is now widely used, and users have
+more broadband links. For these reasons, such proxies lose relevance.
+
+A possible alternative is to move the cache to the server side. CDNs do this.
+
+\subsection{Content delivery networks}
+
+This subsection describes the CDN. It covers the architecture, the reason for its
+use, and the parts inside it. It also explains how a CDN maps clients to servers and
+how it improves performance.
+
+\subsubsection{CDN architecture}
+
+A CDN proactively replicates data. It caches static pages. The architecture has
+four parts:
+
+\begin{itemize}
+      \item Backend servers: they hold the original content of each web site, for
+            example \texttt{aaa.com}, \texttt{bbb.com}, and \texttt{ccc.com};
+      \item Surrogate servers: they are geographically distributed and cache the
+            content of the backend servers;
+      \item Redirectors: they send each client to a surrogate server. They use
+            network proximity and load balancing;
+      \item Clients: they request the content.
+\end{itemize}
+
+There are two redirector mechanisms:
+
+\begin{itemize}
+      \item DNS: the DNS is augmented to return different server addresses;
+      \item Server-based redirection: it uses the redirect feature of HTTP.
+\end{itemize}
+
+\subsubsection{Why a CDN is necessary}
+
+Section~\ref{sec:08} explains why one mega-server does not scale. It also describes
+the two CDN design philosophies, enter deep and bring home. This lecture adds one
+problem of the mega-server: the long path to distant clients can also be congested.
+It also gives these numbers:
+
+\begin{itemize}
+      \item Enter deep: Akamai had $240{,}000$ servers in more than 120 countries in
+            2015. In 2025, it had $360{,}000$ servers in more than $1{,}400$ networks
+            in 135 countries;
+      \item Bring home: the clusters are in Points of Presence (PoPs) near the
+            access networks. Limelight had more than 130 PoPs in 2020. It had more
+            than 300 PoPs in 2023, after it bought EdgeCast.
+\end{itemize}
+
+\subsubsection{Inside a CDN}
+
+The servers are in clusters, for reliability. Some servers can be offline. The
+cause can be a failure. A server can also be suspended, for example to save power
+or for an upgrade. One location can have multiple clusters, for example in
+multiple racks. The server locations follow the enter deep or bring home
+philosophy. The open question is how to make users connect to the best location.
+
+\subsubsection{Mapping clients to servers}
+
+A CDN must send each client to the best server. The best server changes over
+time. It depends on the client location, the network conditions, and the server
+load. Section~\ref{sec:08} lists the cluster selection strategies of the CDN DNS:
+closest node, shortest delay, IP anycast, and client decision. Four methods send
+the client to the chosen server.
+
+\paragraph{URL rewriting.} The CDN modifies the URL of specific content. For
+example, this URL changes:
+\texttt{netflix.com/\allowbreak movie3}. The new URL is
+\texttt{a17.\allowbreak akamai.\allowbreak com/\allowbreak movie3}.
+This method needs a change of the content in the origin web sites. It gives
+fine-grained control.
+
+\paragraph{DNS-based redirection.} It has two approaches:
+
+\begin{itemize}
+      \item DNS server approach: the client requests \texttt{www.foo.com}. The DNS
+            server returns one or more IP addresses. It chooses them from the
+            origin IP address of the client. It uses a short Time To Live (TTL) to
+            limit the effect of caching. Without a short TTL, a cache can keep an
+            old answer and send the client to a server that is no longer the best;
+      \item CNAME approach: the client requests \texttt{www.foo.com}. The record
+            that the DNS returns is \texttt{foo.com CNAME a18.akamai.com}. The
+            \texttt{CNAME} record (Section~\ref{sec:02}) points to a name in the
+            CDN domain. The CDN DNS then resolves the new name.
+\end{itemize}
+
+\paragraph{Example of CDN redirection.} The command \texttt{dig www.fox.com}
+returns a chain of records:
+
+\begin{enumerate}
+      \item \texttt{www.fox.com} is a CNAME to
+            \texttt{www.fox-rma.com.\allowbreak edgesuite.net} (TTL 510 s);
+      \item That name is a CNAME to \texttt{a2047.w7.akamai.net} (TTL 5139 s);
+      \item The last name has several A records, for example
+            \texttt{23.62.96.\allowbreak 128} and \texttt{23.62.96.\allowbreak 144}.
+            Their TTL is only 4 s. The CDN can change the servers fast.
+\end{enumerate}
+
+\paragraph{Advantages and limits of DNS redirection.}
+
+\begin{itemize}
+      \item Advantage: it uses the existing and scalable DNS infrastructure;
+      \item Advantage: the URLs stay almost the same;
+      \item Advantage: the TTLs control the freshness of the answers;
+      \item Limit: the DNS server sees only the IP address of the DNS client, not
+            of the user. The method assumes that the client and its DNS server are
+            close. This is not always true;
+      \item Limit: the content owner must give up control;
+      \item Limit: unicast addresses can limit reliability, because the client
+            connects to one IP address.
+\end{itemize}
+
+\paragraph{Anycast.} An anycast address is an IP address in a prefix that is
+announced from multiple locations. Each router uses the Border Gateway Protocol
+(BGP) and goes to the best BGP path. In the slide example, two servers announce the
+prefix \texttt{120.10.0.0/16}, one near Autonomous System (AS) 1 and one near AS 41.
+The traffic from AS 2 and from AS 3 goes to one of the two servers, along the best
+BGP path.
+
+\begin{itemize}
+      \item Advantage: it simplifies network management, because the replica
+            servers can be in the same network domain;
+      \item Advantage: it uses the best BGP path;
+      \item Disadvantage: the BGP path may not be optimal for performance;
+      \item Disadvantage: stateful services are complicated, because the BGP path
+            can change during a session and send packets to another replica.
+\end{itemize}
+
+\subsubsection{Optimizing performance}
+
+The key goal is to send clients to the server with the best end-to-end
+performance. The performance depends on three factors:
+
+\begin{itemize}
+      \item Server load: it is generally solved with load balancing and monitoring
+            at the servers;
+      \item Content at the server: it is solved with caching;
+      \item Network conditions: this is the hard factor.
+\end{itemize}
+
+\paragraph{Caching: where to cache content.} The popularity of web objects is
+Zipf-like. This is also called heavy-tailed or power law. The number of requests
+of the object with rank $r$ is:
+
+\[
+      N_r \sim r^{-1}
+\]
+
+\begin{itemize}
+      \item A small number of sites covers a large fraction of the requests. The
+            slide graph shows visitors of sites against the rank of the site on
+            logarithmic axes. The data follow a straight line with $\alpha = 1$;
+      \item The popularity depends on the location. It has a temporal and a spatial
+            part;
+      \item It is not easy to predict.
+\end{itemize}
+
+\paragraph{Network performance.} Good solutions exist for server load and
+content. Network performance has key challenges:
+
+\begin{itemize}
+      \item Measuring paths is hard: traceroute gives only the forward path, and
+            the shortest path is not always the best path;
+      \item RTT estimation is hard: the network conditions vary, and the RTT may
+            not represent the end-to-end performance;
+      \item The CDN has no access to the performance that the client perceives.
+\end{itemize}
+
+Three strategies approximate the network performance:
+
+\begin{itemize}
+      \item Geographic mapping: it uses the physical location. Internet paths do
+            not follow the shortest distance;
+      \item Active measurement: all replicas ping all routable prefixes. The slide
+            gives more than $500\,\mathrm{MB}$ of traffic per round for
+            $56\,\mathrm{B} \times 100$ servers $\times\ 500{,}000$ prefixes. The
+            product is $2.8 \times 10^{9}\,\mathrm{B}$, about $2.8\,\mathrm{GB}$, so
+            the real value is even larger;
+      \item Passive measurement: the CDN sends a fraction of the clients to
+            different servers and observes the performance. The downside is that
+            some clients get bad performance.
+\end{itemize}
+
+\subsection{Examples}
+
+This subsection gives real examples of content delivery. It describes the Akamai
+network and the way Netflix delivers video today.
+
+\subsubsection{Akamai today}
+
+The Akamai edge has these numbers:
+
+\begin{itemize}
+      \item Servers: 360K;
+      \item Requests: more than 100 million hits per second;
+      \item Deliveries: more than 7 trillion per day;
+      \item Traffic: more than 175 terabits per second, with a peak above 250;
+      \item Locations: more than $4{,}200$;
+      \item Networks: more than $1{,}350$;
+      \item Cities: more than 840;
+      \item Countries: 135.
+\end{itemize}
+
+\subsubsection{How Netflix works}
+
+Netflix stores copies of its content, for example the series Mad Men, at its
+worldwide Open Connect CDN nodes. Netflix is an Over The Top (OTT) service. OTT
+means that the service runs over the Internet, which gives host-to-host
+communication as a service. The steps are:
+
+\begin{enumerate}
+      \item The subscriber requests content;
+      \item The service provider returns a manifest file;
+      \item With the manifest, the client retrieves the content at the highest
+            rate that it can support;
+      \item The client can choose a different rate or a different copy if the
+            network path is congested.
+\end{enumerate}
+
+OTT services must cope with a congested Internet from the edge. Two questions
+follow: which content to place in which CDN node, and from which CDN node to
+retrieve the content, and at which rate. Section~\ref{sec:08} describes the
+original Netflix architecture, with three third-party CDNs.

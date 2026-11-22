@@ -1,0 +1,274 @@
+\section{PGP and SSH}
+\label{sec:09}
+
+This section presents two protocols for secure communication. Pretty Good Privacy
+(PGP) protects e-mail. Secure Shell (SSH) protects remote login and other network
+services. The section describes the SSH layers: transport, authentication, and
+connection.
+
+\subsection{Pretty Good Privacy}
+
+Pretty Good Privacy (PGP) is an e-mail security protocol. It has essentially the
+same functions as S/MIME, but it does not use certificates from CAs.
+
+\subsubsection{History and standards}
+
+Phil Zimmermann created PGP, and the first product appeared in 1991. It was free
+of charge and became popular for personal use. The first protocol was
+proprietary. It used some encryption algorithms with intellectual property
+restrictions.
+
+OpenPGP is the new standard protocol. It is based on PGP version 5.x. These RFCs
+define it:
+
+\begin{itemize}
+      \item RFC 9580: the packet formats for message exchange. They give encryption,
+            decryption, signing, and key management. It updates RFC 4880. It does not
+            recommend RSA, DSA, or ElGamal;
+      \item RFC 3156: MIME security with OpenPGP;
+      \item RFC 6091: OpenPGP keys for TLS;
+      \item RFC 9980: support for PQC in OpenPGP.
+\end{itemize}
+
+\subsubsection{Web of trust}
+
+Section~\ref{sec:06} introduces the web of trust. In PGP, each user decides whom to
+trust and whom not to trust. The trust model is cumulative. When a user signs the key
+of another user, the first user becomes an introducer of that key. As this process
+continues, it builds a web of trust.
+
+\subsubsection{Comparison with S/MIME}
+
+OpenPGP and S/MIME differ in two significant ways:
+
+\begin{itemize}
+      \item Key certification: S/MIME uses X.509 certificates. OpenPGP uses the web of trust
+            on the public keys;
+      \item Key distribution: S/MIME uses CAs. OpenPGP uses public key servers.
+\end{itemize}
+
+NIST SP 800-177 recommends S/MIME instead of PGP. The reason is the greater
+confidence in the CA system for the verification of public keys.
+
+\subsubsection{Obtaining public keys}
+
+A user can also get a public key from DNS. The OPENPGPKEY DNS resource record
+(RFC 7929) holds it. An OpenPGP key server is a web service. A user searches for
+a key with a word from the user ID (name or e-mail address) or with the key ID
+in hexadecimal format. A user submits a key by pasting its ASCII-armored
+version. The SKS key server software uses an efficient reconciliation algorithm
+to keep the key servers synchronized.
+
+\subsection{Secure Shell}
+
+Secure Shell (SSH) is a protocol for secure network communications. Its design
+is relatively simple and inexpensive to implement.
+
+\subsubsection{Overview}
+
+SSH has these properties:
+
+\begin{itemize}
+      \item SSH1: the first version. It focuses on a secure remote logon facility, the
+            replacement for TELNET of Section~\ref{sec:07};
+      \item SSH2: it fixes several security flaws of SSH1. IETF RFCs 4250 through 4256
+            document it as a proposed standard;
+      \item Applications: SSH client and server applications are available for most
+            operating systems. SSH is the method of choice for remote login and X
+            tunneling. It is one of the most pervasive applications of encryption
+            outside of embedded systems;
+      \item General use: SSH also gives a more general client/server capability. It
+            supports network functions such as file transfer and e-mail.
+\end{itemize}
+
+\subsubsection{Protocol stack}
+
+SSH runs on top of TCP, and TCP runs on top of IP. SSH has three protocols:
+
+\begin{itemize}
+      \item Transport Layer Protocol (RFC 4253): it provides server authentication,
+            confidentiality, and integrity. It can also provide compression;
+      \item User Authentication Protocol (RFC 4252): it authenticates the client-side
+            user to the server;
+      \item Connection Protocol (RFC 4254): it multiplexes the encrypted tunnel into
+            several logical channels.
+\end{itemize}
+
+The SSH entity sits between the application and the TCP entity on each side.
+Without SSH, the applications use an unsecured TCP connection. With SSH, the
+data of the application goes through a secure SSH tunnel. The tunnel uses the
+same unsecured TCP connection below it.
+
+\subsection{SSH Transport Layer Protocol}
+
+The Transport Layer Protocol (RFC 4253) has these responsibilities:
+
+\begin{itemize}
+      \item Server authentication: it uses the fact that the server has a public/private
+            key pair;
+      \item Key exchange: a server can have several host keys. They use different
+            asymmetric algorithms;
+      \item Encryption and integrity: it establishes the symmetric keys and the message
+            authentication codes.
+\end{itemize}
+
+Several hosts can share the same host key. The key exchange uses the server host
+key to authenticate the identity of the host. RFC 4251 defines two alternative
+trust models:
+
+\begin{itemize}
+      \item Local name-to-key database: the client has a local database. It links each host
+            name to the public host key of that host;
+      \item Certification authority (CA): a trusted CA certifies the link between the host
+            name and the key. The client knows only the root key of the CA. It can verify
+            all host keys that accepted CAs certify.
+\end{itemize}
+
+\subsubsection{Packet format}
+
+The sender builds an SSH packet in these steps:
+
+\begin{enumerate}
+      \item Compress the payload. This step is optional;
+      \item Build the plaintext: packet length (\texttt{pktl}), padding length
+            (\texttt{pdl}), compressed payload, and padding;
+      \item Compute the message authentication code over the sequence number
+            (\texttt{seq \#}) and the plaintext;
+      \item Encrypt the plaintext to give the ciphertext;
+      \item Send the ciphertext followed by the message authentication code. This is the SSH
+            packet.
+\end{enumerate}
+
+The sequence number is not sent. It is only an input of the message
+authentication code.
+
+\subsubsection{Cryptographic algorithms}
+
+Updates to the protocol add support for quantum-safe algorithms (RFC 10042). They
+are ML-KEM, NTRU for key exchange, and Classic McEliece. SSH also supports
+ChaCha20-Poly1305. The IETF SSH Maintenance working group standardizes these
+updates.
+
+\subsection{SSH authentication methods}
+
+The User Authentication Protocol supports these methods:
+
+\begin{itemize}
+      \item Public key: the client sends a message that contains its public key. The client
+            signs the message with its private key. The server checks that the key is
+            acceptable for authentication. If it is, the server checks the signature;
+      \item Password: the client sends a message with a plaintext password. The Transport
+            Layer Protocol encrypts this message;
+      \item Keyboard-interactive (RFC 4256): the server asks the user for specific
+            information. This method enables multi-factor authentication;
+      \item Host-based: the authentication is for the client host, not for the client user.
+            The client sends a signature that it creates with the private key of the client
+            host. The server verifies the identity of the client host. It does not verify
+            the identity of the user directly.
+\end{itemize}
+
+\subsection{SSH Connection Protocol}
+
+The Connection Protocol runs on top of the Transport Layer Protocol. It assumes
+that a secure authenticated connection exists. This connection is the tunnel. The
+Connection Protocol multiplexes several logical channels in the tunnel.
+
+The channel mechanism works in this way:
+
+\begin{itemize}
+      \item Channels: each type of SSH communication uses its own channel;
+      \item Opening: either side can open a channel;
+      \item Numbers: for each channel, each side assigns a unique channel number;
+      \item Flow control: a window mechanism controls the flow of each channel. A side
+            cannot send data to a channel until it receives a message that shows free
+            window space;
+      \item Life of a channel: it has three stages, which are opening, data transfer, and
+            closing.
+\end{itemize}
+
+A message exchange starts after the authenticated transport connection exists:
+
+\begin{enumerate}
+      \item The client sends \texttt{SSH\_MSG\_CHANNEL\_OPEN};
+      \item The server sends \texttt{SSH\_MSG\_CHANNEL\_OPEN\_CONFIRMATION};
+      \item Both sides send \texttt{SSH\_MSG\_CHANNEL\_DATA} messages in turn;
+      \item One side sends \texttt{SSH\_MSG\_CHANNEL\_CLOSE} to close the channel.
+\end{enumerate}
+
+\subsubsection{Channel types}
+
+The specification has four channel types: session, X11, forwarded-tcpip, and
+direct-tcpip. The forwarded-tcpip type is remote port forwarding. The
+direct-tcpip type is local port forwarding.
+
+\paragraph{Session}
+
+The client starts a session channel. It runs a program on the remote host. The
+program can be a shell, an application (such as file transfer or e-mail), a
+system command, or a built-in subsystem. After the channel opens, later requests
+start the remote program. Two examples are the default login shell and the
+execution of a specific command (SFTP). These commands use a session channel:
+
+\begin{itemize}
+      \item \texttt{ssh}: secure shell;
+      \item \texttt{scp}: secure copy;
+      \item \texttt{sftp}: secure file transfer.
+\end{itemize}
+
+\paragraph{X11}
+
+The server starts an X11 channel, toward the client. The X Window System is a
+software system and network protocol that gives a graphical user interface (GUI)
+to networked computers. An application can run on a network server and show its
+window on a desktop machine. Normally, the client starts a GUI application on the
+remote server through a session channel. The local X11 server of the client
+displays the application.
+
+\paragraph{Local port forwarding}
+
+Port forwarding sends the traffic of a TCP port through the SSH tunnel. In local
+port forwarding, a user on the local computer wants to connect securely to a POP3
+server. The POP3 server is insecure. A secure SSH server is on the path, and a
+firewall is between the client and the SSH server. The command is:
+
+\begin{center}
+      \texttt{ssh -L p1:pop3:p2 secure}
+\end{center}
+
+Here \texttt{p1} is a local port, \texttt{pop3} is the target host, \texttt{p2} is
+the port on the target host, and \texttt{secure} is the SSH server. The client
+listens on \texttt{p1}. The SSH client sends the traffic through the secure
+tunnel to \texttt{secure}. Then \texttt{secure} forwards it to port \texttt{p2}
+of \texttt{pop3}. For example, \texttt{ssh -L 222:pop3:110 secure} uses local
+port 222 and POP3 port 110.
+
+\paragraph{Remote port forwarding}
+
+In remote port forwarding, a user on a work server wants to connect securely to a
+host in a home network. The SSH server \texttt{secure} in the home network runs the
+command. It opens a tunnel through the firewall to the work server
+\texttt{server}:
+
+\begin{center}
+      \texttt{ssh -R p2:local:p1 server}
+\end{center}
+
+Here \texttt{p2} is the port on the work server, \texttt{local} is the home host,
+and \texttt{p1} is the port on the home host. The work server listens on
+\texttt{p2}. The tunnel carries the traffic to the home network. For example,
+\texttt{ssh -R 22:local:222 server} connects port 22 of the work server to port
+222 of the home host.
+
+\begin{sloppypar}
+A second example gives access to an internal resource from the public address
+\texttt{44.11.22.33}. The internal resource is \texttt{10.0.0.3:8080}. The
+internal host \texttt{10.0.0.4} opens an SSH connection to the public SSH server
+\texttt{44.11.22.33:22} with this command:
+\end{sloppypar}
+
+\begin{center}
+      \texttt{ssh -R 8888:10.0.0.3:8080 44.11.22.33}
+\end{center}
+
+After this command, a user who connects to \texttt{44.11.22.33:8888} reaches the
+internal resource through the tunnel.

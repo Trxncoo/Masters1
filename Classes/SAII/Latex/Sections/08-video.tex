@@ -1,0 +1,496 @@
+\section{Video}
+\label{sec:08}
+
+This section explains how digital video is coded and how networks stream it. It
+covers buffering at the client, streaming over the User Datagram Protocol (UDP)
+and over the Hypertext Transfer Protocol (HTTP), the header of the Real-time
+Transport Protocol (RTP), and the RTP Control Protocol (RTCP). It ends with
+Dynamic Adaptive Streaming over HTTP (DASH), Content Distribution Networks (CDNs), and the Netflix case study.
+The slides come from Kurose and Ross, \emph{Computer Networking: A Top Down
+Approach}, 6th edition, Chapter 7.
+
+\subsection{Video coding}
+
+A video is a sequence of images (frames) that the player shows at a constant rate,
+for example 24 images per second. A digital image is an array of pixels. A pixel
+is one point of the image. Each pixel is represented by bits.
+
+\subsubsection{Redundancy and compression}
+
+Coding uses redundancy to decrease the number of bits that encode an image.
+Redundancy is repeated information. There are two types:
+
+\begin{itemize}
+      \item Spatial coding: uses the redundancy inside one image. Example: an image
+            has $N$ pixels of the same color (all purple). The coder does not send $N$
+            values. It sends two values: the color value (purple) and the number of
+            repeated values ($N$);
+      \item Temporal coding: uses the redundancy from one image to the next. Example: the
+            coder does not send the complete frame $i+1$. It sends only the differences
+            from frame $i$.
+\end{itemize}
+
+\subsubsection{Why compression is necessary}
+
+An example shows the size of uncompressed video. The frame size is
+$1920 \times 1080$ pixels, with 24 bits per pixel and 30 frames per second.
+
+\begin{enumerate}
+      \item Pixels per frame: $1920 \times 1080 = 2\,073\,600$;
+      \item Bits per frame: $2\,073\,600 \times 24 = 49\,766\,400$;
+      \item Bit rate: $49\,766\,400 \times 30 = 1\,492\,992\,000\,\mathrm{bit/s}$, about
+            $1.49\,\mathrm{Gbit/s}$.
+\end{enumerate}
+
+A coded stream at $5\,\mathrm{Mbit/s}$ is smaller by a factor of about
+$1\,492\,992\,000 / 5\,000\,000 \approx 299$.
+
+\subsubsection{Constant and variable bit rate}
+
+The encoding rate is the number of bits per second that the coder produces. Two
+modes exist:
+
+\begin{itemize}
+      \item Constant Bit Rate (CBR): the video encoding rate is fixed;
+      \item Variable Bit Rate (VBR): the encoding rate changes when the amount of spatial
+            and temporal coding changes. A scene with little change needs fewer bits.
+\end{itemize}
+
+These Moving Picture Experts Group (MPEG) standards are examples:
+
+\begin{itemize}
+      \item MPEG-1 (CD-ROM): $1.5\,\mathrm{Mbit/s}$;
+      \item MPEG-2 (DVD): $3$ to $6\,\mathrm{Mbit/s}$;
+      \item MPEG-4 (often used on the Internet): less than $1\,\mathrm{Mbit/s}$.
+\end{itemize}
+
+The bit rate gives the file size. One hour of MPEG-1 video is
+$1.5 \times 10^{6} \times 3600 / 8 = 675 \times 10^{6}$ bytes, that is,
+$675\,\mathrm{MB}$.
+
+\subsection{Streaming stored video}
+
+Section~\ref{sec:07} lists the three types of multimedia networking application.
+This part treats the streaming of stored video. The process has three steps. First, the source
+records the video, for example at
+30 frames per second. Second, the server sends the video through the network,
+which adds a delay (fixed in the slide example). Third, the client receives the
+video and plays it out at 30 frames per second. A graph of cumulative data against
+time shows the three curves. Streaming means that the client plays the early part
+of the video while the server still sends the later part.
+
+\subsubsection{Challenges}
+
+\begin{itemize}
+      \item Continuous playout constraint: after playout begins, playback must match
+            the original timing. Network delays vary (delay jitter, see
+            Section~\ref{sec:07}). The client needs a buffer to meet the playout
+            requirement;
+      \item Client interactivity: the user can pause, fast-forward, rewind, and jump
+            through the video;
+      \item Packet loss: video packets can be lost and then retransmitted.
+\end{itemize}
+
+\subsubsection{Client-side buffering and playout delay}
+
+The client buffers the video and waits before playout. This playout delay
+compensates for the delay that the network adds and for the delay jitter. In the
+graph of cumulative data, the transmission curve is constant bit rate and the
+reception curve varies because the network delay varies. The playout curve is
+constant bit rate again, shifted by the playout delay.
+
+The model has these parts:
+
+\begin{itemize}
+      \item $x(t)$: the variable fill rate of the buffer, set by the network;
+      \item $r$: the playout rate, for example the CBR rate of the video;
+      \item $Q(t)$: the buffer fill level;
+      \item $B$: the size of the client application buffer.
+\end{itemize}
+
+The steps are:
+
+\begin{enumerate}
+      \item The buffer fills until playout begins at time $t_p$;
+      \item Playout begins at $t_p$;
+      \item The fill level $Q(t)$ changes over time, because $x(t)$ varies and $r$ is
+            constant.
+\end{enumerate}
+
+Let $\bar{x}$ be the average fill rate. Two cases exist:
+
+\begin{itemize}
+      \item $\bar{x} < r$: the buffer eventually empties. The video freezes until the
+            buffer fills again;
+      \item $\bar{x} > r$: the buffer does not empty, if the initial playout delay is large
+            enough to absorb the variability of $x(t)$.
+\end{itemize}
+
+The initial playout delay is a trade-off. A larger delay makes buffer starvation less
+likely. It also makes the user wait longer before the video starts.
+
+Example: $r = 2\,\mathrm{Mbit/s}$ and $\bar{x} = 1\,\mathrm{Mbit/s}$. The buffer loses
+$2 - 1 = 1\,\mathrm{Mbit}$ each second. A buffer with $4\,\mathrm{Mbit}$ is empty after
+$4/1 = 4$ seconds, and the video freezes.
+
+\subsection{Streaming protocols}
+
+This subsection compares two ways to send stored video to a client. One way uses UDP
+and the other uses HTTP.
+
+\subsubsection{Streaming multimedia over UDP}
+
+\begin{itemize}
+      \item Send rate: the server sends at a rate that is appropriate for the client.
+            Often the send rate equals the encoding rate, which is constant;
+      \item Congestion: the transmission rate can be oblivious to the congestion level.
+            This is bad because the stream does not slow down when the network is full,
+            and it can take bandwidth from other flows and cause loss;
+      \item Playout delay: it is short (2 to 5 seconds), to remove network jitter;
+      \item Error recovery: it is done at application level, if time permits;
+      \item RTP: provides the multimedia payload types. The slide cites RFC 2326, but
+            that RFC defines RTSP. RTP is RFC 3550;
+      \item Firewalls: UDP may not pass through firewalls.
+\end{itemize}
+
+\subsubsection{Streaming multimedia over HTTP}
+
+The client retrieves the multimedia file with an HTTP GET request. The server sends
+at the maximum possible rate under the Transmission Control Protocol (TCP). The data
+path has these parts: the video file at the server, the TCP send buffer, the TCP
+receive buffer at the client, and the application playout buffer.
+
+\begin{itemize}
+      \item Fill rate: it fluctuates because of TCP congestion control and
+            retransmissions (TCP delivers in order);
+      \item Playout delay: a larger delay smooths the TCP delivery rate;
+      \item Firewalls: HTTP over TCP passes through firewalls more easily.
+\end{itemize}
+
+\subsection{RTP header and overhead}
+
+Section~\ref{sec:07} introduces RTP and RTCP: the protocol families, the design
+goals, the data functions, the use over UDP, and the example of
+$64\,\mathrm{kbit/s}$ Pulse Code Modulation (PCM) voice in chunks of 160 bytes. This
+subsection adds the Quality of Service (QoS) limits, the overhead, and the header.
+
+\subsubsection{RTP and QoS}
+
+RTP does not provide any mechanism to ensure timely delivery or other QoS
+guarantees. Only the end systems see the RTP encapsulation. The intermediate
+routers give best-effort service. They make no special effort to deliver RTP
+packets on time.
+
+\subsubsection{Overhead}
+
+In the PCM example, each packet has this overhead: an IP header of 20 bytes, a UDP
+header of 8 bytes, and an RTP header of 12 bytes. The total is $20 + 8 + 12 = 40$
+bytes. One packet has $160 + 40 = 200$ bytes. The rate on the network is
+$200 \times 8 / 0.020 = 80\,000\,\mathrm{bit/s}$, that is, $80\,\mathrm{kbit/s}$. The
+overhead is $40/200 = 20\%$.
+
+\subsubsection{RTP header}
+
+The fixed header is 12 bytes ($96$ bits). It has these fields:
+
+\begin{itemize}
+      \item Version (V), 2 bits: the value is 2;
+      \item Padding (P), 1 bit: shows that the packet has padding bytes at the end;
+      \item Extension (X), 1 bit: shows that an extension header follows;
+      \item CSRC count (CC), 4 bits: the number of contributing source identifiers;
+      \item Marker (M), 1 bit: marks an important event, for example the end of a frame;
+      \item Payload type (PT), 7 bits: the type of the encoding in use. If the sender
+            changes the encoding during a call, it informs the receiver with this field;
+      \item Sequence number, 16 bits: increases by one for each RTP packet sent. The
+            receiver detects packet loss and restores the packet order with it;
+      \item Timestamp, 32 bits: the sampling instant of the first byte of the packet;
+      \item Synchronization source (SSRC) identifier, 32 bits: identifies the source of
+            the RTP stream. Each stream in an RTP session has a distinct SSRC;
+      \item Contributing source (CSRC) identifiers: a list of sources that a mixer
+            combined into the stream. It is optional.
+\end{itemize}
+
+The bit positions in RFC 3550 are: V 0 to 1, P 2, X 3, CC 4 to 7, M 8, PT 9 to
+15, and sequence number 16 to 31. The second header figure on the slides labels some
+of these positions wrongly (for example CC 4 to 8 and M 9). The first figure agrees
+with RFC 3550.
+
+These payload types are examples:
+
+\begin{center}
+\small
+\begin{tabular}{@{}rll@{}}
+\toprule
+Payload type & Encoding & Rate \\
+\midrule
+0 & PCM mu-law & $64\,\mathrm{kbit/s}$ \\
+3 & Global System for Mobile Communications (GSM) & $13\,\mathrm{kbit/s}$ \\
+7 & Linear Predictive Coding (LPC) & $2.4\,\mathrm{kbit/s}$ \\
+26 & Motion JPEG & not given \\
+31 & H.261 & not given \\
+33 & MPEG-2 video & not given \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The timestamp rules for audio are:
+
+\begin{itemize}
+      \item The timestamp clock increases by one for each sampling period. For an 8 kHz
+            sampling clock, the period is $1/8000 = 125\,\mu\mathrm{s}$;
+      \item An application that generates chunks of 160 samples increases the timestamp
+            by 160 for each RTP packet, when the source is active;
+      \item The timestamp clock continues to increase at a constant rate when the source
+            is inactive.
+\end{itemize}
+
+Check: 160 samples at $125\,\mu\mathrm{s}$ is $20\,\mathrm{ms}$, the chunk duration.
+
+\paragraph{Encapsulation example.} Five MPEG transport packets of 188 bytes make one
+RTP payload of $5 \times 188 = 940$ bytes. The RTP packet adds an RTP header of 12
+bytes. The UDP packet adds a UDP header of 8 bytes and an IP header of 20 bytes. The
+total is $940 + 12 + 8 + 20 = 980$ bytes.
+
+\subsection{RTP Control Protocol (RTCP)}
+
+RTCP works together with RTP. Each participant in an RTP session periodically sends
+RTCP control packets to all other participants. Each RTCP packet contains sender
+reports, receiver reports, or both. The reports give statistics that are useful to
+the application:
+
+\begin{itemize}
+      \item the number of packets sent;
+      \item the number of packets lost;
+      \item the interarrival jitter.
+\end{itemize}
+
+The application uses this feedback to control performance. For example, the sender
+can modify its transmission.
+
+\subsubsection{Multiple multicast senders}
+
+Each RTP session typically has a single multicast address. All RTP and RTCP packets
+of the session use this address. The port numbers distinguish RTP packets from RTCP
+packets. To limit the traffic, each participant can reduce its RTCP traffic when the
+number of participants increases.
+
+\subsubsection{RTCP packet types}
+
+\begin{itemize}
+      \item Receiver report: the fraction of packets lost, the last sequence number, and
+            the average interarrival jitter;
+      \item Sender report: the SSRC of the RTP stream, the current time, the number of
+            packets sent, and the number of bytes sent;
+      \item Source description: the e-mail address of the sender, the name of the sender,
+            and the SSRC of the associated RTP stream. It maps the SSRC to the user and
+            host name.
+\end{itemize}
+
+\subsubsection{Stream synchronization}
+
+RTCP can synchronize different media streams in one RTP session. Example: in a
+videoconference, each sender generates one RTP stream for video and one for audio.
+The timestamps in the RTP packets follow the sampling clocks of the video or audio.
+They do not follow the wall-clock time.
+
+Each RTCP sender report contains two values for the most recent packet of the
+associated RTP stream: the timestamp of the RTP packet, and the wall-clock time when
+the packet was created. The receiver uses this link to synchronize the playout of
+audio and video.
+
+\subsubsection{Bandwidth scaling}
+
+RTCP limits its traffic to 5\% of the session bandwidth. RTCP gives 75\% of its rate
+to the receivers and 25\% to the sender. Each participant finds its RTCP transmission
+period. It divides the average RTCP packet size (over the entire session) by the
+allocated rate.
+
+Example: one sender sends video at $2\,\mathrm{Mbit/s}$.
+
+\begin{enumerate}
+      \item RTCP limit: $0.05 \times 2\,000\,\mathrm{kbit/s} = 100\,\mathrm{kbit/s}$;
+      \item Receivers: $0.75 \times 100 = 75\,\mathrm{kbit/s}$, shared equally. With $R$
+            receivers, each receiver sends RTCP at $75/R\,\mathrm{kbit/s}$;
+      \item Sender: $0.25 \times 100 = 25\,\mathrm{kbit/s}$.
+\end{enumerate}
+
+For $R = 15$, each receiver gets $75/15 = 5\,\mathrm{kbit/s}$. If the average RTCP
+packet is 100 bytes ($800$ bits), the period of a receiver is
+$800/5000 = 0.16\,\mathrm{s}$.
+
+\subsubsection{Timestamps and sequence numbers}
+
+The timestamp (TS) puts the packets in the correct timing order. The sequence number
+(SN) detects packet loss. A video frame can span several packets. These packets have
+the same TS and different SNs. The slides also list multicasting and delivery
+monitoring as RTP features, and the handling of retransmission requests as an RTCP
+function.
+
+\subsection{Dynamic Adaptive Streaming over HTTP}
+
+This subsection describes DASH. It gives the goals of the design and the operation of
+the protocol. It also shows its use for live television.
+
+\subsubsection{Design goals}
+
+\begin{itemize}
+      \item Simpler streaming servers: the server does not keep the status of each client.
+            The server is stateless. The client manages the media quality and the rate of
+            transmission;
+      \item No UDP-based streaming;
+      \item Better management of Network Address Translation (NAT) and firewalls;
+      \item Better management of lost and out-of-order packets;
+      \item Better support for Video on Demand (VoD).
+\end{itemize}
+
+\subsubsection{How DASH works}
+
+The server does these tasks:
+
+\begin{itemize}
+      \item It divides the video file into multiple chunks (segments);
+      \item It stores each chunk, encoded at different rates;
+      \item It provides a manifest file with the URLs of the different chunks. In DASH
+            the manifest is the Media Presentation Description (MPD).
+\end{itemize}
+
+The client does these tasks:
+
+\begin{itemize}
+      \item It periodically measures the bandwidth from server to client;
+      \item It consults the manifest and requests one chunk at a time;
+      \item It chooses the maximum coding rate that the current bandwidth can sustain;
+      \item It can choose different coding rates at different times, as the available
+            bandwidth changes.
+\end{itemize}
+
+Example: the server has chunks at 1, 3, and $5\,\mathrm{Mbit/s}$. The client measures
+$4\,\mathrm{Mbit/s}$ and requests the $3\,\mathrm{Mbit/s}$ chunk. Later the bandwidth
+drops to $2\,\mathrm{Mbit/s}$, and the client requests the $1\,\mathrm{Mbit/s}$ chunk.
+
+The diagram shows an HTTP server and a DASH client. The server holds the segments of
+each version and the MPD. The MPD goes to the client first. In the client, an MPD
+parser and a segment parser feed the media player. Control heuristics decide the
+requests. The HTTP client fetches the segments over HTTP/1.1.
+
+The intelligence is at the client. The client decides:
+
+\begin{itemize}
+      \item When to request a chunk: so that buffer starvation or overflow does not occur;
+      \item What encoding rate to request: a higher quality when more bandwidth is
+            available;
+      \item Where to request a chunk: from a URL of a server that is close to the client
+            or has high available bandwidth.
+\end{itemize}
+
+\subsubsection{DASH for live television}
+
+Two techniques give low latency for live content:
+
+\begin{itemize}
+      \item Low Latency DASH: the encoder produces video with as little delay as possible.
+            The storage accepts chunked-encoding PUT uploads and makes them available
+            before the upload is complete. Readers get the data almost as fast as the
+            encoder uploads it. The chunks are smaller, which reduces latency a lot. But
+            low latency makes the player more susceptible to interruptions from network
+            conditions. The manifest can list segments that do not exist yet;
+      \item Low Latency HTTP Live Streaming (LL-HLS): the segments are shorter, so
+            delivery is quicker. A segment is available as soon as it is ready, and the
+            server does not wait for a long segment to complete. The delay is smaller and
+            the experience is closer to real time. The manifest can list segments that do
+            not exist yet.
+\end{itemize}
+
+\subsection{Content distribution networks}
+
+The challenge is to stream content, selected from millions of videos, to hundreds of
+thousands of simultaneous users. There are two options.
+
+\subsubsection{Option 1: one mega-server}
+
+This option has these problems:
+
+\begin{itemize}
+      \item single point of failure;
+      \item point of network congestion;
+      \item long path to distant clients;
+      \item multiple copies of the same video on the outgoing link.
+\end{itemize}
+
+This solution does not scale.
+
+\subsubsection{Option 2: a CDN}
+
+A CDN stores and serves multiple copies of the videos at multiple geographically
+distributed sites. There are two design philosophies:
+
+\begin{itemize}
+      \item Enter deep: CDN servers go deep into many access networks, inside the ISP of the
+            customer. They are closer to the users. Akamai uses this approach, with about
+            4400 locations;
+      \item Bring home: a smaller number (tens) of larger clusters connect to Internet
+            Exchange Points (IXPs) near the access networks, but not inside them. Limelight
+            (now Edgio) used this approach, with 80 to 130 locations. Edgio went bankrupt
+            and Akamai bought it.
+\end{itemize}
+
+\subsubsection{Simple content access scenario}
+
+Bob (the client) requests the video \texttt{http://netcinema.com/6Y7B23V}. The CDN
+stores the video at \texttt{http://KingCDN.com/NetC6y\&B23V}.
+
+\begin{enumerate}
+      \item Bob gets the URL of the video from the web page of \texttt{netcinema.com};
+      \item Bob's host resolves the URL through Bob's local Domain Name System (DNS)
+            server;
+      \item The local DNS server contacts the authoritative DNS server of netcinema. It
+            returns the URL \texttt{http://KingCDN.com/NetC6y\&B23V};
+      \item The local DNS server resolves this URL through the authoritative DNS server of
+            KingCDN;
+      \item The authoritative DNS server of KingCDN returns the IP address of the KingCDN
+            server that has the video;
+      \item Bob requests the video from that KingCDN server, and the server streams it over
+            HTTP.
+\end{enumerate}
+
+\subsubsection{Cluster selection strategy}
+
+The challenge is how the CDN DNS selects a good CDN node for the client. The CDN can:
+
+\begin{itemize}
+      \item pick the CDN node that is geographically closest to the client;
+      \item pick the node with the shortest delay (or fewest hops) to the client. CDN nodes
+            periodically ping the access ISPs and report the results to the CDN DNS;
+      \item use IP anycast: several servers share one IP address, and the network routes
+            the client to one of them.
+\end{itemize}
+
+The alternative is to let the client decide. The CDN gives the client a list of
+several CDN servers. The client pings the servers and picks the best one. Netflix
+uses this approach.
+
+\subsection{Case study: Netflix}
+
+Netflix had 30\% of the downstream US traffic in 2011. It owns very little
+infrastructure and uses third-party services:
+
+\begin{itemize}
+      \item Own servers: registration and payment;
+      \item Amazon cloud services: Netflix uploads the studio master to the Amazon cloud;
+            the cloud creates multiple versions of the movie with different encodings; the
+            cloud uploads the versions to the CDNs; the cloud hosts the Netflix web pages
+            for user browsing;
+      \item Three third-party CDNs: Akamai, Limelight, and Level-3 host and stream the
+            Netflix content.
+\end{itemize}
+
+This was the original architecture. Netflix later built its own CDN, called Open
+Connect. The steps for a viewer in the original architecture are:
+
+\begin{enumerate}
+      \item Bob manages his Netflix account on the Netflix registration and accounting
+            servers;
+      \item Bob browses the Netflix video pages;
+      \item The server returns a manifest file for the requested video;
+      \item The client streams the video from a CDN with DASH.
+\end{enumerate}

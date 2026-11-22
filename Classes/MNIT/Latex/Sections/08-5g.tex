@@ -1,0 +1,537 @@
+\section{5G}
+\label{sec:08}
+
+This section explains why the fifth generation of mobile networks (5G) exists. It
+describes the usage scenarios and the new radio technologies. It then covers
+standardization, the radio access network, the 5G core, network slicing, and private
+5G networks.
+
+\subsection{Introduction}
+
+Section~\ref{sec:06b} gives the 10-year cycle of the generations, and
+Section~\ref{sec:07} lists the technologies and the main service of 1G to 4G. 5G starts in
+the 2020s and gives more and faster mobile Internet. The industry already works on
+``beyond 5G''.
+
+\subsection{5G drivers}
+
+Several trends push the need for 5G. The slides group them in three classes:
+
+\begin{itemize}
+      \item More data: the use of video streaming and of Virtual Reality (VR) and
+            Augmented Reality (AR) grows. Users want a better experience and faster
+            connections;
+      \item More devices: each person owns more connected devices. Examples are
+            e-health, transport and logistics, environmental monitoring, smart energy
+            networks, smart agriculture, and smart retail;
+      \item Instant response: some uses need a very fast reaction. Examples are
+            vehicle-to-everything communication, drone delivery, remote control, and
+            smart manufacturing.
+\end{itemize}
+
+A Cisco forecast for 2023, compared with 2018, shows the same trend:
+
+\begin{center}
+\small
+\begin{tabular}{lrr}
+\toprule
+Indicator & 2018 & 2023 \\
+\midrule
+Population that uses the Internet & 51\% & 66\% \\
+Mobile devices and connections per person & 1.2 & 1.6 \\
+Total devices and connections per person & 2.4 & 3.6 \\
+Average fixed broadband speed & $46\,\mathrm{Mbit/s}$ & $110\,\mathrm{Mbit/s}$ \\
+Average Wi-Fi speed & $30\,\mathrm{Mbit/s}$ & $92\,\mathrm{Mbit/s}$ \\
+Average mobile speed & $13\,\mathrm{Mbit/s}$ & $44\,\mathrm{Mbit/s}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The European Telecommunications Standards Institute (ETSI) illustrates a 5G city. It
+shows gigabytes in a second, industry automation, self-driving cars, eHealth, work and
+play in the cloud, 3D video and Ultra High Definition (UHD) screens, augmented reality,
+voice, and network slicing. The slides also list these drivers:
+
+\begin{itemize}
+      \item Data traffic: mobile data traffic rises fast, mostly because of video
+            streaming;
+      \item Connections: each user has more connections, because each user has more
+            devices;
+      \item Internet of Things (IoT): the networks must handle billions more devices;
+      \item Energy: the growth of mobiles and traffic means that mobiles and networks
+            must improve their energy efficiency;
+      \item Cost: users get used to flat rate tariffs and do not want to pay more. The
+            operators must reduce their operational expenditure;
+      \item New revenue: the technology enables new use cases, for example ultra-low
+            latency or high reliability. It also enables new industry applications.
+            These open new revenue streams for the operators.
+\end{itemize}
+
+Therefore 5G must give:
+
+\begin{itemize}
+      \item better operational performance: higher spectral efficiency, higher data
+            rates, and low latency;
+      \item a better user experience: a quality near to a fixed network, with full
+            mobility and coverage;
+      \item massive IoT deployment, with an acceptable energy consumption, equipment
+            cost, and deployment and operation cost;
+      \item support for a wide variety of applications and services.
+\end{itemize}
+
+\subsection{IMT-Advanced and IMT-2020}
+
+International Mobile Telecommunications (IMT) is the International Telecommunication
+Union (ITU) name for the requirements of each generation. IMT-Advanced is 4G (the
+slide also calls it 4.5G). IMT-2020 is 5G. The slide compares eight performance
+indicators:
+
+\begin{center}
+\small
+\begin{tabular}{lrr}
+\toprule
+Indicator & IMT-Advanced & IMT-2020 \\
+\midrule
+Peak data rate & $1\,\mathrm{Gbit/s}$ & $20\,\mathrm{Gbit/s}$ \\
+User experienced data rate & $10\,\mathrm{Mbit/s}$ & $100\,\mathrm{Mbit/s}$ \\
+Spectrum efficiency & $1\times$ & $3\times$ \\
+Mobility & $350\,\mathrm{km/h}$ & $500\,\mathrm{km/h}$ \\
+Latency & $10\,\mathrm{ms}$ & $1\,\mathrm{ms}$ \\
+Connection density & $10^{5}\,\mathrm{devices/km^2}$ &
+      $10^{6}\,\mathrm{devices/km^2}$ \\
+Network energy efficiency & $1\times$ & $100\times$ \\
+Area traffic capacity & $0.1\,\mathrm{Mbit/s/m^2}$ & $10\,\mathrm{Mbit/s/m^2}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The multiples ($1\times$, $3\times$, $100\times$) are relative to IMT-Advanced.
+
+\subsection{Verticals}
+
+5G is not only for mobile phones. It gives specific support to vertical industries (the
+``verticals''). The slide ranks the verticals by the activity of their members in
+ETSI and in the 3rd Generation Partnership Project (3GPP):
+
+\begin{itemize}
+      \item Very active: public safety (very active in ETSI and 3GPP, and influential
+            in the LTE standards) and broadcasting and media delivery (active in
+            ETSI and 3GPP, with a new activity in the ETSI Industry Specification
+            Group on Multimedia Broadcast Multicast, ISG MBC);
+      \item Active: the rail industry and the automotive industry (both active in ETSI,
+            with a recent contribution to 3GPP), and education (contributions to 3GPP
+            through individual members);
+      \item Present: aeronautical (drones, peripheral to 3GPP), health and wellbeing
+            (present in ETSI, with a low level of activity and influence), and
+            utilities (an institutional relationship, with low influence on the
+            standards);
+      \item Low activity: factory automation (Industry 4.0, with an institutional
+            relationship and low influence), agriculture, and exploration and
+            mining.
+\end{itemize}
+
+\subsection{Main usage scenarios}
+
+ITU defines three main usage scenarios for 5G:
+
+\begin{itemize}
+      \item Enhanced Mobile Broadband (eMBB): it handles much higher data rates, a high
+            user density, and a very high traffic capacity in hotspots. It also gives
+            seamless coverage and high mobility with improved user data rates.
+            Examples are gigabytes in a second, 3D video, UHD screens, work and play in
+            the cloud, and augmented reality;
+      \item massive Machine-Type Communications (mMTC): it serves the IoT. It needs low
+            power consumption and low data rates for a very large number of connected
+            devices. Examples are smart home, smart building, and smart city;
+      \item Ultra-Reliable and Low Latency Communications (URLLC): it serves safety
+            critical and mission critical applications. Examples are industry
+            automation, mission critical applications, and self-driving cars.
+\end{itemize}
+
+The ITU diagram places the three scenarios at the corners of a triangle. Voice is near
+the centre, and the whole figure is called ``Future IMT''.
+
+A second diagram uses the eight indicators of the IMT-2020 chart. It marks the
+importance of each indicator for each scenario as low, medium, or high:
+
+\begin{itemize}
+      \item eMBB: peak data rate, user experienced data rate, spectrum efficiency, area
+            traffic capacity, and network energy efficiency are the most important.
+            Mobility is also high;
+      \item mMTC: connection density is the most important indicator. The other
+            indicators have low importance;
+      \item URLLC: latency and mobility are the most important indicators.
+\end{itemize}
+
+\subsection{5G radio access technologies}
+
+The 5G Radio Access Technologies (RAT) evolve the existing technologies. Their goals
+are:
+
+\begin{itemize}
+      \item reduce the latency;
+      \item share the radio access network flexibly between operators. This reduces the
+            cost of the network, because operators do not need to build duplicate
+            infrastructure;
+      \item increase the spectrum and energy efficiency further;
+      \item use Multiple-Input Multiple-Output (MIMO) antennas aggressively. This
+            increases the capacity, the spatial flexibility, and the control of
+            interference;
+      \item pick the best radio access network, or even a non-radio access network, in
+            each situation. A convergent framework does this;
+      \item reinforce the 4G HetNets approach, with hyperdense small cell networks.
+\end{itemize}
+
+\subsubsection{Heterogeneous networks}
+
+A Heterogeneous Network (HetNet) mixes different cell types or technologies:
+
+\begin{itemize}
+      \item multi-tier HetNet: it uses the same technology in cells of different sizes,
+            such as microcells, picocells, and femtocells (as in 4G);
+      \item multi-RAT HetNet: it uses different technologies, such as High Speed Packet
+            Access (HSPA), LTE, and Wi-Fi.
+\end{itemize}
+
+\subsubsection{Hyperdense small cell networks}
+
+The role of small cells grows with each generation:
+
+\begin{itemize}
+      \item 3G: coverage. The small cells are mostly residential;
+      \item 4G: Capital Expenditure (CAPEX) optimization and densification. The small
+            cells are in enterprise, urban, and IoT use;
+      \item 5G: performance and capacity. The small cells serve eMBB (multi-Gbit/s),
+            massive IoT, access, and private LTE.
+\end{itemize}
+
+Small cell densification can use planned deployments and non-planned, ad hoc
+deployments.
+
+The slide gives a different view of Shannon's formula (Section~\ref{sec:01}). With $n$
+antennas, a bandwidth $W$, and a Signal-to-Noise Ratio $S/N$:
+
+\[ \mathrm{Capacity} \approx n \cdot W \cdot \log_2\left(1 + \frac{S}{N}\right) \]
+
+This shows three ways to improve the capacity: more antennas ($n$), more spectrum
+($W$), and a better signal to noise ratio, for example by mitigation of interference.
+Small cells help with all three.
+
+\subsubsection{Millimeter wave radio}
+
+Millimeter wave (mmWave) radio uses very high frequencies. The slide shows three
+frequency groups: sub-6 GHz bands (for example $3.4$ to $3.6\,\mathrm{GHz}$), the 5G
+mmWave bands from $24$ to $100\,\mathrm{GHz}$ (for example 24, 30, 32, 40, 48, 50,
+60, 71, and $81\,\mathrm{GHz}$; the $60\,\mathrm{GHz}$ band is unlicensed), and bands
+from $100$ to $300\,\mathrm{GHz}$. Its properties are:
+
+\begin{itemize}
+      \item Spectrum: much spectrum and bandwidth are available;
+      \item Antennas: the antennas are small. A single device can have many antennas,
+            and the hardware is more compact;
+      \item Coverage: the coverage and the penetration are smaller. The waves do not
+            pass easily through obstacles such as walls, objects, or even heavy rain;
+      \item Spectrum management: the short range gives less interference. This reduces
+            the need for planning and for spectrum licensing.
+\end{itemize}
+
+\subsubsection{Health and environment}
+
+Many conspiracy theories on the Internet say that 5G mmWave kills people or birds. They
+also say that 5G spreads the coronavirus. Some people set 5G towers in the United
+Kingdom on fire for this reason. The slides state that 5G can help the environment:
+
+\begin{itemize}
+      \item Power-efficient radio: the infrastructure and the devices use less power;
+      \item Less spectrum pollution: the coverage and the power of each cell are
+            smaller;
+      \item Less emissions: each device emits less.
+\end{itemize}
+
+\subsection{5G standardization}
+
+Many Standards Development Organizations (SDO) work on 5G:
+
+\begin{itemize}
+      \item 3GPP: access radio, the 5G core, and services;
+      \item ITU: spectrum allocation and management;
+      \item ETSI: access radio, services, and Virtual Network Functions;
+      \item Institute of Electrical and Electronics Engineers (IEEE): Wi-Fi and
+            Ethernet. The slide writes IETF here, but the IEEE makes the Wi-Fi and
+            Ethernet standards;
+      \item Broadband Forum (BBF): fixed and mobile convergence.
+\end{itemize}
+
+The 5G Public Private Partnership (5G-PPP) roadmap shows these parallel activities
+from 2014 to 2024:
+
+\begin{itemize}
+      \item 3GPP: Release 14, Release 15 (the first drop of New Radio, NR, in 2018),
+            and Release 16;
+      \item ITU: vision, then requirements and methods, then proposals, then evaluation.
+            It produces the IMT-2020 specifications. The World Radiocommunication
+            Conferences WRC 15 and WRC 19 allocate spectrum;
+      \item European Commission (EC) 5G-PPP: set-up, phase 1 (specification), phase 2
+            (development and tests), and phase 3 (experimentation and pilots);
+      \item 5G networks: first experiments, then trials, then deployment and
+            commercialization. Events such as the Winter Olympics in South Korea, the
+            FIFA World Cup in Russia, and the Summer Olympics in Japan serve as
+            showcases.
+\end{itemize}
+
+The Qualcomm roadmap shows the 3GPP releases in detail:
+
+\begin{itemize}
+      \item Release 15: it defines the Non-Standalone (NSA) mode and the Standalone (SA)
+            mode. NSA enables the first field trials and the early IoT devices. Rel-15
+            commercialization uses eMBB in both mmWave and sub-6 GHz bands, for
+            smartphones, connected laptops, and fixed wireless access. Later uses
+            are private networks, indoor mmWave for enterprise, and boundless
+            Extended Reality (XR);
+      \item Release 16: it adds new NR technologies that expand the ecosystem. The uses
+            are industrial IoT, private networks, and 5G NR Cellular
+            Vehicle-to-Everything (C-V2X). Later uses are integrated access and
+            backhaul, unlicensed and shared spectrum, and continued eMBB evolution;
+      \item Release 17 and later: continued evolution;
+      \item LTE: it continues to evolve in parallel, as an essential part of the 5G
+            platform.
+\end{itemize}
+
+\subsection{3GPP 5G standards}
+
+The 3GPP main topics for 5G are:
+
+\begin{itemize}
+      \item Physical layer: massive MIMO and adaptive beamforming;
+      \item Radio Access Network (RAN): Cloud RAN and edge or fog RAN;
+      \item Network core: the Evolved Packet Core (EPC), the Service-Based Architecture
+            (SBA, and enhanced SBA, eSBA) of Release 16, Software Defined Networking
+            (SDN), Network Function Virtualization (NFV), and network slicing.
+\end{itemize}
+
+\subsubsection{NG-RAN and C-RAN}
+
+The Radio Access Network (RAN) connects the user device to the core network. In the New
+Generation RAN (NG-RAN), the radio site is a Distributed Unit (DU). It connects through
+the fronthaul to a Central Unit (CU). The CU holds the baseband processing units. The
+protocol stack is a chain of layers: Radio Frequency (RF), Physical (PHY), Medium Access
+Control (MAC), Radio Link Control (RLC), and Packet Data Convergence Protocol (PDCP).
+The slide shows four ways to split the chain between the DU and the CU. The fronthaul
+carries a different unit of data in each split:
+
+\begin{itemize}
+      \item Split after RLC: the DU holds RF, PHY, MAC, and RLC. The fronthaul carries
+            PDCP Protocol Data Units (PDU);
+      \item Split after MAC: the DU holds RF, PHY, and MAC. The fronthaul carries RLC
+            PDUs;
+      \item Split after PHY: the DU holds RF and PHY. The fronthaul carries MAC PDUs;
+      \item Split inside PHY: the DU holds RF and the lower part of PHY. The CU holds
+            the rest of PHY, MAC, RLC, and PDCP. The fronthaul carries symbols or
+            bits.
+\end{itemize}
+
+The earlier Cloud RAN (C-RAN) is the extreme case. The remote site holds only RF. The
+fronthaul carries In-phase and Quadrature (IQ) data over the Common Public Radio
+Interface (CPRI). The central unit holds PHY, MAC, RLC, and PDCP. The more functions
+the DU holds, the lower the fronthaul load.
+
+\subsubsection{RAN and core combinations}
+
+Many combinations are possible:
+
+\begin{itemize}
+      \item Access radio: New Radio (NR) is the new 5G radio technology. LTE is the 4G
+            radio technology;
+      \item Non-Standalone (NSA) or Standalone (SA): NSA uses multiple radio
+            technologies with a unified core. SA uses a single radio technology (LTE
+            or NR);
+      \item Network core: the 4G Evolved Packet Core (EPC), or the 5G Core (5GC). The
+            5GC uses the SBA since Release 16.
+\end{itemize}
+
+The 3GPP names the combinations as options. The slide shows six of them:
+
+\begin{center}
+\small
+\begin{tabular}{llp{6.5cm}}
+\toprule
+Option & Core & Radio \\
+\midrule
+1 & EPC & SA: LTE only \\
+2 & 5GC & SA: NR only \\
+3 & EPC & NSA: LTE and NR \\
+4 & 5GC & NSA: NR and LTE \\
+5 & 5GC & SA: LTE only \\
+7 & 5GC & NSA: LTE and NR \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Option 1 is the plain 4G network. In options 3 and 7, LTE is the main (anchor)
+technology and NR adds capacity. In option 4, NR is the anchor and LTE adds
+capacity. Options 3, 4, and 7 give a smooth migration path.
+
+\subsection{5G network core}
+
+The migration path is smooth but ambitious:
+
+\begin{itemize}
+      \item EPC: it focuses on the 4G migration towards communications that are
+            completely IP based;
+      \item 5GC: it is cloud-native. It gives better support for virtualization and
+            network slicing, and better Quality of Service (QoS) management.
+\end{itemize}
+
+The 5GC separates the user (data) plane from the control plane better. This gives
+three benefits:
+
+\begin{itemize}
+      \item it supports multiple access technologies more easily;
+      \item it supports edge computing more easily. The data does not need to travel to
+            the network core;
+      \item it supports network slicing more easily.
+\end{itemize}
+
+\subsubsection{The 4G EPC}
+
+The EPC entities are those of Section~\ref{sec:07}: the Mobility Management Entity
+(MME), the Home Subscriber Server (HSS), the Serving Gateway (S-GW), and the Packet Data
+Network (PDN) Gateway (P-GW). The slide adds the Policy and Charging Rules
+Function (PCRF), which sets the policy and charging rules.
+
+Control and User Plane Separation (CUPS), from 3GPP Release 14, splits the gateways. The
+S-GW becomes the S-GW-C (control plane) and the S-GW-U (user plane). The P-GW becomes
+the P-GW-C and the P-GW-U. In the diagram, the User Equipment (UE) connects through the
+4G radio access network (E-UTRAN, Section~\ref{sec:07}). The MME, S-GW-C, and P-GW-C
+form the control path. The data path goes from the E-UTRAN through S-GW-U and P-GW-U to
+the PDN.
+
+\subsubsection{The 5GC service-based architecture}
+
+The 5GC uses a Service-Based Architecture (SBA). Its functions are:
+
+\begin{itemize}
+      \item Access and Mobility Management Function (AMF): it manages the access and
+            the mobility of the UE;
+      \item Session Management Function (SMF): it manages the sessions;
+      \item User Plane Function (UPF): it forwards the user data. It is the only
+            function on the user plane, and it connects the RAN to the PDN;
+      \item Authentication Server Function (AUSF): it authenticates the UE;
+      \item User Data Management (UDM): it holds the subscriber data;
+      \item Policy Control Function (PCF): it sets the policies;
+      \item Network Slice Selection Function (NSSF): it selects the network slice;
+      \item Network Exposure Function (NEF): it exposes the network capabilities to
+            other parties;
+      \item Network Repository Function (NRF): it registers and discovers functions;
+      \item Application Function (AF): it represents an application that interacts
+            with the core;
+      \item SMS Function (SMSF): it handles the Short Message Service (SMS).
+\end{itemize}
+
+In the diagram, the UE connects to the (R)AN. The (R)AN reaches the AMF on the control
+plane and the UPF on the user plane. The AMF, SMF, AUSF, and SMSF connect to a shared
+bus with the NSSF, NEF, NRF, PCF, UDM, and AF.
+
+The SBA has these properties:
+
+\begin{itemize}
+      \item Small functions: they replace the larger legacy core modules. They are
+            loosely coupled and independent, and are better for virtualization and
+            cloudification;
+      \item Independent evolution: each function can evolve alone, with upgrades, new
+            features, or new deployment options;
+      \item Extensibility: new functions can be added in the future;
+      \item Single API: one Application Programming Interface (API) gives access to each
+            function. There is no specialized interface for each function;
+      \item NRF service: it handles the registration, the discovery, and the
+            announcement of the services of the functions;
+      \item Dynamic functions: they can be added, removed, or moved;
+      \item Optional functions: some functions can be absent in a specific deployment.
+\end{itemize}
+
+\subsection{Network slicing}
+
+Network slicing lowers the cost and gives more flexible business models. A slice can be
+business-driven, technology-driven, or both. A slice can contain service components and
+network functions, physical or virtual, in all network segments: access, core, and
+edge or enterprise networks.
+
+In the architecture diagram, one physical network infrastructure holds two slices. Each
+slice has its own control infrastructure, and it serves one tenant (a customer of the
+slice). Each tenant sees a network service made of Network Functions (NF), which are
+virtual. Slice 1 serves tenant A and slice 2 serves tenant B. The slices share the
+physical network but are isolated from each other.
+
+\subsubsection{Slicing and verticals}
+
+The slides show slicing for verticals in two views:
+
+\begin{itemize}
+      \item Multi-domain view: four tenants use four slices over two administrative
+            domains. The domains belong to two infrastructure providers (X and Y).
+            Tenant A is a Mobile Virtual Network Operator (MVNO). Tenant B is the
+            eHealth vertical, tenant C is automotive, and tenant D is media and
+            entertainment (for example the Olympic games). Each tenant has a service
+            graph of Virtual Network Functions (VNF). The service federation can
+            cross domains (horizontal federation) and cross verticals (vertical
+            federation);
+      \item Layer view: a stack of 5G network slices over one network. Slice 1 is Mobile
+            Broadband (mmWave, Wi-Fi, and LTE access, with a control plane for mobility
+            management and a user plane). Slice 2 is Cellular Vehicle-to-Everything
+            (C-V2X) for automotive (intelligent control, safety, opportunistic
+            device-to-device communication, autonomous cars, and a mobile edge
+            cloud). Slice 3 is massive IoT (home management, eHealth, CCTV, drones,
+            meters, sensors, and energy, with an application server). Other slices
+            (4 to $n$) follow.
+\end{itemize}
+
+\subsection{Private 5G}
+
+Some verticals have very strong requirements, such as latency, resilience, and
+throughput. Network slicing alone may not serve all of them. Private 5G is an
+alternative.
+
+A private 5G network is a local network for one site, such as a factory. It has three
+main properties:
+
+\begin{itemize}
+      \item Dedicated: it is a local network with dedicated resources. The owner
+            manages it independently;
+      \item Secure: it has cellular grade security. Sensitive data stays on the premises;
+      \item Optimized: it is tailored to local applications, for example with low latency
+            and QoS.
+\end{itemize}
+
+A public network fallback is possible for devices that leave the site. The benefits of
+5G for a private network are:
+
+\begin{itemize}
+      \item Coverage, capacity, and mobility: outdoor and indoor use, high data speeds,
+            seamless handovers, and public network fallback;
+      \item Reliability and precise timing: industrial grade reliability, latency, and
+            synchronization, with enhanced URLLC (eURLLC) and Time Sensitive Networking
+            (TSN);
+      \item Interoperability: a global standard, a vast ecosystem, and a future-proof
+            roadmap.
+\end{itemize}
+
+The private network can be integrated or independent:
+
+\begin{itemize}
+      \item Integrated: the public network provides the subscription, control, and
+            gateway functions through a slice. The private site keeps its local
+            gateway, services, and local data, behind a firewall;
+      \item Independent: the private site has its own subscription, control, gateway,
+            and services. It connects to the public network only through a firewall.
+\end{itemize}
+
+There are four deployment options. In the diagrams, CN is the core network and MNO is
+the Mobile Network Operator:
+
+\begin{itemize}
+      \item Standalone: the enterprise owns the RAN and the CN;
+      \item Hosted by MNO: the MNO runs the RAN and the CN for the enterprise;
+      \item RAN sharing: the enterprise owns the RAN and its own CN. The RAN also
+            connects to the CN of the MNO;
+      \item MNO slice: the enterprise owns the RAN. It uses a slice of the CN of the MNO.
+\end{itemize}

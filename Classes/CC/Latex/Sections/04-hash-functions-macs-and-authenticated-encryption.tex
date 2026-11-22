@@ -1,16 +1,17 @@
 \section{Hash Functions, MACs, and Authenticated Encryption}
 \label{sec:04}
 
-Hash functions give data integrity. MACs add a secret key to give message
-authentication. Authenticated encryption combines a cipher and a MAC.
+Hash functions give data integrity. Message Authentication Codes (MACs) add a
+secret key to give message authentication. Authenticated encryption combines a
+cipher and a MAC.
 
-\subsection{Hash Functions}
+\subsection{Hash functions}
 
-A hash function $H$ accepts a variable-lenght input $M$ and produces a
-fixed-size hash value $h = H(M)$. The outputs are evenly distributed and look
-random. A change in $M$ changes $h$ with high probability.
+A hash function $H$ accepts a variable-length input $M$ and produces a
+fixed-size hash value $h = H(M)$. For a large set of inputs, the outputs are
+evenly distributed and look random. A change in $M$ changes $h$ with high probability.
 
-\subsubsection{Cryptographic Properties}
+\subsubsection{Cryptographic properties}
 
 A cryptographic hash function has these properties:
 
@@ -28,37 +29,45 @@ Hash functions have these uses:
 \begin{itemize}
       \item Data integrity and message authentication;
       \item Digital signatures;
-      \item One-way password files: the operation system stores the hash of the password,
+      \item One-way password files: the operating system stores the hash of the password,
             not the password;
       \item Intrusion detection and virus detection: a changed hash shows that a file
             changed;
       \item Pseudo-random generator: they generate symmetric keys.
 \end{itemize}
 
-\subsubsection{Integrity and Digital Signatures}
+\subsubsection{Integrity and digital signatures}
 
-A message digest checks that the received data is the same as the sent data. An
-attacker can change both the message and the hash. For this reason, the hash
-value must be protected against modification, and message authentication must
-be used with user authentication.
+Message authentication checks that the received data is the same as the sent
+data. The hash value used for this check is also called a message digest.
 
-A digital signature protects the hash:
+A hash alone is not enough. Example: Alice sends a message and its hash. Calvin
+is a man in the middle. He intercepts both, changes the message, computes a new
+hash, and sends both to Bob. Bob hashes the received message and compares it
+with the received hash. The two values match, so Bob accepts the false message.
+For this reason, the hash value must be protected against modification by
+attackers, and message authentication must be used with user authentication.
+
+A digital signature protects the hash. In the formulas, $E$ is encryption,
+$\mathrm{PR}_a$ is the private key of the source, and $\|$ is concatenation:
 
 \begin{itemize}
-      \item Signature: the source encrypts $H(M)$ with its private key and sends: \[ M \mathbin{\|} E(\mathrm{PR}_a, H(M)) \] The destination decrypts the signature with the public key, hashes $M$, and
-            compares the two values;
+      \item Signature: the source encrypts $H(M)$ with its private key and sends:
+            \[ M \mathbin{\|} E(\mathrm{PR}_a, H(M)) \]
+            The destination decrypts the signature with the public key, hashes $M$,
+            and compares the two values;
       \item Signature with confidentiality: the source also encrypts the whole message with
             a symmetric key $K$: \[ E(K, [M \mathbin{\|} E(\mathrm{PR}_a, H(M))]) \]
 \end{itemize}
 
-\subsubsection{Security Requirements}
+\subsubsection{Security requirements}
 
 For $h = H(x)$, $x$ is the preimage of $h$. A collision occurs if $x \neq y$
 and $H(x) = H(y)$. A message of $b$ bits and a hash of $n$ bits give $2^{b}$
 messages and $2^{n}$ values. On average, each hash value has $2^{b-n}$
 preimages.
 
-A weak hash funtion has these requirements:
+A weak hash function has these requirements:
 
 \begin{itemize}
       \item Variable input size: $H$ accepts a block of any size;
@@ -85,17 +94,21 @@ There are two types of attack:
 \begin{itemize}
       \item Brute force (generic): it does not depend on the algorithm. For an m-bit hash,
             a preimage or second preimage attack needs $2^{m-1}$ tries on average. A
-            collision attack needs only $2^{m/2}$ tries on average;
+            collision attack needs only $2^{m/2}$ tries on average, because of the birthday
+            paradox;
       \item Cryptanalytic (non-generic): it uses a property of the algorithm. It normally
             targets the internal structure of the compression function $f$, which has a
             series of rounds, and analyzes the pattern of bit changes from round to round.
 \end{itemize}
 
-\subsection{Hash Alrgorithms}
+An ideal hash algorithm needs a cryptanalytic effort greater than or equal to the
+brute-force effort.
 
-This section describes the early constructions and the SHA family.
+\subsection{Hash algorithms}
 
-\subsubsection{CBC-Based Hashes}
+This subsection describes the early constructions and the SHA family.
+
+\subsubsection{CBC-based hashes}
 
 The idea is to use cipher block chaining without a secret key. The message is
 split into fixed-size blocks $M = m_1 \| m_2 \| \dots \| m_N$. The initial
@@ -120,19 +133,38 @@ NIST standardized the Secure Hash Algorithm in three families: SHA-1, SHA-2,
 and SHA-3. The SHA-1 and SHA-2 parameters are:
 
 \begin{itemize}
-      \item SHA-1: 160 bits digest, 512 bits blocks, 32 bits words, 80 rounds, message size
-            < $2^{64}$;
-      \item SHA-224: 224 bits digest, 512 bits blocks, 32 bits words, 64 rounds, message
-            size < $2^{64}$;
-      \item SHA-256: 256 bits digest, 512 bits blocks, 32 bits words, 64 rounds, message
-            size < $2^{64}$;
-      \item SHA-384: 384 bits digest, 1024 bits blocks, 64 bits words, 80 rounds, message
-            size < $2^{128}$;
-      \item SHA-512: 512 bits digest, 1024 bits blocks, 64 bits words, 80 rounds, message
-            size < $2^{128}$.
+      \item SHA-1: 160-bit digest, 512-bit blocks, 32-bit words, 80 rounds, message size
+            $<$ $2^{64}$;
+      \item SHA-224: 224-bit digest, 512-bit blocks, 32-bit words, 64 rounds, message
+            size $<$ $2^{64}$;
+      \item SHA-256: 256-bit digest, 512-bit blocks, 32-bit words, 64 rounds, message
+            size $<$ $2^{64}$;
+      \item SHA-384: 384-bit digest, 1024-bit blocks, 64-bit words, 80 rounds, message
+            size $<$ $2^{128}$;
+      \item SHA-512: 512-bit digest, 1024-bit blocks, 64-bit words, 80 rounds, message
+            size $<$ $2^{128}$.
 \end{itemize}
 
-\subsection{Message Authentication Codes}
+\subsubsection{SHA-512 procedure}
+
+SHA-512 processes the message in five steps:
+
+\begin{enumerate}
+      \item Append padding bits: pad the message to a multiple of 1024 bits. Padding is
+            always added, from 1 to 1024 bits. It is a single 1 bit followed by 0 bits;
+      \item Append length: add the length of the original message (before padding) as an
+            unsigned 128-bit integer;
+      \item Initialize the hash buffer: the Initialization Vector (IV) $H_0$ is a 512-bit
+            buffer that holds the intermediate and final results. It is eight 64-bit
+            registers $a, b, c, d, e, f, g, h$ with fixed start values. For example, the
+            start value of $a$ is 6A09E667F3BCC908 and of $h$ is 5BE0CD19137E2179;
+      \item Process the message in 1024-bit (128-word) blocks: the main module $F$ has 80
+            rounds. It takes the current block $M_i$, the hash buffer $H_{i-1}$ from the
+            previous block, and eighty fixed constants $K_j$ ($j = 0, \dots, 79$);
+      \item Output: the output of the last stage $N$ is the 512-bit message digest.
+\end{enumerate}
+
+\subsection{Message authentication codes}
 
 An authenticator is a value that authenticates a message. Three functions can
 produce one:
@@ -151,10 +183,154 @@ authentication tag). A MAC gives message integrity and message authentication,
 like a digital signature. It does not give non-repudiation, and it is faster
 than a digital signature.
 
-\subsubsection{Requirements and Security}
-
 A MAC function has these requirements:
 
 \begin{itemize}
-      \item
+      \item One-way: it is computationally infeasible to construct $M'$ with
+            $\mathrm{MAC}(K, M') = \mathrm{MAC}(K, M)$;
+      \item Brute-force resistance: for randomly chosen messages $M$ and $M'$, the
+            probability that $\mathrm{MAC}(K, M) = \mathrm{MAC}(K, M')$ is $2^{-n}$, where
+            $n$ is the number of bits of the tag;
+      \item No structural weakness: if $M'$ is a known transformation of $M$ (for example,
+            $M'$ inverts some specific bits), the probability that
+            $\mathrm{MAC}(K, M) = \mathrm{MAC}(K, M')$ is also $2^{-n}$.
 \end{itemize}
+
+The security of a MAC has two aspects:
+
+\begin{itemize}
+      \item Brute force: the effort is proportional to $\min(2^k, 2^n)$, where $k$ is the
+            number of key bits and $n$ is the number of tag bits. The value $\min(k, n)$
+            must be at least $N$, with $N$ about 128 bits;
+      \item Cryptanalysis: the attack uses a property of the MAC function. Ideally, a MAC
+            algorithm needs a cryptanalytic effort greater than or equal to the brute-force
+            effort.
+\end{itemize}
+
+\subsubsection{Hash-based MAC (HMAC)}
+
+HMAC builds a MAC from a hash function. It is widely accepted. It is defined in
+RFC 2104 and in the NIST standard FIPS 198. It is mandatory for IP security and
+it is also used in TLS.
+
+The design objectives are:
+
+\begin{itemize}
+      \item Use an available hash function that performs well;
+      \item Use code that is free and widely available;
+      \item Allow easy replacement of the embedded hash function (MD5, SHA-1, RIPEMD-160,
+            and others);
+      \item Keep the original performance of the hash function;
+      \item Use and handle keys in a simple way;
+      \item Have a cryptographic analysis that is well understood.
+\end{itemize}
+
+The security of HMAC depends on the cryptographic strength of the embedded hash
+function. The designers proved an exact relationship between the strength of the
+hash function and the strength of HMAC. The proof states the probability of a
+successful forgery. It uses the time spent by the forger and the number of
+message-tag pairs created with the same key.
+
+\subsubsection{MACs based on block ciphers}
+
+Block ciphers also produce MACs:
+
+\begin{itemize}
+      \item CBC-MAC: it encrypts the message $m$ in CBC mode and uses the last ciphertext
+            block as the MAC;
+      \item Cipher-based MAC (CMAC): like CBC-MAC, but it XORs an additional key into the
+            last block. The additional key derives from the CMAC key.
+\end{itemize}
+
+\subsubsection{Other hash functions}
+
+These hash functions are alternatives:
+
+\begin{itemize}
+      \item BLAKE2: output of 256 to 512 bits;
+      \item BLAKE3: output of 256 bits. It seems faster than SHA-3 (according to IBM);
+      \item Whirlpool: output of 512 bits. It is based on a modified version of AES.
+\end{itemize}
+
+\subsection{Authenticated encryption}
+
+Authenticated Encryption (AE) combines the functions of a cipher and a MAC. It
+gives message encryption, message authentication, and message authenticity. A
+plaintext $P$ gives a ciphertext $C$ and a tag $T$. There are three forms:
+
+\begin{enumerate}
+      \item Encrypt and MAC;
+      \item MAC then encrypt;
+      \item Encrypt then MAC.
+\end{enumerate}
+
+\subsubsection{Encrypt and MAC}
+
+The cipher and the MAC both process the plaintext $P$. The output is $C$ and $T$.
+
+\begin{itemize}
+      \item It allows parallelism;
+      \item In theory it can be less secure, because the tag can reveal information
+            about the plaintext. This is not a problem if the pseudorandom functions are secure;
+      \item SSH uses it.
+\end{itemize}
+
+\subsubsection{MAC then encrypt}
+
+The MAC processes $P$, and then the cipher encrypts $P$ with the tag.
+
+\begin{itemize}
+      \item In theory it is more secure than encrypt and MAC, because it hides the tag;
+      \item Example: Counter with CBC-MAC (CCM). It uses CTR mode and CBC-MAC with the same
+            key. Bluetooth Low Energy (BLE) uses it.
+\end{itemize}
+
+\subsubsection{Encrypt then MAC}
+
+The cipher encrypts $P$ to $C$, and then the MAC processes $C$ to give $T$.
+
+\begin{itemize}
+      \item It is efficient: if the tag is not valid, the receiver does not need to decrypt;
+      \item IPsec uses it;
+      \item Example: AES-GCM.
+\end{itemize}
+
+\subsubsection{Authenticated encryption with associated data}
+
+Associated data is a part of the plaintext that the system authenticates but does
+not encrypt. Example: an IP header. It travels in cleartext, but a change must
+be detected. Authenticated Encryption with Associated Data (AEAD) uses a key $K$,
+a plaintext $P$, and associated data $A$:
+\[ \mathrm{AEAD}(K, P, A) = (C, A, T) \]
+The decryption function (ADAD) checks the tag and returns the plaintext and the
+associated data:
+\[ \mathrm{ADAD}(K, C, A, T) = (P, A) \]
+
+\subsubsection{AEAD algorithms}
+
+These algorithms support AEAD:
+
+\begin{itemize}
+      \item AES-GCM (Galois Counter Mode): it uses a counter and Galois field
+            multiplication. It is defined in NIST SP 800-38D and uses the encrypt then MAC
+            approach. The sender must not use the same nonce in two messages. The tag size
+            needs care;
+      \item AES-CCM (Counter with CBC-MAC): see MAC then encrypt;
+      \item Offset Codebook (OCB): it encrypts and decrypts in a single step. It is simple
+            like ECB but more secure. It supports associated data, parallelization, and
+            streaming. It is faster than GCM because it uses simpler XOR operations. The
+            same nonce must not be reused, because this can break the authenticity of the
+            messages;
+      \item Synthetic IV (SIV): it combines an encryption function (a block cipher such as
+            AES) and a pseudorandom function (PRF). It does not support streaming, and the
+            plaintext must be in memory. Its security does not depend on the nonce values;
+      \item ChaCha20-Poly1305: it encrypts with ChaCha20 and then authenticates with
+            Poly1305 (encrypt then MAC). RFC 8439 standardizes it. The tag has 16 bytes.
+            The Instagram cipher suite \texttt{TLS\_CHACHA20\_POLY1305\_SHA256} of
+            Section~\ref{sec:03} uses it.
+\end{itemize}
+
+\subsubsection{Considerations}
+
+AE has great performance. It does many things at the same time, so it has a larger
+attack surface than a hash function or a block cipher.

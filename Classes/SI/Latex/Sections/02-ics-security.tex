@@ -1,0 +1,1021 @@
+\section{ICS security}
+\label{sec:02}
+
+This section explains why the security of Industrial Control Systems (ICS) is
+different from the security of Information and Communication Technology (ICT).
+It lists the security problems of ICS and the classic guidelines to protect them.
+It ends with a practical cyber detection layer, based on the CockpitCI project.
+
+\subsection{Specific needs of ICS cyber security}
+
+This subsection explains why ICS security differs from ICT security. It compares the
+security priorities, the cascade effect, and the time scales of the two worlds. Then
+it describes the access layers of the Purdue model.
+
+\subsubsection{ICS and ICT: one size does not fit all}
+
+Many protection measures of standard ICT security frameworks can be adapted for
+process control and Supervisory Control and Data Acquisition (SCADA)
+environments. Examples are firewalls and Intrusion Detection Systems (IDS).
+
+This adaptation has a drawback: it can add security risks. ICT networks follow
+assumptions that are not always true in ICS environments.
+
+\subsubsection{Different priorities: the C-I-A and A-I-C triads}
+
+Security has three goals: Confidentiality (C), Integrity (I), and Availability (A).
+ICT and ICS rank them in a different order.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Priority & ICT (C-I-A) & ICS (A-I-C) \\
+\midrule
+1 & Confidentiality & Availability \\
+2 & Integrity & Integrity \\
+3 & Availability & Confidentiality \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+An ICT security solution of the highest quality is useless for ICS if it puts the
+availability of the processes at risk. In some cases it is also useless if it puts
+the integrity of the processes at risk.
+
+\subsubsection{Cascade effect}
+
+Critical Infrastructures (CI) are highly interdependent. A failure in one
+infrastructure can cause failures in others. This is the cascade effect.
+
+The first diagram of the slides (Rinaldi, 2001) groups the infrastructures in three
+rows:
+
+\begin{itemize}
+      \item Base row: Information and Communication Technology (ICT), energy and
+            nuclear industry, and water. Many other sectors depend on them;
+      \item Middle row: financial, transport, and chemical industry;
+      \item Top row: space, research facilities, food, and health.
+\end{itemize}
+
+An arrow goes from an infrastructure to each infrastructure that depends on it.
+The second diagram (Rinaldi, 2011) shows the same idea for oil, electric power,
+natural gas, water, transportation, and telecom. Each arrow names the resource that
+one infrastructure gives to another:
+
+\begin{itemize}
+      \item Electric power gives power for pumping stations, storage, compressors,
+            signalling, switches, and control systems;
+      \item Oil gives fuels and lubricants, and fuel for generators;
+      \item Natural gas gives fuel for generators, and heat;
+      \item Water gives water for cooling, production, and emission reduction;
+      \item Transportation gives fuel transport and shipping;
+      \item Telecom gives SCADA communications to all the others.
+\end{itemize}
+
+A real example is the windstorms of January 2013 in Portugal. They caused massive
+outages of basic services. The outages were unacceptably long because of cascading
+effects and mutual interdependence between the energy and telecommunications
+domains.
+
+\subsubsection{Different time scales}
+
+Critical infrastructures have different time scales:
+
+\begin{itemize}
+      \item Some infrastructures tolerate system failures for a long time. In a water
+            supply system, a failure takes days to cause a shortage. Gravity-based
+            distribution and reservoirs act as buffers;
+      \item Other infrastructures have strict latency requirements, of tenths or
+            hundreds of milliseconds. Some usual ICT techniques are not compatible with
+            them. These techniques are detailed traffic filtering (for example complex
+            firewalls), decisions with a human in the loop, and sophisticated
+            communications encryption.
+\end{itemize}
+
+\subsubsection{Different access layers: the Purdue model}
+\label{subsubsec:02-purdue}
+
+The Purdue model describes the control hierarchy of an industrial site in levels.
+The slides show three views of it (sources: Cisco and Automation World).
+
+The first view groups the levels in zones:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Zone & Level & Content \\
+\midrule
+Enterprise zone & Level 5 & Enterprise network \\
+ & Level 4 & Site business planning and logistics network \\
+Industrial Demilitarized Zone (IDMZ) & (no level) & Shared access \\
+Industrial zone & Level 3 & Site manufacturing operations and control \\
+Cell/area zone & Level 2 & Area supervisory control \\
+ & Level 1 & Basic control \\
+ & Level 0 & Process \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The second view adds devices to each level:
+
+\begin{itemize}
+      \item Levels 5 and 4: a router, email, intranet, and the site business planning
+            and logistics network;
+      \item IDMZ: terminal services, patch management, an Anti-Virus (AV) server, a
+            historian mirror, web services for operations, and an application server.
+            Firewalls separate this zone from levels 4 and 3, so no direct traffic
+            crosses it;
+      \item Level 3: production control, optimizing control, process history, and a
+            domain controller;
+      \item Level 2: supervisory control, operator interfaces, and engineering
+            workstations;
+      \item Level 1: batch, discrete, sequence, continuous, and hybrid control;
+      \item Level 0: sensors, drives, actuators, and robots.
+\end{itemize}
+
+The third view is the ISA-99 Purdue model design concept. It uses these levels:
+
+\begin{itemize}
+      \item Level 4 (enterprise): the Internet, remote clients, Systems, Applications
+            and Products (SAP) servers, and a time source;
+      \item Level 3.5 (control center): a firewall and a dual DMZ Local Area Network
+            (LAN) with a web server, a historian, and a security update server;
+      \item Level 3: operator, engineering, and application stations, a printer,
+            SCADA servers, and an antivirus or Windows Server Update Services (WSUS)
+            server. They connect through a dual SCADA LAN;
+      \item Level 2: remote sites A and B, each with a local operator station and a
+            SCADA server. A Wide Area Network (WAN) connects them to the control
+            center;
+      \item Level 1: Remote Terminal Units (RTU) and Programmable Logic Controllers
+            (PLC), which connect to the field.
+\end{itemize}
+
+The collapse or hybridization of this model is one reason for modern ICS security
+concerns. The model still creates significant challenges for traditional ICT
+security approaches.
+
+\subsection{Security issues associated with ICS}
+\label{subsec:02-issues}
+
+This part lists the typical security problems of ICS. It is adapted from a tutorial
+by Andrew Wright (CCS 2009).
+
+\subsubsection{The A-I-C perspective}
+
+Enterprise networks need C-I-A. The confidentiality of intellectual property matters
+most. ICS need A-I-C. The availability and integrity of control matter most:
+
+\begin{itemize}
+      \item Control data has low entropy. It has little need for confidentiality;
+      \item Many ICS vendors provide six 9's of availability. This means 99.9999\% of
+            the time, which is about 30 seconds of downtime in a year.
+\end{itemize}
+
+It is hard to ensure availability. Cryptography does not help directly. These
+measures help:
+
+\begin{itemize}
+      \item Protection against Denial of Service (DoS);
+      \item rate limiting and resource management;
+      \item Quality of Service (QoS);
+      \item redundancy;
+      \item robust hardware with a high Mean Time Between Failures (MTBF).
+\end{itemize}
+
+Security must not reduce availability.
+
+\subsubsection{DoS and DDoS attacks}
+
+A DoS attack overwhelms a system with too many packets or requests. It exhausts the
+resources of the Transmission Control Protocol (TCP) stack or of the application. A
+defense is to set connection limits in the firewall.
+
+A Distributed Denial of Service (DDoS) attack uses a botnet (a group of controlled
+machines) to overwhelm a target:
+
+\begin{itemize}
+      \item There is no single point of attack;
+      \item It needs sophisticated and coordinated defenses;
+      \item It is the weapon of choice of hackers, hacktivists, and cyber-extortionists.
+\end{itemize}
+
+DoS and DDoS are very effective when availability is critical. This is the case for
+ICS.
+
+\subsubsection{Fragile ICS devices}
+
+Many Internet Protocol (IP) stack implementations are fragile:
+
+\begin{itemize}
+      \item Some devices lock up on a ping sweep or an NMAP scan;
+      \item Uninformed IT staff shut down ICS in many incidents. They ran a
+            well-intentioned vulnerability scan;
+      \item Modern ICS devices are much more complex.
+\end{itemize}
+
+Many Intelligent Electronic Devices (IED) include a Simple Network Management
+Protocol (SNMP) agent, a File Transfer Protocol (FTP) server, and a web server for
+configuration and status. More lines of code give more bugs. Modern IEDs need
+patching, as servers do.
+
+\subsubsection{Unpatched systems}
+
+Many ICS are not patched. This is true mainly for Windows servers. No patches exist
+for older versions of Windows. Patches can also break an ICS:
+
+\begin{itemize}
+      \item Vendors test OS patches for enterprise applications, not for ICS
+            applications;
+      \item An uncertified patch can invalidate the warranty or the certification;
+      \item A patch often needs a system reboot.
+\end{itemize}
+
+Before the installation of a patch, the operator follows these steps:
+
+\begin{enumerate}
+      \item The SCADA vendor certifies the patch. This takes about one week;
+      \item The operator tests the patch in a laboratory;
+      \item The operator installs the patch first on less critical systems (staged
+            deployment);
+      \item The operator avoids interruption of any critical phase of a process.
+\end{enumerate}
+
+\subsubsection{Limited use of anti-virus}
+
+AV operations can disrupt a system at a bad time. A full disk scan at 3:00 am is no
+better than at any other time if the system must work 24x7x365. Other limits:
+
+\begin{itemize}
+      \item ICS vendors only now begin to support AV;
+      \item AV is only as good as its signature set (the patterns of known malware);
+      \item signatures can need domain-specific tests, as patches do;
+      \item AV may lose ground in enterprise deployments, because it affects the hosts
+            and endpoint security does not improve;
+      \item virus writers test their code against the dominant AV.
+\end{itemize}
+
+Application whitelisting can be a good alternative. It lists what is good, not what
+is bad. Only listed applications can run.
+
+\subsubsection{Poor authentication and authorization}
+
+Machine-to-machine communications have no user. Many ICS have these weaknesses:
+
+\begin{itemize}
+      \item poor authentication and very limited authorization;
+      \item cleartext passwords in many protocols;
+      \item no encryption support in many devices. Devices that support encryption
+            often have only basic encryption, because of real-time or hardware limits;
+      \item passwords left at the vendor default;
+      \item passwords that are hard to manage. Often one password is shared among all
+            devices and all users, and it is seldom or never changed. This happens
+            again in smart meter deployments.
+\end{itemize}
+
+\subsubsection{Poor audit and logging}
+
+Many ICS have poor or no support for logging of security actions. Attempted or
+successful intrusions can go unnoticed. Where IDS logs exist, people often do not
+review them.
+
+Regulatory requirements drove some change in the last years:
+
+\begin{itemize}
+      \item North American Electric Reliability Corporation (NERC);
+      \item Federal Energy Regulatory Commission (FERC);
+      \item Sarbanes-Oxley and the Public Company Accounting Oversight Board (PCAOB);
+      \item Federal Information Security Management Act (FISMA);
+      \item the Critical Infrastructure Protection (CIP) initiatives.
+\end{itemize}
+
+\subsubsection{Unmanned field sites}
+
+Many field sites have no staff. They have these weaknesses:
+
+\begin{itemize}
+      \item many have dial-up access;
+      \item many have poorly controlled access for subcontractors;
+      \item some have high-speed connectivity to the control center;
+      \item most have poor authentication and authorization.
+\end{itemize}
+
+These sites are backdoors to the control center.
+
+\subsubsection{Legacy equipment}
+
+A large part of the equipment is legacy equipment. It is often impossible to update
+it to add security features. It is difficult to protect legacy communications:
+
+\begin{itemize}
+      \item Specific protocols for SCADA encryption exist, but they do not solve all
+            cases;
+      \item Bump-in-the-wire (BITW) solutions are devices placed in front of the legacy
+            device to add security. They work in some cases. They are not feasible in
+            others, because of cost or latency requirements;
+      \item Data diodes allow only one direction of data flow. They are often not
+            feasible because of cost and technical limits;
+      \item Password protection is weak;
+      \item There is little or no audit and logging.
+\end{itemize}
+
+\subsubsection{Unauthorized applications}
+
+Unauthorized applications on ICS systems can interfere with ICS operation. Security
+audits found many types:
+
+\begin{itemize}
+      \item instant messaging;
+      \item Peer-to-Peer (P2P) file sharing;
+      \item DVD and MPEG video players;
+      \item games, including Internet games;
+      \item web browsers.
+\end{itemize}
+
+\subsubsection{Inappropriate use of ICS desktops}
+
+Users can infect the ICS through the desktops of the Human-Machine Interface (HMI):
+
+\begin{itemize}
+      \item Web browsing: browser vulnerabilities, downloads, cross-site scripting, and
+            spyware;
+      \item Email to and from control servers: vulnerabilities of the email client;
+      \item Disk storage: storage of music and videos can exhaust the disk and crash the
+            Operating System (OS).
+\end{itemize}
+
+\subsubsection{Little or no cyber security monitoring}
+
+Internal monitoring is essential to detect low-profile compromises. It uses these
+tools:
+
+\begin{itemize}
+      \item IDS;
+      \item port scanning;
+      \item vulnerability scanning;
+      \item system audit.
+\end{itemize}
+
+Without internal monitoring, it is not possible to detect that a system component
+was compromised.
+
+\subsubsection{Need to provide third-party access}
+
+Vendors or subcontractors often do the firmware updates and the programming of PLCs
+and IEDs:
+
+\begin{itemize}
+      \item Many ICS have open maintenance ports;
+      \item An infected vendor laptop can bring down an ICS.
+\end{itemize}
+
+Partners can need continuous status information. Partner access is often poorly
+secured, and partner channels can serve as backdoors.
+
+Third parties include interdependent CIs, equipment vendors, regulators, and public
+monitoring agencies. Examples are an emissions monitoring service and a dam water
+level monitoring agency.
+
+\subsubsection{Human factors}
+
+A ``control systems department'' often manages the ICS networks. It is separate from
+the ``IT department'' that runs the enterprise network:
+
+\begin{itemize}
+      \item ICS staff are not IT or networking experts, and IT staff are not ICS
+            experts;
+      \item They use different languages and vocabulary;
+      \item They have different priority mindsets (C-I-A and A-I-C);
+      \item Both groups find it difficult to understand the cascading effects of
+            cyberattacks. For example, what is the exact impact on the ICS of a hacked
+            network component?
+\end{itemize}
+
+\subsubsection{Profiling ICS attacks}
+
+The slides show statistics of the US ICS-CERT (Industrial Control Systems Cyber
+Emergency Response Team) for the fiscal year (FY) 2015:
+
+\begin{itemize}
+      \item Incidents by sector: 295 in total. Critical manufacturing had 97, energy
+            46, water 25, transportation systems 23, government facilities 18,
+            healthcare and public health 14, communications 13, and unknown 27. Other
+            sectors had fewer than 10. The energy sector was the second most targeted;
+      \item Infection vectors: spear phishing was the number one vector, with 109
+            incidents. Network scanning and probing had 26, weak authentication 18,
+            abuse of authorized access 7, brute force 4, SQL injection 4, and other
+            vectors 17. The vector is unknown for 110 incidents;
+      \item Depth of intrusion: most intrusions stayed in the business levels. The
+            chart counts 230 at level 1 (business DMZ), 39 at level 2 (business
+            network), 3 at level 3 (business network management), 0 at level 4
+            (critical systems DMZ), 1 at level 5 (critical system management), and 22
+            at level 6 (critical systems). These levels are the levels of the chart,
+            not of the Purdue model;
+      \item Reported vulnerabilities on ICS: 20 in FY10, 178 in FY11, 208 in FY12, 186
+            in FY13, 231 in FY14, and 486 in FY15.
+\end{itemize}
+
+The slides also show key SCADA attack methods, from a Dell study. The list gives the
+weakness and its share:
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{9.5cm}r@{}}
+\toprule
+Weakness & Share \\
+\midrule
+Improper restriction of operations within the bounds of a memory buffer
+ & 25.59\% \\
+Improper input validation & 9.09\% \\
+Information exposure & 9.09\% \\
+Resource management errors & 8.26\% \\
+Permissions, privileges, and access controls & 7.44\% \\
+Improper neutralization of input during web page generation (cross-site scripting)
+ & 7.44\% \\
+Credentials management & 5.79\% \\
+Cryptographic issues & 5.79\% \\
+Improper limitation of a pathname to a restricted directory (path traversal)
+ & 5.79\% \\
+Improper authentication & 3.31\% \\
+Improper control of generation of code (code injection) & 3.31\% \\
+Improper neutralization of special elements in an SQL command (SQL injection)
+ & 3.31\% \\
+Cross-site request forgery & 2.48\% \\
+Improper neutralization of special elements in an OS command (OS command injection)
+ & 1.65\% \\
+Code & 0.83\% \\
+Improper access control & 0.83\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Classic guidelines for securing the ICS}
+\label{subsec:02-guidelines}
+
+This part gives the classic design rules to protect an ICS. It is also adapted from
+the tutorial by Andrew Wright.
+
+\subsubsection{Adversaries}
+
+An ICS can face these adversaries:
+
+\begin{itemize}
+      \item script kiddies (unskilled attackers who use tools of others);
+      \item hackers;
+      \item organized crime;
+      \item disgruntled insiders;
+      \item competitors;
+      \item terrorists;
+      \item hacktivists (activists who attack for political reasons);
+      \item eco-terrorists;
+      \item nation states.
+\end{itemize}
+
+In the latest years, there is a growing trend towards more sophisticated and heavily
+resourced Advanced Persistent Threats (APT, see Section~\ref{sec:01}).
+
+\subsubsection{Defense in depth}
+
+Defense in depth uses many layers of protection, so that one failure does not
+expose the system. The layers are:
+
+\begin{itemize}
+      \item Perimeter protection: firewall, Intrusion Prevention System (IPS), Virtual
+            Private Network (VPN, cryptographic), AV, host IDS, host AV, and a
+            De-Militarized Zone (DMZ);
+      \item Interior security: firewall, IDS, VPN, AV, host IDS, host AV, specialized
+            cryptography (IEEE P1711, IEC 62351), Network Admission Control (NAC), and
+            scanning;
+      \item Monitoring;
+      \item Management.
+\end{itemize}
+
+A bird's-eye diagram shows these tools in an ICS. It is similar to, but different
+from, ICT security:
+
+\begin{itemize}
+      \item The enterprise network connects to the Internet through a firewall;
+      \item A firewall with VPN, proxy, AV, IPS, host IPS, and host AV protects the
+            connection between the enterprise network and the control network;
+      \item The control network has scanning, IDS, NAC, host IDS, and host AV. It also
+            has log management, event management, and reporting;
+      \item Each field site connects through a firewall, with VPN, IDS, AV, scanning,
+            and NAC. IEEE P1711 secures the field links;
+      \item The partner site connects through a firewall with IPS, VPN, and IEC 62351.
+\end{itemize}
+
+\subsubsection{How an attack proceeds}
+
+The slides show an attack on a network with two parts. The control system network
+has IEDs, an RTU, a Front End Processor (FEP), an engineering workstation, a
+management console HMI, a data historian, and a web server. The enterprise network
+has an email server, a web server, a business workstation, a database server, and a
+Domain Name Server (DNS). An enterprise firewall faces the Internet. An ICS firewall
+separates the two networks. The attack has seven steps:
+
+\begin{enumerate}
+      \item The attacker, on the Internet, passes the enterprise firewall and reaches
+            the email server;
+      \item The attacker compromises a business workstation. A two-way channel connects
+            the workstation to the attacker through the enterprise firewall;
+      \item The attacker uses the business workstation to scan the other enterprise
+            hosts: the email server, web server, DNS, and database server;
+      \item The workstation finds a path to the engineering workstation through the ICS
+            firewall;
+      \item The attacker compromises the engineering workstation in the control network;
+      \item The attacker scans the control network from the engineering workstation. The
+            scan reaches the HMI, the historian, the web server, and the FEP;
+      \item The attacker controls the RTU and the IEDs from the engineering
+            workstation. The attacker now controls the process.
+\end{enumerate}
+
+The slides show this only as diagrams. The text of the steps above describes the
+arrows of the diagrams.
+
+\subsubsection{Defending the ICS}
+
+The defense has these goals:
+
+\begin{itemize}
+      \item Separate the control network from the enterprise network. Harden the
+            connection to the enterprise network. Protect all points of entry with strong
+            authentication. Make reconnaissance difficult from outside;
+      \item Harden the interior of the control network. Make reconnaissance difficult
+            from inside. Avoid single points of vulnerability. Frustrate the
+            opportunities to expand a compromise;
+      \item Harden field sites and partner connections, with mutual distrust;
+      \item Monitor events at the perimeter and inside;
+      \item Scan periodically for changes in the security posture.
+\end{itemize}
+
+\subsubsection{Logical overlay on the Purdue model}
+
+A logical architecture puts security zones over the Purdue levels. The slides show
+these zones:
+
+\begin{itemize}
+      \item Enterprise zone: level 5 (enterprise network) and level 4 (site business
+            planning and logistics network, email, intranet);
+      \item ICS DMZ: terminal services, patch management, AV server, historian mirror,
+            web services operations, and application server;
+      \item Control zone: level 3 (site operations and control: production control,
+            optimizing control, historian, engineering station) and the area
+            supervisory control with level 2 (HMI, supervisory control), level 1
+            (batch, discrete, continuous, hybrid, and basic control), and level 0
+            (process).
+\end{itemize}
+
+\subsubsection{Logical architecture}
+
+\begin{itemize}
+      \item The enterprise zone contains typical business systems, such as email, web,
+            and office applications;
+      \item The DMZ provides the required business connectivity. It contains only
+            non-critical systems that need access to both the control zone and the
+            enterprise zone. It enforces the separation between these two zones. It has
+            many functional sub-zones, separated by firewall, IPS, AV, and other
+            controls;
+      \item The control zone marks the limit of the critical control systems. It has
+            many functional sub-zones. Firewall, IDS, AV, and other controls protect
+            them internally.
+\end{itemize}
+
+\subsubsection{How not to connect control and enterprise networks}
+
+These designs are not good for the connection of the control network to the
+enterprise network:
+
+\begin{itemize}
+      \item a dual-homed server (a server with two network cards, one for each network);
+      \item a dual-homed server with host IPS and AV;
+      \item a router with packet filter Access Control Lists (ACL);
+      \item a two-port firewall;
+      \item a router and firewall combination.
+\end{itemize}
+
+The UK Centre for the Protection of National Infrastructure (CPNI) explains why in
+its Good Practice Guide on Process Control and SCADA Security, section 4. This guide
+also shows which designs are better.
+
+\subsubsection{DMZ logical view and design principles}
+
+The logical view of the DMZ has these elements. A security appliance (firewall, IPS,
+IDS, VPN) connects the DMZ to the enterprise side. Inside the DMZ there are many
+functional sub-zones: terminal services, patch management, AV proxy, historian
+mirror, web services operations, and application server. Scanning, IDS, host AV, and
+host IPS protect them. No direct traffic crosses the DMZ. An emergency disconnect
+exists at the inside and the outside.
+
+The design principles of the DMZ are:
+
+\begin{itemize}
+      \item The DMZ contains non-critical systems;
+      \item There are many functional security sub-zones;
+      \item Traffic between sub-zones passes through a firewall, and through IPS or IDS;
+      \item The DMZ is the only path in and out of the control zone;
+      \item All firewall interfaces use default deny;
+      \item No direct traffic crosses the DMZ;
+      \item No control traffic goes to the outside;
+      \item The control zone has limited outbound traffic;
+      \item The control zone has very limited inbound traffic;
+      \item The outside and the inside have no common ports;
+      \item An emergency disconnect exists at the inside, at the outside, or at both;
+      \item No network management comes from the outside;
+      \item A cryptographic VPN and a firewall protect all third-party connections.
+\end{itemize}
+
+\subsubsection{DMZ implementation}
+
+The slides show two ways to build the DMZ sub-zones. In the first, a security
+appliance with many ports (Network Address Translation (NAT), routing, firewall, and
+IPS) connects the enterprise LAN, the DMZ LANs 2, 3, and 4, and the DMZ-control
+interconnect. In the second, a VLAN-capable layer 2 (L2) switch replaces the separate
+LANs. An 802.1q trunk connects the switch to the security appliance. The switch is
+not layer 3 (L3).
+
+The rules are:
+
+\begin{itemize}
+      \item Physical LANs or Virtual LANs (VLAN) implement the sub-zones;
+      \item Physical LANs need a multi-port security appliance;
+      \item VLANs need a VLAN-capable security appliance and switch. They need
+            protection against VLAN hopping (an attack that sends traffic to another
+            VLAN) on the switch and on the firewall. The switch must not do L3 routing;
+      \item The firewall enforces the policy between the DMZ LANs, the enterprise
+            zone, and the control zone;
+      \item An AV proxy controls outbound HTTP or FTP access to enterprise or Internet
+            resources;
+      \item Host IPS or host AV protects the DMZ servers.
+\end{itemize}
+
+\subsubsection{Remote access}
+
+A separate remote access DMZ holds a remote access pool. In the pool there are
+terminal services, an Authentication, Authorization, and Accounting (AAA) server,
+and a Certificate Authority. A VPN connects it to the enterprise LAN. The DMZ-control
+interconnect links it to the control network.
+
+\begin{itemize}
+      \item The security appliance ends the host-to-site VPN in the remote access pool.
+            The VPN types are IPsec VPN, SSL VPN, and PPTP VPN;
+      \item The appliance authenticates the user with an AAA server, the Lightweight
+            Directory Access Protocol (LDAP), Active Directory, or other services;
+      \item The appliance can enforce a multi-factor hardware token. Vendor access
+            uses time-varying password tokens;
+      \item Clients use remote desktop tools (VNC, Citrix, RDP) to connect to the
+            terminal server;
+      \item Then they use VNC, Citrix, RDP, or control system applications to connect
+            to the control system servers.
+\end{itemize}
+
+\subsubsection{Control zone design principles}
+
+The control zone has the Purdue levels 3 to 0, as in the logical overlay above. The
+design principles are:
+
+\begin{itemize}
+      \item There are many functional security sub-zones;
+      \item A firewall and IDS sit between sub-zones;
+      \item The number of connections to the DMZ is minimal;
+      \item The control zone is independent of the DMZ and the enterprise. It has its
+            own security appliance, time server, and AAA. This allows an emergency
+            disconnect from the DMZ;
+      \item A cryptographic VPN and a firewall protect all offsite IP connections, for
+            field sites and partners;
+      \item Specialized cryptography (for example IEEE P1711) protects all offsite ICS
+            connections, unless it is not feasible at all;
+      \item Host IDS, host AV, or application whitelisting run where feasible;
+      \item Management comes only from the management zone.
+\end{itemize}
+
+\subsection{Cyber detection layer for ICS}
+
+This part is a practical view. It is largely based on materials of the CockpitCI
+Horizon 2020 (H2020) project.
+
+\subsubsection{The CockpitCI project}
+
+Past research projects showed that cooperation among the owners of infrastructures
+improves predictions when they share information. This integration is not enough to
+react quickly and effectively to all adverse events in the System of Systems. This
+is especially true for cyber attacks.
+
+CockpitCI wants to improve the resilience and dependability of CIs. It gives cyber
+threat awareness to ICS systems. It adds a contextual approach to cyber threat
+management.
+
+In the CockpitCI operation diagram, each CI has these parts:
+
+\begin{itemize}
+      \item a SCADA control center and RTUs (RTU 1 to RTU n) with local intelligence
+            and smart policies;
+      \item detection agents, which are cyber detection components;
+      \item a Perimeter IDS (P-IDS), which collects the information of the agents;
+      \item global awareness, with an Integrated Risk Prediction (IRP) tool;
+      \item a secure mediation network and an inter-CI communication network. They
+            exchange information with other, interdependent critical infrastructures.
+\end{itemize}
+
+The IRP tool and the global awareness part are not directly related to the cyber
+detection topic of this part.
+
+For each CI, a P-IDS receives information from field adaptors and detection agents.
+Each field network is an area where autonomous response capabilities can be
+deployed.
+
+The full services diagram shows more parts. The CockpitCI services include the
+IRP (risk on QoS), a cyber attack and QoS simulation tool, and a Security
+Management Gateway (SMGW) with its database. The control room has an IT operator, a
+SCADA operator, and an incident response role. Service monitoring and analysis tools
+and the Cyber Detection and Analysis Service, with a detection database, collect data
+from the field. Other infrastructures connect through the SMGW.
+
+\subsubsection{The cyber analysis and detection layer}
+
+The cyber analysis and detection layer is a soft real-time distributed monitoring
+system. It is also a Perimeter IDS. It must develop and deploy detection agents.
+The agents monitor the cyber threats according to the type of network (SCADA, IP)
+and to the corresponding devices.
+
+\subsubsection{A generic probing architecture}
+
+The architecture is a distributed infrastructure of many probing and monitoring
+points. They work in close coordination to give surveillance capabilities to the
+security platform. They are deployed in three security zones:
+
+\begin{itemize}
+      \item the IT network;
+      \item the operations network;
+      \item the field network.
+\end{itemize}
+
+This multi-zone topology gives a contextual approach to the problem of probe
+placement. It has two purposes:
+
+\begin{itemize}
+      \item To separate infrastructure contexts. Different detection and
+            analysis or inference strategies can apply to each context;
+      \item To give well-defined security perimeters between the zones. These
+            perimeters are critical to mediation mechanisms. The mechanisms can
+            inspect and control the information flows between zones.
+\end{itemize}
+
+The diagram of the slides places these probes. A Network Intrusion Detection System
+(NIDS) sits on a monitoring port or bridge of each zone. Host IDS (HIDS), based on the
+OSSEC tool, run on the workstations and servers. Honeypots sit in the
+IT, operations, and field networks. The field network also has a fieldbus honeypot
+that acts as a shadow RTU. The master stations of the operations network have a shadow
+RTU copy. The sensors and actuators connect to the real RTUs.
+
+\subsubsection{The analysis architecture}
+
+The probing layer connects to a distributed analysis infrastructure with two levels.
+It processes the event feeds of the sensors. The components are:
+
+\begin{itemize}
+      \item Detection agents: they probe and monitor, and report events to the
+            analysis components;
+      \item Correlators: they run in each zone. Distributed correlators are limited to
+            the scope of one zone. A main correlator sits above the local ones. It has
+            a global view of the whole SCADA infrastructure;
+      \item One-Class Support Vector Machine (OCSVM) instances: they use machine
+            learning to learn and detect patterns in events;
+      \item Management and monitoring components: they orchestrate the other components
+            and monitor them continuously.
+\end{itemize}
+
+The detailed diagram shows five flows: (1) detection policies, (2) correlation
+policies, (3) anomaly and security event detection, (4) management information and
+alarms to the SCADA control room, and (5) processed events and IRP results to the
+IRP. A policies management platform sends the policies. Heartbeat (HB) mechanisms
+check that each component is alive. An Event Service Bus (ESB) carries the events
+inside each zone. In the field networks, a local correlator and an OCSVM serve each
+field network, with a NIDS and honeypots. All correlators send results to the main
+correlator, which reports to the Security Management Platform.
+
+\subsubsection{Security management platform}
+
+The platform monitors the security and vulnerabilities of the network. It also does
+maintenance. It separates the security audit modules from the maintenance and
+monitoring modules.
+
+The Security Monitoring and Maintenance (SMM) module configures the probing layer.
+It also ensures that the cyber detection layer stays ready all the time. In the
+diagram, a policy management console and a reference of implemented rules feed the
+SMM. The SMM has Baseline Measurement (BM) modules, probe configuration, and metrics.
+It sends probe configurations, receives alarms from the correlator and deployed
+security mechanisms, and gives security awareness through an external interface.
+
+\subsection{Real-time intrusion detection strategies}
+
+The objective is to develop solutions for automatic intrusion detection and alarm
+generation, to protect SCADA systems. Two approaches complement each other:
+
+\begin{itemize}
+      \item machine learning and pattern analysis and recognition algorithms;
+      \item rule-based correlation techniques, with detection mechanisms specific to the
+            topology and to the system.
+\end{itemize}
+
+True real-time security analysis is impossible. The architecture gives ``soft
+real-time''. This is more compatible with the nature of the threats and with the
+capability of the detection mechanisms.
+
+An attack is not an instantaneous event. It is a set of operations in a finite time
+window. An effective reaction must depend on a careful analysis of the attack. It
+must also depend on a plan for the response. The plan uses information from the
+field, and modeling and simulation.
+
+\subsubsection{Intrusion detection with machine learning}
+
+Machine learning techniques can:
+
+\begin{itemize}
+      \item gather knowledge about the data;
+      \item predict new data from the knowledge of previous data.
+\end{itemize}
+
+A malicious user attacks the vulnerabilities of a SCADA system with a sequence of
+events. The events have characteristics defined by patterns of attack. Machine
+learning analyzes these events to find patterns that can show threats. It detects
+known and unknown (novel) attacks, without prior knowledge.
+
+\subsubsection{Detection with OCSVM}
+
+A Support Vector Machine (SVM) is a classification algorithm for two classes. It
+needs labelled data (data with a known class). It uses a kernel function to map the
+data into a space where a hyperplane (a flat boundary) separates the classes in a
+linear way. In the slide diagram, points inside a curved region in two dimensions
+become separable by a plane in three dimensions.
+
+\begin{itemize}
+      \item SVM shows superior performance in classification problems;
+      \item Its main drawback is that it needs prior labelled data for training.
+\end{itemize}
+
+OCSVM extends SVM to unlabelled data. It learns the normal data only. Data that fall
+outside the learned region are anomalies. OCSVM works in two phases: training and
+testing.
+
+\subsubsection{Topology and system-specific information}
+
+Topology information is a useful resource in detection and analysis, especially in
+SCADA systems. The role and behavior of each component stay more consistent over time
+than in other types of networks.
+
+This consistency makes system-specific knowledge more valuable. The sources are
+topology databases, policy databases, trust-based mechanisms, and strategically
+placed honeypots. To correlate this knowledge gives a clearer view of security
+incidents.
+
+Correlation is a key feature of the analysis layer. It processes the events of the
+detection agents in a distributed and scalable way.
+
+\subsubsection{Event correlation}
+
+Event or alert correlation is a set of procedures applied to many events to extract
+the useful ones:
+
+\begin{itemize}
+      \item It processes a stream of events to detect, and act on, event groups that
+            occur in predefined time windows;
+      \item The security analysis uses it to parse events from many sources, such as
+            many IDSs, honeypots, networks, hosts, and other security mechanisms;
+      \item It makes intrusion detection more accurate, efficient, and manageable. It
+            gives a global overview of the security status of the network.
+\end{itemize}
+
+The correlation process has five main steps:
+
+\begin{enumerate}
+      \item Normalization: convert events to a common format;
+      \item Pre-processing;
+      \item Event fusion and reduction;
+      \item Verification and masking;
+      \item Root cause analysis: traceback or path reconstruction.
+\end{enumerate}
+
+\subsubsection{Two-level correlation}
+
+The two-level approach includes knowledge of the network topology in an implicit
+way. It also improves scalability:
+
+\begin{itemize}
+      \item Local correlators: they collect events from sensors or agents and process
+            alerts. Each one behaves in a specific way for its network zone. This
+            detects problems specific to that zone;
+      \item Main correlator: it focuses on multi-step and attack focus recognition
+            correlation. Its global view of the SCADA infrastructure lets it detect
+            network traversal attacks, which move from one zone to another.
+\end{itemize}
+
+Simple Event Correlator (SEC) and Esper are some of the available correlation tools.
+
+\subsection{Detection agents and field adaptors}
+
+Detection agents and field adaptors are the lowest level of the CockpitCI system.
+They retrieve information from the operation processes. They do this without
+modification of those processes.
+
+\subsubsection{The generic detection and analysis workflow}
+
+In the left diagram, a front-end probe extracts data from the targeted information
+stream. A back-end system communicates and computes. An adaptor translates the data.
+The data go as a gathered information stream to the local correlator and the main
+correlator. The security management platform sends a management information stream
+to the probes.
+
+The right diagram is the loop of the cyber detection layer:
+
+\begin{enumerate}
+      \item Detection process: an abnormal event starts it;
+      \item Analysis process: embedded systems analysis (for example correlators) and
+            expert team analysis (for example Computer Security Incident Response
+            Team (CSIRT) analysis);
+      \item Refinement of the detection process: activate detection agents (for
+            example a port scan of nodes to detect a Remote Access Trojan (RAT)), or
+            verify past information (for example a log file study).
+\end{enumerate}
+
+The refinement then feeds the detection process again.
+
+\subsubsection{CockpitCI detection agents}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.3cm}p{6.6cm}l@{}}
+\toprule
+Agent & Description & Scope \\
+\midrule
+Network Intrusion Detection System & Monitors the traffic on a network segment or
+perimeter & IT, OP, Field \\
+Host Intrusion Detection System & Monitors a specific host system & IT, OP \\
+Honeypot (conventional and SCADA-specific) & Provides decoy components to detect
+cyber attempts. The project developed a SCADA honeypot & IT, OP, Field \\
+Update Checker & Assesses the vulnerability of a component & IT, OP \\
+Exec Checker & Controls executable code in traffic & IT, OP \\
+Configuration Checker & Monitors the integrity of the system configuration & IT, OP \\
+Behaviour Checker & Monitors behavior, such as temperature and system load
+& IT, OP, Field \\
+Output traffic control & Controls the integrity of components by examination of the
+network traffic they generate & IT, OP \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+In the table, OP means the operations network.
+
+\subsubsection{Specialized probes: the SCADA honeypot}
+
+The fieldbus honeypot is a simple device on the field network of a SCADA or ICS
+system. It lives with the other devices and behaves like a PLC. It is a decoy and
+reports suspicious activity to the analysis layers. By emulation of the behavior and
+service footprint of a commercial PLC, it persuades an attacker that it is a worthwhile
+target. Its physical network interface for events and device management is on an Out
+Of Band (OOB) channel.
+
+The project built a prototype with a simple, low-cost, Linux-based Single Board
+Computer (SBC). It has these parts:
+
+\begin{itemize}
+      \item a Modbus emulator and a Modbus API;
+      \item real implementations of services common in modern PLCs: SNMP daemon, FTP
+            daemon, and others;
+      \item a port scan detector, a firewall, and a frontend interface;
+      \item an event pipeline: event assembly, a reducer, a filter, an event monitor, and
+            event transmission to the event correlator and the Security Management
+            Platform, with a watchdog.
+\end{itemize}
+
+The honeypot generates events and preprocesses them locally. It does only lightweight
+tasks. Then it sends the events to the analysis layer.
+
+\subsubsection{Perimeter IDS architecture and component integration}
+
+The P-IDS architecture has an IT network, an operations network, and a field network.
+In the first two, NIDS, HIDS, and honeypots send events to a local correlator and an
+OCSVM through the ESB. In the field networks, a NIDS and a Modbus honeypot (Field
+Network 1 to N) feed a local correlator and an OCSVM. All of these send results to the
+main correlator. The Security Management Platform sends configuration to all
+components and receives results from the main correlator.
+
+The ESB connects the detection and the analysis components. It is
+based on a message-oriented middleware framework. It joins the different components
+of the layer. It also gives a shared interface for event streaming and delivery. In
+the integration diagram, an event broker in each zone receives the events of the NIDS,
+HIDS, and honeypot. It gives them to the local correlator and the OCSVM. A second
+event broker collects the results of all zones and exchanges events with the main
+correlator and the Security Management Platform.
+
+The eventing interface between each component and the ESB has these tasks:
+
+\begin{itemize}
+      \item to parse and filter events;
+      \item to store events in a local short-term database, for event filtering and
+            aggregation.
+\end{itemize}
+
+Each component also has an adaptor with a management API. As an example, the
+adaptor of the Honeyd honeypot reads its log file in Honeyd format. An
+Intrusion Detection Message Exchange Format (IDMEF) module converts the events to
+the IDMEF format. The adaptor sends the events to the local correlator.

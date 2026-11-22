@@ -1,0 +1,539 @@
+\section{IEEE 802.15.4 and ZigBee}
+\label{sec:04}
+
+This section covers low-rate wireless personal area networks. It explains the
+needs of wireless sensor networks, the IEEE 802.15.4 standard for the physical
+and Medium Access Control (MAC) layers, and the ZigBee standard for the higher
+layers.
+
+\subsection{Classes of wireless personal area networks}
+
+A Wireless Personal Area Network (WPAN) connects devices over a short range.
+There are three classes:
+
+\begin{itemize}
+      \item High data rate WPAN: IEEE 802.15.3. It offers $20\,\mathrm{Mbps}$ or more.
+            It serves multimedia applications that need a high Quality of Service
+            (QoS);
+      \item Medium rate WPAN: IEEE 802.15.1 (Bluetooth). It offers $1$ to
+            $3\,\mathrm{Mbps}$. It serves cell phone and Personal Digital Assistant
+            (PDA) communication and voice;
+      \item Low-rate WPAN (LR-WPAN): IEEE 802.15.4 and ZigBee. It offers
+            $20\,\mathrm{kbps}$ to $250\,\mathrm{kbps}$. It serves industrial,
+            residential, and medical applications. It needs low power and low cost,
+            and it relaxes the need for data rate and QoS.
+\end{itemize}
+
+Bluetooth Low Energy (BLE) is a separate technology. The slides ask where it fits,
+and they compare it with ZigBee later in this section.
+
+\subsection{Wireless sensor networks}
+
+A Wireless Sensor Network (WSN) is a group of small nodes that sense the
+environment and send data over a wireless link. The network layer of a WSN
+differs from the network layer of the Internet:
+
+\begin{itemize}
+      \item End-to-end principle: it does not necessarily hold;
+      \item Node role: a node normally does one task. It does not multitask;
+      \item Operation: the nodes normally work together. They do not work
+            independently;
+      \item Self-configuration: the nodes configure the network themselves;
+      \item Routing: the nodes forward data for each other.
+\end{itemize}
+
+A WSN has two typical kinds of application:
+
+\begin{itemize}
+      \item Periodic: the node collects data, maintains the network, and sends
+            reports at regular times. This is the majority of the operation. A
+            node cycles between data acquisition, processing, and communication;
+      \item Triggered events: the node detects an event and sends a notification.
+            Events are rare, but the network must report them quickly and reliably.
+\end{itemize}
+
+A WSN needs a long battery life. The nodes must run for months or years without
+a battery change. Power management is the key to the success of a WSN. A node
+alternates between a wakeup state, where it works, and a sleep state, where it uses
+almost no power.
+
+\subsection{Low duty-cycle and MAC protocols}
+
+The duty cycle is the fraction of time that a node is active. A node in the
+active state uses the radio. A node in the dormant state sleeps. A low duty cycle
+gives a long network lifetime.
+
+A MAC protocol for a WSN must reduce four sources of waste:
+
+\begin{itemize}
+      \item Idle listening: a node keeps the radio on and receives nothing;
+      \item Collisions: two nodes transmit at the same time;
+      \item Overhearing: a node receives a frame for another node;
+      \item Protocol overheads: control data that carries no user data.
+\end{itemize}
+
+In theory, only the source node and the destination node are active. Both nodes
+tune to the same Radio Frequency (RF) channel at the same time. All other nodes
+sleep. There are two families of protocol:
+
+\begin{itemize}
+      \item Synchronized protocols: the nodes agree on common active periods. A
+            beacon (a short control frame) starts each active period. The nodes
+            exchange data in the active period and sleep after it;
+      \item Unsynchronized protocols: the nodes do not share a clock. Each node
+            samples the channel often to detect the start of a transmission.
+            Each frame starts with a long preamble (a known bit pattern). The
+            preamble is at least as long as the sampling interval. A receiver that
+            wakes up and senses carrier then waits for the data that follows the
+            preamble.
+\end{itemize}
+
+\subsection{ZigBee}
+
+ZigBee is a low data rate, low power wireless networking protocol. It targets
+automation and remote control applications. Its design goals are low power consumption,
+a simple design, and low cost.
+
+\subsubsection{Origin and organisation}
+
+\begin{itemize}
+      \item History: ZigBee-style networks began around 1998. The ZigBee Alliance
+            started in 2002. IEEE 802.15.4 was first completed in 2003;
+      \item IEEE 802.15.4 committee: it started work on a low data rate standard
+            soon after the Alliance. Its goal was ultra-low complexity, cost, and
+            power for low-data-rate links among cheap fixed, portable, and moving
+            devices;
+      \item Joint work: the ZigBee Alliance and the IEEE joined forces. ZigBee is
+            the commercial name. The IEEE 802.15.4 standard is part of the ZigBee
+            architecture and focuses on the physical and MAC layers;
+      \item Alliance members: Chipcon (now TI), Ember, Freescale (Motorola),
+            Honeywell, Mitsubishi, Motorola, Philips, Samsung, and others. There
+            are more than 260 members: about 15 promoters, 133 participants, and
+            111 adopters. A company must be a member to use the ZigBee
+            specification commercially.
+\end{itemize}
+
+\subsubsection{Protocol stack}
+
+A ZigBee platform has these layers, from the bottom up:
+
+\begin{enumerate}
+      \item Physical layer (PHY): IEEE 802.15.4. It uses the $868\,\mathrm{MHz}$,
+            $915\,\mathrm{MHz}$, and $2.4\,\mathrm{GHz}$ bands;
+      \item MAC layer: IEEE 802.15.4. It handles device types and channel access;
+      \item Network layer (NWK): ZigBee Alliance. It supports star, mesh, and
+            cluster-tree topologies;
+      \item Application Layer (AL): ZigBee Alliance. It contains the Application
+            Framework (AF), the ZigBee Device Objects (ZDO), and the Application
+            Support Sublayer (APS);
+      \item Application: the customer writes it.
+\end{enumerate}
+
+\subsubsection{Core market}
+
+\begin{itemize}
+      \item Industrial and commercial: monitors, movement sensors, automation;
+      \item Personal healthcare: patient monitors, remote diagnosis, data loggers;
+      \item Building automation: security, lighting, fire and safety systems;
+      \item Automotive: service controls, inventory tracking.
+\end{itemize}
+
+\subsubsection{Device types}
+
+\begin{itemize}
+      \item Full Function Device (FFD): it has a network router function and
+            supports any topology. It has the full set of MAC functions. It can be a
+            PAN coordinator, a router, or a terminal (end) device. It can talk to
+            RFDs and to other FFDs;
+      \item Reduced Function Device (RFD): it is easy and cheap to implement. It
+            supports only the star topology. It can only be an end device, and it
+            talks to a single FFD. It connects to sensors and actuators such as
+            transducers, light switches, and lamps;
+      \item Personal Area Network (PAN) coordinator: it is an FFD that maintains the
+            knowledge of the whole network. It needs more memory and computing
+            power. A network has at least one FFD that works as the PAN
+            coordinator, and only one coordinator per PAN.
+\end{itemize}
+
+\subsection{Comparison of ZigBee, Bluetooth, and BLE}
+
+This subsection compares three short-range technologies. It first sets ZigBee beside
+Bluetooth, and explains the spread spectrum techniques that they use. Then it extends
+the comparison to classic Bluetooth, BLE, and ZigBee together.
+
+\subsubsection{Bluetooth and ZigBee, first comparison}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.4cm}p{4.4cm}p{4.4cm}@{}}
+\toprule
+Property & Bluetooth (v1) & ZigBee \\
+\midrule
+Protocol stack size & $250\,\mathrm{kB}$ & $<32\,\mathrm{kB}$ (down to $4\,\mathrm{kB}$) \\
+Range & $10$ to $100\,\mathrm{m}$ & $30$ to $100\,\mathrm{m}$ \\
+Link rate & $1\,\mathrm{Mbps}$ & $250\,\mathrm{kbps}$ \\
+Battery & usually rechargeable & usually non-rechargeable \\
+Devices & 8 & $2^{16}$ \\
+Air interface & FHSS & DSSS \\
+Usage & frequent & infrequent \\
+Network join time & long & short \\
+Extendibility & no & yes \\
+Security & PIN, 64 bit, 128 bit & 128 bit, AES \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Spread spectrum techniques}
+
+\begin{itemize}
+      \item Frequency Hopping Spread Spectrum (FHSS): it switches one narrowband
+            carrier quickly among many frequencies. A pseudo-random hopping pattern
+            gives the sequence. The sender and the receiver both know the pattern.
+            The data rates are lower (typically up to $3\,\mathrm{Mbps}$). It
+            resists interference better, but it has higher error rates;
+      \item Direct-Sequence Spread Spectrum (DSSS): it multiplies the data signal by a
+            high-rate pseudo-random bit sequence, the chipping code. It sends the
+            result at the same time over a wide, fixed frequency band. The data
+            rates are higher (typically up to $11\,\mathrm{Mbps}$).
+\end{itemize}
+
+\subsubsection{ZigBee compared with Bluetooth}
+
+\begin{itemize}
+      \item Air interface: ZigBee uses DSSS;
+      \item Network size: ZigBee can build mesh networks larger than Bluetooth;
+      \item Range: ZigBee devices transmit at $10$ to $75\,\mathrm{m}$. A typical
+            Bluetooth limit is around $10\,\mathrm{m}$;
+      \item Data rate: ZigBee uses unlicensed RF bands worldwide at a low rate. The
+            rate is $250\,\mathrm{kbps}$ at $2.4\,\mathrm{GHz}$ (global),
+            $40\,\mathrm{kbps}$ at $915\,\mathrm{MHz}$ (Americas), and
+            $20\,\mathrm{kbps}$ at $868\,\mathrm{MHz}$ (Europe);
+      \item Low frequencies: they give a longer range, because the propagation
+            losses are lower. For most ZigBee applications, the lower speed does
+            not matter.
+\end{itemize}
+
+\subsubsection{Classic Bluetooth, BLE, and ZigBee}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{2.9cm}p{3.5cm}p{3.5cm}p{3.5cm}@{}}
+\toprule
+Property & Classic Bluetooth (BR/EDR) & BLE & ZigBee \\
+\midrule
+Radio frequency & $2.4\,\mathrm{GHz}$ & $2.4\,\mathrm{GHz}$ & $2.4\,\mathrm{GHz}$ \\
+Range & $10$ to $100\,\mathrm{m}$ & $10$ to $100\,\mathrm{m}$ & $10$ to $200\,\mathrm{m}$ \\
+Over-the-air rate & $1$ to $3\,\mathrm{Mbps}$ & $1\,\mathrm{Mbps}$ &
+$250\,\mathrm{kbps}$ at $2.4\,\mathrm{GHz}$ \\
+Application throughput & $0.7$ to $2.1\,\mathrm{Mbps}$ & $0.2\,\mathrm{Mbps}$ &
+$<0.1\,\mathrm{Mbps}$ \\
+Nodes (active slaves) & 7 / 16777184 & unlimited & 65535 \\
+Security & 64 b / 128 b and user-defined application layer & 128 b AES and
+user-defined application layer & 128 b AES and user-defined application layer \\
+Robustness & adaptive fast frequency hopping, Forward Error Correction (FEC), fast
+ACK & adaptive fast frequency hopping & DSSS, uses only 16 channels in the ISM
+band, optional mesh topology has a long recovery time \\
+Total time to send data (latency from a non-connected state) & $100\,\mathrm{ms}$ &
+$<3\,\mathrm{ms}$ & $<10\,\mathrm{ms}$ \\
+Government regulation & worldwide & worldwide & worldwide \\
+Certification body & Bluetooth SIG & Bluetooth SIG & ZigBee Alliance \\
+Voice capable & yes & no & no \\
+Network topology & scatternet & star-bus & star or mesh \\
+Power consumption & 1 (reference) & 0.01 to 0.5 (depends on use case) &
+2 (router), 0.1 (end point) \\
+Peak current (coin cell limit: $15\,\mathrm{mA}$) & $<30\,\mathrm{mA}$ &
+$<15\,\mathrm{mA}$ & $<15\,\mathrm{mA}$ \\
+Service discovery & yes & yes & no \\
+Profile concept & yes & yes & yes \\
+Primary use cases & mobile phones, gaming, headsets, stereo audio streaming,
+automotive, PCs, consumer electronics & mobile phones, gaming, PCs, watches, sports
+and fitness, healthcare, automotive, consumer electronics, automation, industrial &
+fixed-location industrial, building and home automation, Advanced Metering
+Infrastructure (AMI) and smart energy \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{IEEE 802.15.4}
+
+IEEE 802.15.4 defines the physical and MAC layers for LR-WPANs. Its target
+advantages are:
+
+\begin{itemize}
+      \item ease of installation;
+      \item reliable data transfer;
+      \item short-range operation;
+      \item extremely low cost;
+      \item a reasonable battery life;
+      \item a simple and flexible protocol stack.
+\end{itemize}
+
+To reach the low-power and low-cost goals, the standard uses these approaches:
+
+\begin{itemize}
+      \item reduce the amount of data sent;
+      \item reduce the transceiver duty cycle and the frequency of transmissions;
+      \item reduce the frame overhead;
+      \item reduce the complexity;
+      \item use strict power management (power-down and sleep modes).
+\end{itemize}
+
+\subsubsection{General characteristics}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.2cm}p{9cm}@{}}
+\toprule
+Property & Range \\
+\midrule
+Range & $10$ to $20\,\mathrm{m}$ \\
+Latency & down to $15\,\mathrm{ms}$ \\
+Frequency band & two PHYs: $868\,\mathrm{MHz}/915\,\mathrm{MHz}$ and
+$2.4\,\mathrm{GHz}$ \\
+Addressing & short 8-bit or 64-bit IEEE \\
+Channel access & CSMA-CA and slotted CSMA-CA \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The table of the physical layer below gives the data rate and the number of channels
+of each band.
+
+\subsubsection{Physical layer}
+
+The standard supports three frequency bands. All of them use DSSS. The
+$2450\,\mathrm{MHz}$ band uses Offset Quadrature Phase Shift Keying (O-QPSK). The
+$868\,\mathrm{MHz}$ and $915\,\mathrm{MHz}$ bands use Binary Phase Shift Keying (BPSK).
+
+\begin{center}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & $2450\,\mathrm{MHz}$ & $915\,\mathrm{MHz}$ & $868\,\mathrm{MHz}$ \\
+\midrule
+Gross data rate & $250\,\mathrm{kb/s}$ & $40\,\mathrm{kb/s}$ & $20\,\mathrm{kb/s}$ \\
+Number of channels & 16 & 10 & 1 \\
+Modulation & O-QPSK & BPSK & BPSK \\
+Chip pseudo-noise sequence & 32 & 15 & 15 \\
+Bits per symbol & 4 & 1 & 1 \\
+Symbol period & $16\,\mu\mathrm{s}$ & $24\,\mu\mathrm{s}$ & $49\,\mu\mathrm{s}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The PHY packet is the PHY protocol data unit (PPDU). It has these fields:
+
+\begin{itemize}
+      \item Preamble: 32 bits. It gives synchronization;
+      \item Start-of-packet delimiter: 8 bits. It signals the end of the preamble;
+      \item PHY header: 8 bits. It gives the length of the PSDU;
+      \item PHY service data unit (PSDU): up to 127 bytes. It is the PHY layer
+            payload.
+\end{itemize}
+
+The first three fields use 6 bytes in total.
+
+\subsubsection{Device roles and topologies}
+
+IEEE 802.15.4 uses the two device types FFD and RFD, described above. An FFD that
+is active for the first time can start its own network and become the PAN
+coordinator. The standard has three topologies:
+
+\begin{itemize}
+      \item Star: all devices talk to a single PAN coordinator. Each star network has a
+            unique PAN ID. Typical uses are home automation, personal computer
+            peripherals, toys, and games;
+      \item Mesh or peer-to-peer (P2P): FFDs talk directly to each other when they are
+            in range of each other. Unlike a star PAN, there is no single hub for all
+            traffic. Multipath routing gives reliability. Typical uses are
+            industrial control and monitoring, and WSNs;
+      \item Cluster-tree: a special case of a P2P network. Most devices are FFDs. Any
+            FFD can be a coordinator, but only one is the PAN coordinator.
+\end{itemize}
+
+The cluster-tree network forms in this way:
+
+\begin{enumerate}
+      \item The PAN coordinator forms the first cluster. It becomes the cluster head
+            (CLH) with cluster ID (CID) 0;
+      \item It chooses an unused CID and broadcasts beacon frames to neighboring
+            devices;
+      \item A device that receives the beacon can request to join the network at the
+            CLH;
+      \item The coordinator can instruct a device to become the cluster head of a new
+            cluster.
+\end{enumerate}
+
+A cluster-tree network increases the coverage. The cost is a higher message latency.
+In the topology figure, the coordinator, the routers, and the terminal devices are
+three kinds of node. In the star, terminals connect to the coordinator. In the
+cluster tree, routers connect terminals to the coordinator. In the mesh, the routers
+link to each other with several paths.
+
+\subsubsection{MAC layer}
+
+The PAN coordinator can operate its PAN without a superframe or with a superframe.
+
+\paragraph{Without a superframe.}
+
+\begin{itemize}
+      \item The coordinator never sends beacon frames;
+      \item Communication uses unslotted CSMA-CA;
+      \item The coordinator is always on and ready to receive data from an end device;
+      \item Data transfer in the other direction uses polling. The end device wakes
+            up regularly and polls the coordinator for pending messages;
+      \item Coordinator-to-coordinator communication has no problem, because both nodes
+            are always active.
+\end{itemize}
+
+\paragraph{With a superframe.}
+
+\begin{itemize}
+      \item Beacon: the PAN coordinator starts the superframe with a beacon. The beacon
+            gives synchronization, describes the superframe structure, and carries
+            control information;
+      \item Portions: the superframe has an active portion and an inactive portion. In
+            the inactive portion, even the coordinator can sleep and save energy;
+      \item Active portion: it has fixed-size slots. It contains a Contention Access
+            Period (CAP) and a Contention Free Period (CFP). In the CAP, nodes
+            compete for the channel with slotted CSMA-CA. In the CFP, nodes
+            transmit without competition in Guaranteed Time Slots (GTS). The PAN
+            coordinator assigns and manages the GTS;
+      \item End device to coordinator (not in a GTS): the end device waits for the
+            beacon to synchronize. Then it competes for channel access;
+      \item Coordinator to end device: the communication is indirect. The coordinator
+            stores the message and announces the pending delivery in the beacon. End
+            devices sleep most of the time. They wake up regularly and wait for the
+            beacon. When a message is pending, they request it in the CAP, and the
+            coordinator sends it;
+      \item Coordinator to coordinator: a coordinator synchronizes with the beacon of
+            the other coordinator and acts as an end device.
+\end{itemize}
+
+\paragraph{Superframe structure.}
+
+\begin{itemize}
+      \item Bounds: network beacons from the coordinator bound the superframe;
+      \item Slots: the superframe has 16 slots of equal size. The coordinator defines
+            the structure;
+      \item Beacon: it is sent in the first slot of each superframe. It synchronizes
+            the devices, identifies the PAN, and describes the superframe
+            structure;
+      \item Inactive period: the superframe can have one;
+      \item No superframe: the coordinator sends no beacon and sets $BO = SO = 15$.
+            All transmissions except ACK use unslotted CSMA-CA.
+\end{itemize}
+
+Two parameters set the timing. The Superframe Order (SO) sets the length of the
+active period. The Beacon Order (BO) sets the beacon interval, which is the time from
+one beacon to the next:
+
+\[
+T_{\text{active}} = 15\,\mathrm{ms} \cdot 2^{SO}, \qquad
+T_{\text{beacon}} = 15\,\mathrm{ms} \cdot 2^{BO}, \qquad
+0 \le SO \le BO \le 14
+\]
+
+The active period is never longer than the beacon interval. The rest of the beacon
+interval is the inactive period. Example: $SO = 0$ and $BO = 3$ give an active period
+of $15\,\mathrm{ms}$ in a beacon interval of $120\,\mathrm{ms}$.
+
+The active portion has these parts, in order, within 16 slots (numbered 0 to 15):
+
+\begin{itemize}
+      \item Network beacon: the PAN coordinator transmits it. It contains network
+            information, the frame structure, and the notification of pending node
+            messages;
+      \item Beacon extension period: space reserved for beacon growth, caused by pending
+            node messages;
+      \item Contention period (CAP): any node can access the channel with slotted
+            CSMA-CA;
+      \item Guaranteed Time Slot (GTS): reserved for nodes that need guaranteed
+            bandwidth. The CFP holds up to seven GTS. In the figure, slots 9 to 15 hold
+            GTS 3, GTS 2, and GTS 1, and the CAP uses slots 0 to 8.
+\end{itemize}
+
+\paragraph{CSMA-CA.}
+
+\begin{itemize}
+      \item Cases without CSMA-CA: channel access during the CFP; and a data request
+            from a device to the coordinator. In the second case, the coordinator sends
+            an ACK at once, followed by the data;
+      \item With a superframe: slotted CSMA-CA, similar to CSMA-CA in IEEE 802.11;
+      \item Without a superframe: unslotted CSMA-CA. It is more aggressive than slotted
+            CSMA-CA.
+\end{itemize}
+
+\paragraph{Other MAC functions.} The MAC layer also does channel scan and
+association and disassociation of devices.
+
+\subsection{The ZigBee standard}
+
+ZigBee standardizes the higher layers of the stack. The network layer organizes
+the network and provides routing over a multihop network. It builds on the IEEE
+802.15.4 functions. The application layer provides a framework for distributed
+application development and communication. It has the three parts that the protocol
+stack above shows (AF, ZDO, and APS).
+
+\subsubsection{Network layer}
+
+The network layer has four functions: multihop routing, route discovery and
+maintenance, security, and joining or leaving a network.
+
+Routing depends on the topology:
+
+\begin{itemize}
+      \item Tree topology: routing happens only along parent-child links. A router
+            keeps only its own address and the addresses of its children and its
+            parent. A node synchronizes with the beacon of its parent to transfer data
+            to or from the parent. It drives the communication with its children
+            according to its own superframe;
+      \item Mesh topology: routing is more complex and more robust. Beaconing is not
+            allowed. Routers keep a routing table (RT). They use a route discovery
+            algorithm to build and update it.
+\end{itemize}
+
+\paragraph{Route discovery.} It is based on the Ad hoc On-Demand Distance Vector
+(AODV) routing algorithm. Each node also keeps a route discovery table (RDT). The
+steps are:
+
+\begin{enumerate}
+      \item The sender broadcasts a route request (RREQ) message. The message travels
+            through the network until it reaches the destination;
+      \item The RREQ accumulates a forward cost in one of its fields. The forward cost
+            is the sum of the costs of all links the RREQ crossed;
+      \item A node that receives an RREQ searches the RDT for an entry that matches the
+            route discovery. If there is no match, the node creates a new RDT entry and
+            starts a route request timer. When the timer expires, the node removes
+            the entry. If there is a match, the node compares the path cost in the RREQ
+            with the cost in the RDT entry. If the RREQ cost is higher, the node drops
+            the RREQ. Otherwise, it updates the RDT entry;
+      \item A node that is not the destination creates an RT entry for the destination
+            with the status Discovery. It updates the path cost field and rebroadcasts
+            the RREQ;
+      \item The destination replies to the originator with a route reply (RREP)
+            message. The RREP travels back along the path;
+      \item A node that receives an RREP reads the RDT and RT entries of the route
+            discovery. If the node is the RREQ originator and this is the first RREP, it
+            sets the RT entry to Active. It records the residual cost and the next hop in
+            the RDT entry.
+\end{enumerate}
+
+\subsubsection{Application layer}
+
+\begin{itemize}
+      \item Application Object (APO): a piece of software that controls a hardware unit
+            on the device, such as a transducer, a switch, or a lamp. A ZigBee
+            application is a set of APOs spread over several nodes. A device can hold up to
+            240 APOs;
+      \item ZigBee Device Object (ZDO): a special object that offers services to the
+            APOs. It lets them discover devices. It provides communication, network, and
+            security management services;
+      \item APS: it provides data transfer services for the APOs
+            and the ZDO;
+      \item Application profile: a ZigBee application must follow an existing profile
+            accepted by the ZigBee Alliance. The profile defines the message formats and
+            the protocols for the interactions between APOs. Together, the APOs form a
+            distributed application. Different developers can then build and sell ZigBee
+            devices that work together within one profile.
+\end{itemize}

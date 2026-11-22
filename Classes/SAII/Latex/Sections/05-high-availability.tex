@@ -1,0 +1,384 @@
+\section{High availability}
+\label{sec:05}
+
+This section explains why services need high availability and how to measure it.
+It defines the main terms and the layers where failures happen. Then it describes
+load balancing, failover, and disaster recovery. It ends with Linux High
+Availability (HA) clusters: Pacemaker, storage, and network support with HAProxy.
+
+\subsection{Why high availability matters}
+
+A rule says: anything that can go wrong will go wrong. Many services are now
+critical for business. When such a service is unavailable, the impact is large.
+For example, one hour of downtime of a large online shop loses a large amount of
+money.
+
+Availability is the fraction of time in which a service works. People write it as
+a percentage, for example 99.9\%. A provider must decide which value is enough:
+99.9\%, 99.99\%, or 99.999\%.
+
+\subsection{How many nines are enough}
+
+This subsection shows how to express availability as a number of nines. It relates
+availability to downtime and to cost. It then shows how to calculate the availability
+of a complete system.
+
+\subsubsection{Availability and downtime}
+
+People describe availability with the number of nines in the percentage. For
+example, 99.9\% has three nines. Downtime is the part of time in which the service
+does not work:
+\[
+  \text{downtime} = (1 - A) \times \text{period}
+\]
+where $A$ is the availability as a fraction (99.9\% is $A = 0.999$).
+
+Example: $A = 0.999$ and the period is one year of $365 \times 24 = 8760$ hours.
+\[
+  (1 - 0.999) \times 8760\,\mathrm{h} = 0.001 \times 8760\,\mathrm{h}
+  = 8.76\,\mathrm{h}
+\]
+
+The table gives the allowed downtime. It uses one convention: a year of 365 days,
+a month of 30 days, and a week of 7 days. The slide mixes two conventions. For
+99.9\%, it shows 43.8 minutes per month, which uses an average month of
+$365/12 \approx 30.42$ days. For 99.95\%, it shows 21.56 minutes. The table here
+gives the 30-day values.
+
+\begin{center}
+\small
+\begin{tabular}{llll}
+\toprule
+Availability & Per year & Per month & Per week \\
+\midrule
+90\% (one nine) & 36.5 days & 72 hours & 16.8 hours \\
+99\% (two nines) & 3.65 days & 7.2 hours & 1.68 hours \\
+99.5\% & 1.83 days & 3.6 hours & 50.4 minutes \\
+99.9\% (three nines) & 8.76 hours & 43.2 minutes & 10.1 minutes \\
+99.95\% & 4.38 hours & 21.6 minutes & 5.04 minutes \\
+99.99\% (four nines) & 52.56 minutes & 4.32 minutes & 1.01 minutes \\
+99.999\% (five nines) & 5.26 minutes & 25.9 seconds & 6.05 seconds \\
+99.9999\% (six nines) & 31.5 seconds & 2.59 seconds & 0.605 seconds \\
+99.99999\% (seven nines) & 3.15 seconds & 0.259 seconds & 0.0605 seconds \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Each extra nine divides the downtime by 10. Example: for four nines, the year
+has $0.0001 \times 525\,600\,\mathrm{min} = 52.56\,\mathrm{min}$ of downtime
+($525\,600$ is the number of minutes in a year).
+
+\subsubsection{The cost of each extra nine}
+
+More availability needs more redundancy, and redundancy costs money. Two curves
+describe the choice:
+
+\begin{itemize}
+      \item Loss due to unavailability: it falls when availability grows. The loss
+            includes financial and legal loss, business strategy, image and morale,
+            the cost of an outage, customer satisfaction, user productivity, and IT
+            productivity;
+      \item Cost of availability: it grows when availability grows. The cost includes
+            planning and design, implementation, skills and resources, network,
+            operation, hardware, and software.
+\end{itemize}
+
+The two curves cross at the optimum availability investment. At the left, the
+system has highly available subsystems and components, with availability such as
+99.x\%. At the right, the system has redundant systems, components, and data with
+zero downtime (continuous availability). Above the optimum, more nines cost
+more than the loss that they prevent.
+
+\subsubsection{Calculating availability of a system}
+
+A system has several components. The availability of the system depends on how
+the components connect. The calculations assume that the components fail
+independently.
+
+Components in series: the system works only if all the components work. We
+multiply the availabilities:
+\[
+  A_{\text{series}} = A_1 \times A_2 \times \cdots \times A_n
+\]
+A series system is never more available than its weakest component.
+
+Example: a service needs a network link ($A = 0.999$), a server ($A = 0.995$),
+and a database ($A = 0.99$).
+\begin{enumerate}
+      \item Multiply: $0.999 \times 0.995 = 0.994005$;
+      \item Multiply: $0.994005 \times 0.99 = 0.98406495$;
+      \item The availability is about 98.41\%;
+      \item Downtime per year: $(1 - 0.98406495) \times 8760\,\mathrm{h}
+            = 0.01593505 \times 8760\,\mathrm{h} \approx 139.6\,\mathrm{h}$, which
+            is about 5.8 days.
+\end{enumerate}
+This is worse than each single component. Independent failures at many layers
+accumulate in this way.
+
+Components in parallel (redundancy): the system works if at least one component
+works. The system fails only if all components fail. We multiply the
+unavailabilities:
+\[
+  A_{\text{parallel}} = 1 - (1 - A_1)(1 - A_2) \cdots (1 - A_n)
+\]
+A parallel system is never less available than its best component.
+
+Example: two identical servers, each with $A = 0.99$.
+\begin{enumerate}
+      \item Unavailability of one server: $1 - 0.99 = 0.01$;
+      \item Both fail together: $0.01 \times 0.01 = 0.0001$;
+      \item Availability: $1 - 0.0001 = 0.9999$ (four nines);
+      \item Downtime per year: $0.0001 \times 525\,600\,\mathrm{min}
+            = 52.56\,\mathrm{min}$.
+\end{enumerate}
+The parallel pair is much better than one server. A third server gives
+$1 - 0.01^3 = 0.999999$ (six nines).
+
+Mixed example: the two servers above (0.9999) connect in series with a database
+($A = 0.999$).
+\begin{enumerate}
+      \item Multiply: $0.9999 \times 0.999 = 0.9989001$;
+      \item The availability is about 99.89\%;
+      \item Downtime per year: $0.0010999 \times 8760\,\mathrm{h}
+            \approx 9.6\,\mathrm{h}$.
+\end{enumerate}
+The database is now the weak point. A redundant database is necessary to
+improve the system further.
+
+Redundancy improves the result only if the failover is fast and reliable, and if
+the components fail independently.
+
+\subsection{HA terminology}
+
+This subsection defines the terms that describe recovery and failure. It also
+explains the agreements that set the service level.
+
+\subsubsection{Recovery and failure measures}
+
+\begin{itemize}
+      \item Recovery Point Objective (RPO): how much data, measured as time, the
+            organization accepts to lose. Example: an RPO of 5 minutes means that
+            the last backup or copy is at most 5 minutes old;
+      \item Recovery Time Objective (RTO): how long the recovery takes. Example: an
+            RTO of 1 hour means that the service must work again within 1 hour;
+      \item Mean Time Between Failures (MTBF): the average time between two
+            failures;
+      \item Mean Down Time (MDT): the average time that the service is down after a
+            failure.
+\end{itemize}
+
+The slide diagram shows a service that goes up and down. Each failure starts a
+down period. After repair, an up period starts. The time between failures is the
+time from one repair to the next failure. We can calculate availability from
+these two values:
+\[
+  A = \frac{\mathrm{MTBF}}{\mathrm{MTBF} + \mathrm{MDT}}
+\]
+Example: $\mathrm{MTBF} = 1000\,\mathrm{h}$ and $\mathrm{MDT} = 2\,\mathrm{h}$.
+Then $A = 1000 / 1002 \approx 0.998004$, which is 99.80\%. A shorter MDT gives a
+higher availability, even if failures occur at the same rate.
+
+\subsubsection{Agreements}
+
+\begin{itemize}
+      \item Service Level Agreement (SLA): a formal definition and contract between
+            a customer and a provider. The provider pays compensation if it does
+            not meet the contract;
+      \item Operational Level Agreement (OLA): a definition that an organization
+            uses inside itself. It helps the organization manage and monitor the
+            SLAs that it agrees to.
+\end{itemize}
+
+The availability in an SLA is only a goal of the service provider. Usually, when
+the provider does not meet the goal, it pays back the fees. Public cloud
+providers publish SLA examples for their services.
+
+\subsection{Failures at many layers}
+
+Failures can occur at many levels, like the layers of a cake:
+
+\begin{itemize}
+      \item application layer: core applications, database, and cache;
+      \item data storage;
+      \item operating system;
+      \item hardware and energy;
+      \item networking;
+      \item location.
+\end{itemize}
+
+Independent failures at these levels accumulate, as the series calculation shows.
+This makes it more difficult to reach the SLA goals.
+
+\subsection{Mechanisms at production level}
+
+Besides design choices for hardware, software, and energy supply, the system
+administrator improves availability with three mechanisms:
+
+\begin{itemize}
+      \item Load balancing (and scaling): a load balancer receives the requests of
+            the clients from the Internet and distributes them to several servers
+            (a server farm). In the slide example, one active load balancer sends
+            the requests of many clients to four web servers. Scaling adds more
+            servers when the load grows;
+      \item Failover: when the primary server fails, the clients go to a backup
+            server. The switch is automatic. The clients keep access to the service
+            through the network;
+      \item Disaster recovery: a standby site replicates the primary site. The
+            slide example has a primary site and a standby site that connect
+            through a Wide Area Network (WAN). Both sites have the applications and
+            a mounted Network Attached Storage (NAS) or Storage Area Network
+            (SAN). Disk replication copies the binaries and the configuration.
+            Data Guard (a database replication tool) copies the application data,
+            the metadata, the Lightweight Directory Access Protocol (LDAP) data,
+            and the security information. A DNS switch or a geographic load
+            balancing router sends the users to the site that works.
+\end{itemize}
+
+\subsection{Delivering highly available services}
+
+A truly highly available service needs careful planning from the start. The plan
+covers applications, hardware, local networks, network services (such as DNS),
+telecommunication services, energy services, physical locations, physical
+security, data availability and consistency, and planned maintenance.
+
+This section covers only some of the tools that manage HA clusters in Linux.
+
+\subsection{High availability clusters}
+
+Critical services use clusters of servers. Clusters give specialization and
+availability. Example of specialization: a front-end SMTP server, an email antivirus
+server, and a backend SMTP server. Availability comes from redundancy.
+
+\begin{itemize}
+      \item HA clusters give continuous availability and data integrity to the
+            services. A performance cluster is different: it aims at speed, even
+            if the two types have several similarities;
+      \item Node failures in an HA cluster are hidden from the outside;
+      \item Many frameworks manage HA clusters, besides Linux HA. Most of them share
+            a common core of concepts and technical solutions.
+\end{itemize}
+
+\subsubsection{Basic building blocks}
+
+\begin{itemize}
+      \item Cluster management: detects node failure and activates or deactivates
+            backup nodes;
+      \item Storage management: synchronizes or shares storage between nodes;
+      \item Load balancer: sends the customers to the active node or nodes;
+      \item Network support: adjusts routing and IP address management
+            dynamically.
+\end{itemize}
+
+\subsection{Pacemaker}
+
+Pacemaker is a cluster resource manager for HA. It manages the availability of
+cluster services (called resources). It detects and recovers from failures of nodes
+and of resources. It uses a messaging layer: Corosync or Heartbeat. Corosync gives
+cluster membership and messaging.
+
+\begin{itemize}
+      \item It supports clusters of adjustable size;
+      \item It has a dependency model. The administrator describes the relations
+            between resources: ordering (which starts first) and location (where it
+            runs);
+      \item It is flexible: Pacemaker can manage anything that a script can manage.
+\end{itemize}
+
+The slide diagrams show the cluster stack from bottom to top: hardware (nodes),
+messaging (OpenAIS or Corosync), the resource manager (Pacemaker), and the services.
+The Application Interface Specification (AIS) is a collection of open
+specifications. They define the Application Programming Interfaces (APIs) for HA
+application software. OpenAIS is an implementation of AIS.
+
+\subsubsection{Configuration examples}
+
+\begin{itemize}
+      \item Active/passive: two nodes. One node runs the services. The other node
+            waits. In the slide example, the active node holds the service
+            addresses, an Apache web server, a MySQL master database, and a
+            filesystem (ext3) on the primary Distributed Replicated Block Device
+            (DRBD). DRBD is a distributed replicated storage system. It
+            synchronizes (sync) the primary to the secondary on the passive node.
+            MySQL also synchronizes from master to slave. Two-node active/passive
+            clusters with Pacemaker and DRBD are a cost-effective solution for
+            many HA situations;
+      \item N+1 (shared failover): Pacemaker supports many nodes. Several
+            active/passive clusters share one common backup node. This reduces
+            hardware cost. In the slide example, four nodes run three services
+            (mail, Apache, MySQL), each with its own address. One node is the backup
+            for all of them, with the DRBD and MySQL secondary copies;
+      \item N-to-N (active/active): when shared storage exists, every node can be a
+            failover node. Pacemaker can also run several copies of a service to
+            spread the workload. In the slide example, four nodes use a NAS as shared
+            storage and a clustered file system, the Oracle Cluster File System 2
+            (OCFS2). Each node has its own address and services, and Apache is load
+            balanced across the four nodes;
+      \item Split site: the nodes and the storage are in two sites. Each site has a
+            NAS, and the two NAS devices synchronize. In the slide example, four nodes
+            run mail and an intranet service on OCFS2.
+\end{itemize}
+
+\subsection{Storage for HA clusters}
+
+\begin{itemize}
+      \item All nodes in one data center: one storage shared by all nodes can be
+            enough (a single SAN or NAS). This storage has its own redundancy:
+            Redundant Array of Independent Disks (RAID) and several interfaces. This
+            is transparent and does not increase the HA complexity;
+      \item Complex cases or several sites: the administrator must create data
+            synchronization mechanisms. They keep the storage of all nodes
+            consistent.
+\end{itemize}
+
+Examples of synchronization tools:
+
+\begin{itemize}
+      \item MariaDB Galera: a database cluster with synchronized copies;
+      \item DRBD: block-level storage replication between nodes;
+      \item GlusterFS: a distributed file system;
+      \item OCFS2: a clustered file system.
+\end{itemize}
+
+\subsection{Networking for HA clusters}
+
+The cluster needs at least one load balancer. It redirects the consumers to the
+active nodes. It must change the redirection policy very fast when a node fails or
+the cluster changes. Examples:
+
+\begin{itemize}
+      \item HAProxy;
+      \item IP Virtual Server (IPVS) with keepalived: IPVS is a load balancer in the
+            Linux kernel. Keepalived monitors the servers and manages the failover.
+\end{itemize}
+
+\subsubsection{HAProxy}
+
+HAProxy gives HA, load balancing, and proxying up to layer 7 (the application
+layer). People use it for many load balancing cases, not only for HA.
+
+Basic solutions, such as DNS-based round robin, are not enough. DNS round robin
+returns the servers in turn, but only at name resolution. The administrator needs
+to move customers at any time. In the slide example, a client contacts HAProxy
+(192.168.1.73). HAProxy sends each request to \texttt{webserver01} (192.168.1.71) or
+\texttt{webserver02} (192.168.1.72) and returns the answer to the client.
+
+HAProxy supports the load balancing strategies of Section~\ref{sec:04}: round
+robin, leastconn, source based, Uniform Resource Identifier (URI), Hdr, and first.
+As a layer 7 proxy, it can also decide from the HTTP URI and headers.
+
+\subsubsection{Failure of the proxy}
+
+The load balancer is also a single point of failure. The solution is to use
+several load balancers: one active and one or more passive. They are behind a
+static (floating) IP address that the cluster can remap from one server to
+another.
+
+\begin{enumerate}
+      \item The active/passive cluster is healthy. The user reaches the floating IP
+            address, which points to the active (primary) load balancer. A health
+            check runs between the two load balancers;
+      \item The primary load balancer fails. The failover mechanism detects it;
+      \item The failover mechanism assigns the floating IP address automatically to a
+            passive (secondary) load balancer. The users continue to use the same
+            address.
+\end{enumerate}

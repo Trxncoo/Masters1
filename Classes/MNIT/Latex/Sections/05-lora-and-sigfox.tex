@@ -1,0 +1,492 @@
+\section{LoRa and Sigfox}
+\label{sec:05}
+
+This section covers Low-Power Wide Area Networks (LPWAN). It describes the Long Range
+(LoRa) physical layer, the LoRaWAN protocol and architecture, and the Sigfox network.
+It also compares these technologies with the cellular alternatives.
+
+\subsection{Context and LPWAN}
+
+The previous lectures covered wireless fundamentals, Wi-Fi (IEEE 802.11), Bluetooth,
+Bluetooth Low Energy (BLE), IEEE 802.15.4 and ZigBee. Smart cities and smart
+transportation systems need low-power networks with a larger range and more devices
+per network. The design principles of low-power networks stay the same.
+
+\begin{itemize}
+      \item ZigBee and BLE: they support only short ranges;
+      \item 4G and 5G: they need too much energy for many scenarios.
+\end{itemize}
+
+LPWANs are expected to carry a major part of the billions of devices forecast for the
+Internet of Things (IoT). Designers build them from the start to optimize battery
+lifetime, capacity, range and cost. An LPWAN gives a battery lifetime of many years.
+It suits sensors that send small amounts of data over long distances, a few times
+per hour or per day, from varying environments.
+
+A LoRa Alliance figure compares three network families. The percentages are the
+expected shares of the IoT connections:
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{2.2cm}p{3.4cm}p{3.4cm}p{3.4cm}@{}}
+\toprule
+ & Local area network (short range) & LPWAN (IoT) & Cellular network (traditional
+Machine-to-Machine, M2M) \\
+\midrule
+Share & 40\% & 45\% & 15\% \\
+Strengths & well-established standards; in-building use & low power consumption; low
+cost; positioning & existing coverage; high data rate \\
+Weaknesses & battery life; provisioning; network cost and dependencies & high data
+rate; emerging standards & autonomy; total cost of ownership \\
+Examples & Bluetooth 4.0, ZigBee, Wi-Fi & LoRa & Global System for Mobile
+Communications (GSM), 3G, Evolved High Speed Packet Access (HSPA+), 4G \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The ``high data rate'' weakness of LPWAN means that it cannot give a high data rate.
+
+\subsection{LoRa physical layer}
+
+LoRa is the physical layer: the wireless modulation that creates the long-range link.
+LoRaWAN is the matching communication protocol and system architecture. The LoRa
+Alliance is an industry forum with more than 500 members. It promotes the
+LoRa and LoRaWAN ecosystems.
+
+\begin{itemize}
+      \item Range: typically 2 to 5 km in urban areas and 15 km in suburban areas;
+      \item Licensing: LoRa uses Industrial, Scientific and Medical (ISM) bands, so it
+            needs no licence;
+      \item Low cost: it comes from three factors, which are the use of ISM bands, the
+            larger coverage and the low-cost devices.
+\end{itemize}
+
+\subsubsection{Chirp spread spectrum}
+
+LoRa uses Chirp Spread Spectrum (CSS) modulation. CSS keeps the low-power
+characteristics of Frequency Shift Keying (FSK) modulation but gives a much longer
+range. Military and space communications have used CSS for decades. It gives long
+distances and robustness to interference. LoRa is the first low-cost implementation
+for commercial use.
+
+CSS is a spread spectrum technique. It encodes information with wideband, linearly
+frequency-modulated chirp pulses. A chirp is a sinusoidal signal whose frequency
+increases or decreases over time. The relation between time and frequency is often
+a polynomial expression. Designers first created CSS to compete with ultra-wideband
+for precision ranging and low-rate wireless networks.
+
+\subsubsection{Frequency bands and channel allocation}
+
+LoRa uses these license-free ISM bands:
+
+\begin{itemize}
+      \item $915\,\mathrm{MHz}$ in the USA: power limits apply, but there is no duty
+            cycle limit;
+      \item $868\,\mathrm{MHz}$ in Europe: the duty cycle limit is 1\% or 10\%,
+            depending on the sub-band;
+      \item $433\,\mathrm{MHz}$ in Asia.
+\end{itemize}
+
+The duty cycle is the fraction of time a device may transmit. A 1\% duty cycle
+allows 36 seconds of transmission per hour.
+
+The LoRaWAN regional parameters (RP002 standard) fix the values for each region. The
+slide marks the table as AI-generated from LoRa Alliance specifications. It lists the
+following values.
+
+{\small
+\begin{tabular}{@{}p{2.3cm}p{2.5cm}p{2.5cm}p{2.5cm}p{2.5cm}@{}}
+\toprule
+Parameter & Europe (EU863-870) & North America (US902-928) & China (CN470-510) &
+India (IN865) \\
+\midrule
+Frequency band & 863--870 MHz & 902--928 MHz & 470--510 MHz & 865--867 MHz \\
+Channels & 16 default channels (3 mandatory: 868.1, 868.3, 868.5 MHz) &
+64 uplink (125 kHz) + 8 uplink (500 kHz) + 8 downlink channels &
+96 uplink and 48 downlink channels (125 kHz) & 10 channels (3 mandatory: 865.06,
+865.40, 865.98 MHz) \\
+Uplink channel bandwidth & 125 / 250 kHz & 125 / 500 kHz & 125 kHz & 125 / 250 kHz \\
+Downlink channel bandwidth & 125 kHz & 500 kHz & 125 kHz & 125 kHz \\
+Uplink TX power & up to +16 dBm ERP (typically +14 dBm) & up to +30 dBm max
+(+20 dBm typical) & up to +17 dBm & up to +30 dBm (ERP) \\
+Downlink TX power & up to +16 dBm ERP & up to +30 dBm max & up to +17 dBm &
+up to +30 dBm (ERP) \\
+Spreading factor (uplink) & SF7--SF12 & SF7--SF10 (125 kHz) / SF8 (500 kHz) &
+SF7--SF12 & SF7--SF12 \\
+Data rate range & DR0--DR7 (about 250 bps to 50 kbps) & DR0--DR4 (about 980 bps to
+21.9 kbps) & DR0--DR5 (variable) & DR0--DR5 \\
+\bottomrule
+\end{tabular}}
+
+\vspace{0.5em}
+
+{\small
+\begin{tabular}{@{}p{2.3cm}p{4.9cm}p{4.9cm}@{}}
+\toprule
+Parameter & Korea (KR920-923) & Japan (AS923) \\
+\midrule
+Frequency band & 920--923 MHz & 920--925 MHz (AS923) \\
+Channels & 16 channels & variable, depends on the sub-band configuration
+(for example AS923-1/2) \\
+Uplink channel bandwidth & 125 / 250 kHz & 125 / 250 kHz \\
+Downlink channel bandwidth & 125 kHz & 125 / 500 kHz \\
+Uplink TX power & up to +14 dBm (or country-specific limits) & up to +13 dBm /
++16 dBm \\
+Downlink TX power & up to +14 dBm & up to +13 dBm / +16 dBm \\
+Spreading factor (uplink) & SF7--SF12 & SF7--SF12 \\
+Data rate range & DR0--DR5 & DR0--DR7 \\
+\bottomrule
+\end{tabular}}
+
+\vspace{0.5em}
+
+Key points of the table:
+
+\begin{itemize}
+      \item Standardization: all regions are fully standardized. The Asia-Pacific and
+            India bands (CN470, KR920, AS923, IN865) are core components;
+      \item Europe (EU868): it uses the wider $863$--$870\,\mathrm{MHz}$ spectrum with
+            strict duty-cycle limits;
+      \item North America (US915): it uses hybrid Frequency Hopping Spread Spectrum
+            (FHSS) across $902$--$928\,\mathrm{MHz}$.
+\end{itemize}
+
+The Spreading Factor (SF) sets how long each symbol lasts. A higher SF gives a longer
+range and a lower data rate. A Data Rate (DR) index combines the SF and the bandwidth.
+The slide table uses ERP (Effective Radiated Power) and dBm (decibels relative to
+one milliwatt).
+
+A second slide shows a marketing world map of the ISM bands. The map is not fully
+aligned with the table above. It only shows that the lower ISM bands differ
+between regions. Four region groups appear on it:
+
+\begin{itemize}
+      \item $915\,\mathrm{MHz}$ region: the Americas and Australia and New Zealand
+            ($902$--$928\,\mathrm{MHz}$), covered by the SX1272 and SX1276 chips;
+      \item $868\,\mathrm{MHz}$ region: Europe ($863$--$870\,\mathrm{MHz}$), Africa and
+            parts of Asia, covered by the SX1276 chip;
+      \item $470\,\mathrm{MHz}$ region: China ($470$--$510\,\mathrm{MHz}$), covered by the
+            SX1278 chip;
+      \item $433\,\mathrm{MHz}$ region: Europe (subset) and Asia, covered by the SX1278
+            chip.
+\end{itemize}
+
+The SX1276 is a versatile multi-band transceiver. It covers $137$--$1020\,\mathrm{MHz}$.
+Optimized variants (SX1272, SX1278) exist for specific regions.
+
+The Europe channel plan has 10 channels:
+
+\begin{itemize}
+      \item Multi data rate channels: 8 channels, from $250\,\mathrm{bps}$ to
+            $5.5\,\mathrm{kbps}$;
+      \item High data rate channel: 1 channel at $11\,\mathrm{kbps}$;
+      \item FSK channel: 1 channel at $50\,\mathrm{kbps}$.
+\end{itemize}
+
+\subsection{LoRaWAN compared with other technologies}
+
+The table compares LoRaWAN with Narrow-Band (Sigfox type) and with three cellular
+technologies. LTE Cat-1, LTE Cat-M and NB-LTE come from 3GPP Release 12, 13 and 13+,
+in 2016, 2018 and 2019.
+
+{\small
+\begin{tabular}{@{}p{2.4cm}p{1.9cm}p{2.1cm}p{1.6cm}p{2.0cm}p{1.8cm}@{}}
+\toprule
+Feature & LoRaWAN & Narrow-Band & LTE Cat-1 & LTE Cat-M & NB-LTE \\
+\midrule
+Modulation & SS Chirp & UNB / GFSK / BPSK & OFDMA & OFDMA & OFDMA \\
+Rx bandwidth & 500--125 kHz & 100 Hz & 20 MHz & 20--1.4 MHz & 200 kHz \\
+Data rate & 290 bps--50 kbps & 100 bit/s, 12 / 8 bytes max & 10 Mbit/s &
+200 kbps--1 Mbps & about 20 kbit/s \\
+Max messages per day & unlimited & UL: 140 & unlimited & unlimited & unlimited \\
+Max output power & 20 dBm & 20 dBm & 23--46 dBm & 23 / 30 dBm & 20 dBm \\
+Link budget & 154 dB & 151 dB & 130 dB+ & 146 dB & 150 dB \\
+Battery lifetime (2000 mAh) & 105 months & 90 months & -- & 18 months & -- \\
+Power efficiency & very high & very high & low & medium & medium high \\
+Interference immunity & very high & low & medium & medium & low \\
+Coexistence & yes & no & yes & yes & no \\
+Security & yes & no & yes & yes & yes \\
+Mobility / localization & yes & limited mobility, no localization & mobility &
+mobility & limited mobility, no localization \\
+\bottomrule
+\end{tabular}}
+
+\vspace{0.5em}
+
+The terms in the table:
+
+\begin{itemize}
+      \item Ultra Narrow Band (UNB), Gaussian FSK (GFSK) and Binary Phase Shift Keying
+            (BPSK): the modulations of the narrow-band type;
+      \item OFDMA: Orthogonal Frequency Division Multiple Access, the cellular
+            modulation;
+      \item Link budget: the total signal loss the link can tolerate. A higher value
+            means a longer range.
+\end{itemize}
+
+\subsection{LoRaWAN protocol and architecture}
+
+LoRaWAN is the Medium Access Control (MAC) layer of the network, above the LoRa
+physical layer. The protocol and architecture have the most influence on:
+
+\begin{itemize}
+      \item the battery lifetime of a node;
+      \item the network capacity;
+      \item the quality of service;
+      \item the security;
+      \item the variety of applications that the network serves.
+\end{itemize}
+
+The protocol stack has these layers, from top to bottom: the application, the LoRa
+MAC with its MAC options (Class A and Class B as baseline, Class C as continuous),
+the LoRa modulation, and the regional ISM band (for example EU 868, EU 433, US 915
+and AS 430).
+
+LoRa networks have Adaptive Data Rate (ADR). ADR scales the capacity dynamically with
+the density of nodes and infrastructure. The network management in the cloud controls
+ADR. Example: the network sets a node near a base station to a higher data rate,
+because the signal is strong.
+
+Gateways are the devices that receive LoRa radio frames. End nodes are the sensors
+and actuators. Examples of end-node modules are the Arduino MKR WAN 1300, the
+Mikroe LoRa 4 click and the Microchip RN2483.
+
+\subsubsection{Device classes}
+
+Not all nodes are equal. LoRaWAN defines three classes. They trade battery lifetime
+against the latency of downlink communication. Downlink is the direction from the
+network to the node. Uplink is the opposite direction.
+
+\paragraph{Class A.}
+Class A devices are battery-powered sensors and endpoints. They are the most energy
+efficient. All devices must support Class A. Every endpoint that joins a LoRaWAN
+network starts as Class A. It can change class during operation.
+
+Class A saves power with two predefined receive delays:
+
+\begin{enumerate}
+      \item The endpoint sends a data packet to the gateway (uplink);
+      \item The endpoint sleeps until the first receive delay timer (RX1 delay)
+            expires;
+      \item The endpoint wakes up, opens a receive slot (RX1) and waits briefly for a
+            transmission;
+      \item If it receives nothing, it waits for the second delay, opens the second
+            receive slot (RX2) and waits briefly;
+      \item The endpoint returns to sleep.
+\end{enumerate}
+
+All downlink communication occurs in a short period after the device sends an uplink
+packet.
+
+\paragraph{Class B.}
+Class B devices are battery-powered actuators. They balance power and latency. The
+downlink latency is controlled. The gateway sends a beacon at regular intervals.
+
+\begin{itemize}
+      \item Beacon: it synchronizes all endpoints in the network and the gateway
+            broadcasts it;
+      \item Slot: when a device receives a beacon, it creates a slot, which is a short
+            reception window. Messages can be sent and received in the slots. At all
+            other times the device sleeps.
+\end{itemize}
+
+This is a gateway-initiated session based on a slotted communication method.
+
+\paragraph{Class C.}
+Class C devices are mains-powered actuators that can listen continuously. They use more
+power than Class A or B. They have the lowest latency for server-to-device
+communication. Their receive windows are almost always
+open and close only when the device transmits.
+
+\subsubsection{Why LoRaWAN uses an ALOHA approach}
+
+LoRaWAN goes back to the old ALOHA protocol (ALOHAnet, a random-access protocol
+where a node transmits when it has data). The reasons are:
+
+\begin{itemize}
+      \item Wider cells mean more devices, but probably fewer messages per device;
+      \item A synchronization mechanism for all devices costs too much power;
+      \item The device decides when to transmit and when to listen (the Class A
+            approach). The gateway does not decide.
+\end{itemize}
+
+The price to pay is:
+
+\begin{itemize}
+      \item Competition for medium access: networks with too many devices are less
+            efficient;
+      \item Unmanageable gateway-to-device latency: for Class A, the gateway cannot
+            wake the device.
+\end{itemize}
+
+\subsubsection{Topology}
+
+LoRaWAN is LoRa plus the standard TCP/IP world. The topology has these elements, from
+left to right:
+
+\begin{enumerate}
+      \item End nodes (for example asset tracking, gas monitor, water meter, trash
+            container, vending machine, fire detection) send data over LoRa radio with
+            LoRaWAN;
+      \item Concentrators or gateways receive the data;
+      \item A backhaul (3G or Ethernet) links the gateways to the network server. The
+            link uses TCP/IP with Secure Sockets Layer (SSL) and LoRaWAN;
+      \item The network server connects to the application servers. The link uses
+            TCP/IP with SSL and a secure payload.
+\end{enumerate}
+
+The application data is secured with AES between the node and the application server.
+
+\begin{itemize}
+      \item Star topology: it avoids the problems of multi-hop networks;
+      \item No fixed gateway: a node is not associated with one gateway. Typically,
+            several gateways receive the data that a node sends;
+      \item Backhaul: each gateway forwards the packet to the cloud-based network server.
+            The backhaul is cellular, Ethernet, satellite or Wi-Fi;
+      \item Network server: the intelligence and complexity are in this server. It
+            manages the network, filters redundant received packets, performs security
+            checks, schedules acknowledgments through the best gateway and performs
+            ADR;
+      \item Mobility: a moving node needs no handover from gateway to gateway.
+\end{itemize}
+
+\subsubsection{Business models}
+
+\begin{itemize}
+      \item Private network: buy, install and manage the infrastructure for your own
+            devices and applications;
+      \item Operator-like model: deploy a LoRa infrastructure and sell communication
+            services to businesses that want to connect their devices to their
+            applications;
+      \item Community-based model: the community builds the network. Example: The
+            Things Network has a community in Coimbra.
+\end{itemize}
+
+\subsubsection{Battery lifetime and capacity}
+
+LoRaWAN nodes are asynchronous. They communicate when they have data to send. The
+data is event-driven or pre-scheduled.
+
+In a mesh network or a synchronous network such as cellular, nodes must wake up often.
+They synchronize with the network and check for messages. This uses much energy. With
+LoRa, these costs are much lower.
+
+A long-range star network needs a gateway with a very high capacity. It must receive
+messages from a very high number of nodes. LoRaWAN reaches high capacity in two ways:
+
+\begin{itemize}
+      \item Adaptive data rate;
+      \item A multichannel, multi-modem transceiver in the gateway: it receives
+            simultaneous messages on several channels.
+\end{itemize}
+
+\subsubsection{Security}
+
+LoRaWAN uses two layers of security, one for the network and one for the application.
+
+\begin{itemize}
+      \item Network security: it ensures the authenticity of the node in the network;
+      \item Application security: it prevents the network operator from accessing the
+            application data of the end user.
+\end{itemize}
+
+LoRaWAN uses Advanced Encryption Standard (AES) encryption. The key exchange is based on
+an IEEE EUI-64 identifier (a 64-bit Extended Unique Identifier).
+
+The security slide shows three parts. The sensor has the customer application, the
+LoRaWAN master stack, a hardware abstraction layer (HAL), a Serial Peripheral Interface
+(SPI) and the physical layer (PHY). The gateway host has a packet forwarder, a HAL, an
+SPI or USB interface, a PHY and a backhaul IP stack. The network server has the customer
+server logic, the LoRaWAN master stack and a backhaul IP stack. The link between the
+sensor and the gateway is LoRa FSK. The link between the gateway and the network server
+is secure (Ethernet, 3G or Wi-Fi). The customer application talks to the customer server
+logic in encrypted form. The two LoRaWAN master stacks also talk in encrypted form.
+
+\subsubsection{Limitations}
+
+\begin{itemize}
+      \item Incomplete stack: LoRaWAN is not a complete network stack in the OSI model.
+            It lacks the common functions of the network, session and transport
+            layers: roaming, packetization, retry mechanisms, Quality of Service (QoS)
+            and disconnects. The developer or integrator must add them if needed;
+      \item ALOHA: LoRaWAN is based on slotted ALOHA. This makes validation and
+            acknowledgment harder and adds to the error rate. The error rate can be
+            above 50\% in some cases;
+      \item Latency: LoRaWAN has high latency and no real-time ability.
+\end{itemize}
+
+\subsection{Sigfox}
+
+Sigfox is designed for small and infrequent bursts of data. It also uses ISM bands:
+$868\,\mathrm{MHz}$ in Europe and $902\,\mathrm{MHz}$ in the US. The design limits are:
+
+\begin{itemize}
+      \item Messages: up to 140 uplink messages per device per day. This is a duty cycle
+            of 1\%, which is 6 messages per hour;
+      \item Payload: 12 bytes per uplink message and 8 bytes per downlink message;
+      \item Throughput: up to $100\,\mathrm{bps}$ uplink and $600\,\mathrm{bps}$
+            downlink.
+\end{itemize}
+
+Sigfox is very different from LoRaWAN. Sigfox builds and operates its own network
+infrastructure, like a cellular carrier. LoRaWAN requires a proprietary hardware
+physical layer on its network. Sigfox uses several hardware vendors but one managed,
+private network infrastructure.
+
+\subsubsection{Topology}
+
+Sigfox modems (endpoints) send data over the Sigfox protocol to Sigfox base stations.
+The base stations connect through 4G/LTE links to the Sigfox backend. The backend
+connects to cloud provider solutions over TCP/IP. Several base stations can receive the
+message of one endpoint.
+
+\subsubsection{Bidirectional communication}
+
+\begin{itemize}
+      \item No passive reception: a base station cannot send a message to an endpoint at
+            any time;
+      \item Receive window: it opens only after the transmission ends. It opens 20 seconds
+            after the endpoint sends the first message, and it stays open for 25 seconds.
+            It allows the reception of a short message of 4 bytes from the base station.
+\end{itemize}
+
+The slide gives a downlink payload of 8 bytes in the design limits and a message of
+4 bytes in the receive window.
+
+\subsubsection{Error control}
+
+Sigfox uses a ``fire and forget'' method. The node sends each message three times, on
+three different frequencies and at three different times. This helps to make the
+transmission reliable. The node cannot know whether the message arrived. The
+transmitter must do as much as possible to make the transmission accurate.
+
+\subsubsection{Security}
+
+\begin{itemize}
+      \item Identity: each device in a Sigfox network has a unique Sigfox ID;
+      \item No encryption: the Sigfox protocol stack does not encrypt messages. The
+            customer must provide an encryption scheme for the payload, if needed and
+            if possible;
+      \item No key exchange: the network does not exchange keys;
+      \item Signature: each message is signed with a key unique to the device, for
+            identification.
+\end{itemize}
+
+\subsection{Discussion of LPWAN}
+
+Open questions for LPWAN:
+
+\begin{itemize}
+      \item Is there a real need for these networks?
+      \item Are the identified limitations relevant?
+      \item How will these technologies and business models evolve?
+      \item How will 5G affect LPWAN?
+\end{itemize}
+
+Hints:
+
+\begin{itemize}
+      \item Narrowband Internet of Things (NB-IoT): the cellular option for IoT;
+      \item LTE-M (LTE for Machine Type Communication, LTE-MTC): the cellular option for
+            Machine-to-Machine (M2M) communication.
+\end{itemize}

@@ -1,0 +1,457 @@
+\section{WLAN}
+\label{sec:02}
+
+This section explains the Wireless Local Area Network (WLAN) technology IEEE 802.11.
+It covers the frequency bands, the network topologies, the medium access methods, the
+frame format, the physical layer standards, and the channel plans. It ends with
+tethering.
+
+\subsection{Wi-Fi and the frequency bands}
+
+A WLAN is a wireless data network. It links two or more computing devices with a
+wireless distribution method inside a limited local area. WLANs are used in offices,
+factories, storage areas, homes, and public areas such as schools, shopping centres,
+and shops. Wi-Fi (or WiFi) is the name for WLAN products based on the IEEE 802.11
+standards.
+
+Wi-Fi uses two main frequency bands:
+
+\begin{itemize}
+      \item 2.4 GHz band: it gives more coverage and better penetration of solid objects.
+            It goes from $2.4$ to $2.4835\,\mathrm{GHz}$ and is an Industrial, Scientific,
+            and Medical (ISM) band, which is license-free. The maximum allowed transmitted
+            power is $100\,\mathrm{mW}$;
+      \item 5 GHz band: it gives higher throughput at shorter distances. It is a way to
+            leave the overcrowded 2.4 GHz spectrum. In Europe it goes from $5.18$ to
+            $5.7\,\mathrm{GHz}$ and is also license-free. The maximum transmitted power is
+            $1000\,\mathrm{mW}$, with special power control.
+\end{itemize}
+
+Beamforming and other multiple antenna technologies, such as Multiple Input Multiple
+Output (MIMO), increase the data rate and the Quality of Service (QoS). Beamforming
+focuses the radio energy towards the receiver. MIMO uses several antennas to send
+several data streams at the same time.
+
+\subsubsection{ISM bands and interference}
+
+ISM bands are radio frequency bands that are reserved internationally for industrial,
+scientific, and medical use. Wi-Fi generally uses these bands. A device in an ISM band
+has interference from other products in the same band. These products work in the
+2.4 GHz range:
+
+\begin{itemize}
+      \item IEEE 802.15.4 devices, such as ZigBee and 6LoWPAN;
+      \item microwave ovens;
+      \item Bluetooth;
+      \item baby monitors;
+      \item cordless telephones;
+      \item amateur radio equipment.
+\end{itemize}
+
+\subsubsection{Dual band}
+
+Ordinary Wi-Fi equipment supports only one band. A dual band device can transmit in
+both bands. It uses the 5 GHz band of 802.11a, 802.11n, and 802.11ac. It also uses
+the 2.4 GHz band of 802.11b, 802.11g, and 802.11n.
+
+\subsection{IEEE 802.11 principles}
+
+IEEE 802.11 has these design goals:
+
+\begin{itemize}
+      \item simplicity and efficiency;
+      \item protocols derived from Ethernet (IEEE 802.3). This makes it easy to connect a
+            WLAN to a wired Ethernet LAN and to use the same upper layer protocols;
+      \item support for different bit rates;
+      \item support for different radio solutions;
+      \item access to the medium with Carrier Sense Multiple Access with Collision
+            Avoidance (CSMA/CA).
+\end{itemize}
+
+IEEE 802 standards cover only the two lowest layers of the Open Systems
+Interconnection (OSI) model. The data link layer has two sublayers: the Logical Link
+Control (LLC) and the Medium Access Control (MAC). The upper layer protocols use the
+LLC through LLC Service Access Points (LSAP). The physical layer sits below the MAC
+sublayer.
+
+\subsection{Topologies}
+
+A topology of IEEE 802.11 is also called a service set:
+
+\begin{itemize}
+      \item Basic Service Set (BSS): infrastructure mode. One Access Point (AP) manages
+            the WLAN and connects it to the wired LAN;
+      \item Extended Service Set (ESS): infrastructure mode. Two or more APs (each with its
+            BSS) have joint management. The APs connect to the wired LAN through a
+            Distribution System (DS);
+      \item Independent Basic Service Set (IBSS): ad hoc mode. The stations talk directly to
+            each other. There is no AP;
+      \item other sets: the Mesh Basic Service Set (MBSS) and the QoS Basic Service Set (QBSS).
+\end{itemize}
+
+\subsubsection{ESS roaming}
+
+Inside an ESS area, a Mobile Station (MS) can roam from one BSS to another:
+
+\begin{itemize}
+      \item The MS reads the beacon signal that each AP sends. It selects the strongest signal
+            and connects to that AP. This is not always the best choice. For example, the
+            strongest AP can have many users and give less capacity than a weaker AP;
+      \item If the coverage areas of the APs overlap, the connection continues when the MS
+            moves from one BSS to another. If they do not overlap, the service stops;
+      \item Two BSSs can overlap a lot to give more capacity in one area. In this case the two
+            APs must use different channels to avoid interference;
+      \item In the first ESS designs, the MS decided which BSS to join. This made the
+            fine-tuned management of many overlapping BSSs difficult. Later changes
+            improved this.
+\end{itemize}
+
+\subsection{MAC sublayer}
+
+The MAC sublayer has two coordination functions. Both sit above the physical layer
+and below the LLC:
+
+\begin{itemize}
+      \item Distributed Coordination Function (DCF): it gives the contention service. All
+            stations compete for the medium. It is the base function;
+      \item Point Coordination Function (PCF): it gives the contention-free service. It is
+            built on top of the DCF.
+\end{itemize}
+
+\subsubsection{Distributed Coordination Function}
+
+The DCF uses CSMA/CA with a binary exponential backoff algorithm. There is no central
+coordination. The DCF works as follows:
+
+\begin{enumerate}
+      \item A station that wants to send listens to the channel for a DCF Interframe Space
+            (DIFS);
+      \item If the channel is busy, the station defers its transmission;
+      \item When the channel becomes free, each waiting station waits a random backoff time.
+            It counts this time down only while the channel is idle. If the channel becomes
+            busy, the station stops the count and keeps the remaining backoff;
+      \item The station with the shortest backoff sends its frame first. The other stations
+            see the busy channel and wait. They resume their count after the next DIFS.
+\end{enumerate}
+
+In the binary exponential backoff, the range of the random time doubles after each
+failed transmission. This reduces the chance that two stations choose the same time.
+
+\subsubsection{Hidden terminal problem}
+
+A hidden terminal problem occurs when a terminal is visible from an AP but not from
+the other nodes that communicate with that AP. Terminals A, B, and C are in a line. B is
+in the range of A and C. A and C are out of range of each other.
+
+\begin{enumerate}
+      \item Terminal A sends data to B. Terminal C cannot hear A;
+      \item Terminal C wants to send data to B. It senses a free medium, because carrier
+            sense (CS) fails. It starts to transmit;
+      \item A collision occurs at B. Terminal A cannot detect the collision, because collision
+            detection (CD) fails. A continues its transmission to B.
+\end{enumerate}
+
+Terminal A is hidden from C and C is hidden from A. IEEE 802.11 uses the Request To Send
+(RTS) and Clear To Send (CTS) handshake together with acknowledgments. This partly
+solves the hidden node problem.
+
+\subsubsection{Exposed terminal problem}
+
+An exposed terminal problem occurs when a station waits without a need:
+
+\begin{enumerate}
+      \item Terminal B sends to A. Terminal C wants to send to another terminal D, which is
+            not A or B;
+      \item C senses the carrier and finds that it is busy, because it hears B;
+      \item C postpones its transmission until the medium is idle again;
+      \item A is out of the radio range of C. The wait is not necessary.
+\end{enumerate}
+
+C is exposed to B. Hidden terminals cause collisions. Exposed terminals cause delay.
+
+\subsubsection{DCF with RTS/CTS and NAV}
+
+The RTS/CTS exchange works as follows:
+
+\begin{enumerate}
+      \item The sender assembles a frame and checks if the channel is idle. If it is busy, the
+            sender waits for a random backoff time and checks again;
+      \item If the channel is idle, the sender transmits an \texttt{RTS} frame;
+      \item The receiver answers with a \texttt{CTS} frame after a Short Interframe Space
+            (SIFS). If the sender does not receive the CTS, it waits a random backoff time and
+            tries again;
+      \item The sender transmits the data after a SIFS;
+      \item The receiver sends an acknowledgment (\texttt{ACK}) after a SIFS;
+      \item After the ACK, the stations wait a DIFS and a random backoff period before the next
+            transmission.
+\end{enumerate}
+
+The use of RTS/CTS is optional. A station can send application data directly after the
+channel check, without the RTS/CTS exchange.
+
+The Network Allocation Vector (NAV) is a virtual carrier-sense mechanism. It limits the
+need for physical carrier sensing at the air interface. A third node that hears an RTS
+or a CTS knows in advance how long the network is busy. It sets its NAV and does not
+need to listen to the network during this time. A node in the range of the sender hears
+the RTS. A node in the range of the receiver hears the CTS and the later frames. The NAV
+covers the time of the CTS, the data, and the ACK.
+
+\subsubsection{Point Coordination Function}
+
+The PCF has these properties:
+
+\begin{itemize}
+      \item it is optional;
+      \item it is not available in ad hoc networks;
+      \item it is useful for time-sensitive transmission;
+      \item it uses contention-free polling, and the AP implements it;
+      \item it has a higher priority than the DCF, because the PCF Interframe Space (PIFS) is
+            shorter than the DIFS. The SIFS is the shortest of the three.
+\end{itemize}
+
+The time is divided in superframes, which repeat at the Contention Free Repetition
+Interval:
+
+\begin{enumerate}
+      \item The superframe starts with a Contention Free Period (CFP), which uses the PCF. The
+            AP, as point coordinator, sends a beacon frame. All stations set their NAV for the
+            period of the CFP;
+      \item The AP polls the stations one by one with \texttt{Poll} frames. A station answers
+            with data. If it has nothing to send, it sends a null frame. The AP can also send
+            data together with a poll and receives \texttt{ACK} frames;
+      \item The AP ends the CFP with an \texttt{End} frame;
+      \item The Contention Period (CP) follows. It uses the DCF, for example with
+            \texttt{RTS}, \texttt{CTS}, data, and \texttt{ACK} frames;
+      \item The next superframe starts with a new beacon.
+\end{enumerate}
+
+\subsection{Frame format}
+
+Fragmentation is recommended. A radio channel has more errors than a wire, so a short
+fragment costs less to send again than a long frame. The frame has these fields:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrp{8.6cm}@{}}
+\toprule
+Field & Size (bytes) & Content \\
+\midrule
+Frame control & 2 & Type of frame and control information \\
+Duration & 2 & Duration of the transmission, to set the NAV, or a frame identifier \\
+Address 1 & 6 & Next device \\
+Address 2 & 6 & Previous device \\
+Address 3 & 6 & Final destination, if it is not address 1 \\
+Sequence & 2 & Sequence number, for flow control \\
+Address 4 & 6 & Original source, if it is not address 2 \\
+Data & 0 to 2312 & Payload \\
+Checksum & 4 & Frame Check Sequence (FCS), with a Cyclic Redundancy Check CRC-32 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The frame control field has these subfields (size in bits):
+
+\begin{itemize}
+      \item Version (2);
+      \item Type (2) and Subtype (4): they give the kind of frame;
+      \item To DS (1) and From DS (1): they tell if the frame goes to or comes from the
+            Distribution System (DS);
+      \item More Fragments, MF (1): more fragments of the same frame follow;
+      \item Retry (1): the frame is a retransmission;
+      \item Power, Pwr (1): the sender goes to power-save mode after this frame;
+      \item More data, More (1): the AP has more frames for the station;
+      \item Wired Equivalent Privacy, W (1): the frame body is encrypted;
+      \item Order, O (1): the frames must be processed in order.
+\end{itemize}
+
+\subsubsection{Frame types}
+
+There are three types of frame:
+
+\begin{itemize}
+      \item Management frames: they are for the initial communication;
+      \item Control frames: they are for control (\texttt{RTS} and \texttt{CTS}) and for
+            \texttt{ACK};
+      \item Data frames: they carry the user data.
+\end{itemize}
+
+The meaning of the four address fields depends on the To DS and From DS bits:
+
+\begin{center}
+\small
+\begin{tabular}{@{}cc llll@{}}
+\toprule
+To DS & From DS & Address 1 & Address 2 & Address 3 & Address 4 \\
+\midrule
+0 & 0 & Destination & Source & BSS ID & N/A \\
+0 & 1 & Destination & Sending AP & Source & N/A \\
+1 & 0 & Receiving AP & Source & Destination & N/A \\
+1 & 1 & Receiving AP & Sending AP & Destination & Source \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The BSS ID is the identifier of the BSS. N/A means that the field is not used. Only a
+frame that goes from one AP to another through the DS uses all four addresses.
+
+\subsection{Physical layer}
+
+The first physical layers of IEEE 802.11 are Frequency Hopping Spread Spectrum (FHSS)
+at 2.4 GHz, Direct Sequence Spread Spectrum (DSSS) at 2.4 GHz, and infrared. They have
+data rates of 1 and $2\,\mathrm{Mbit/s}$. The slide states $1.2\,\mathrm{Mbit/s}$, but
+the standard and the table below state 1 and 2. The later standards use these physical
+layers:
+
+\begin{itemize}
+      \item 802.11b: DSSS at 2.4 GHz, with $5.5$ and $11\,\mathrm{Mbit/s}$;
+      \item 802.11g: Orthogonal Frequency Division Multiplexing (OFDM) at 2.4 GHz, with $6$ to
+            $54\,\mathrm{Mbit/s}$;
+      \item 802.11a: OFDM at 5 GHz, with $6$ to $54\,\mathrm{Mbit/s}$.
+\end{itemize}
+
+The slide asks what is unexpected. One answer is the order: 802.11a, with the higher
+rate, appeared in the same month as the slower 802.11b. 802.11a uses the 5 GHz band, so
+it has a shorter range and needs different hardware.
+
+\subsubsection{Standards}
+
+The table gives the physical standards. Rates are per stream. The terms ``long GI'' and
+``short GI'' mean the long (800 ns) and short (400 ns) Guard Interval (GI). A GI is a
+pause between two transmitted symbols that prevents interference between them. A
+shorter GI gives a higher rate. The range is approximate, indoors and outdoors.
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{1.6cm}p{1.0cm}p{1.0cm}p{3cm}p{1.2cm}p{1.9cm}p{1.2cm}@{}}
+\toprule
+Standard (release) & Band (GHz) & Width (MHz) & Rate (Mbit/s) & Streams
+ & Modulation & Range in, out (m) \\
+\midrule
+802.11 (Jun 1997) & 2.4 & 22 & 1, 2 & N/A & DSSS, FHSS & 20, 100 \\
+a (Sep 1999) & 5 and 3.7 & 20 & 6, 9, 12, 18, 24, 36, 48, 54 & N/A & OFDM & 35, 120 \\
+b (Sep 1999) & 2.4 & 22 & 1, 2, 5.5, 11 & N/A & DSSS & 35, 140 \\
+g (Jun 2003) & 2.4 & 20 & 6 to 54 & N/A & OFDM & 38, 140 \\
+n (Oct 2009) & 2.4 and 5 & 20 & 6.5 to 65 (long GI), 7.2 to 72.2 (short GI) & 4
+ & MIMO-OFDM & 70, 250 \\
+n (Oct 2009) & 2.4 and 5 & 40 & 13.5 to 135 (long GI), 15 to 150 (short GI) & 4
+ & MIMO-OFDM & 70, 250 \\
+ac (Dec 2013) & 5 & 20, 40, 80, 160 & up to 86.7, 180, 390, 780 (long GI) and 96.3,
+200, 433.3, 866.7 (short GI) & 8 & MIMO-OFDM & 35, - \\
+ad (Dec 2012) & 60 & 2160 & up to 6912 & N/A & OFDM, single carrier, low-power
+single carrier & 60, 100 \\
+ah (2016, est.) & 0.9 & - & - & - & - & - \\
+aj (2016, est.) & 45 and 60 & - & - & - & - & - \\
+ax (2019, est.) & 2.4 and 5 & - & - & - & MIMO-OFDM & - \\
+ay (2017) & 60 & 8000 & up to 100000 & 4 & OFDM, single carrier & 60, 1000 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The 3.7 GHz band of 802.11a is the licensed band of 802.11y-2008. Higher power limits
+allow a range up to $5000\,\mathrm{m}$. As of 2009 only the United States licenses it.
+The ac rates in the table are the highest values for each channel width. The dates of
+ah, aj, and ax are estimates from the source of the table.
+
+\subsubsection{Simplified overview}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{2.6cm}p{1.8cm}p{2.1cm}p{2.3cm}p{2.1cm}@{}}
+\toprule
+Protocol & Frequency & Channel width & MIMO & Maximum rate (theoretical) \\
+\midrule
+802.11ac wave 2 & 5 GHz & 80, 80+80, 160 MHz & Multi User (MU-MIMO) & 1.73 Gbit/s \\
+802.11ac wave 1 & 5 GHz & 80 MHz & Single User (SU-MIMO) & 866.7 Mbit/s \\
+802.11n & 2.4 or 5 GHz & 20, 40 MHz & Single User (SU-MIMO) & 450 Mbit/s \\
+802.11g & 2.4 GHz & 20 MHz & N/A & 54 Mbit/s \\
+802.11a & 5 GHz & 20 MHz & N/A & 54 Mbit/s \\
+802.11b & 2.4 GHz & 20 MHz & N/A & 11 Mbit/s \\
+Legacy 802.11 & 2.4 GHz & 20 MHz & N/A & 2 Mbit/s \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+With SU-MIMO, the AP sends to one station at a time. With MU-MIMO, the AP sends to
+several stations at the same time.
+
+\subsection{Channels}
+
+This subsection describes how Wi-Fi divides each frequency band into channels. It
+treats the 2.4 GHz channels and their placement in space. Then it covers the channels
+of the 5 GHz band.
+
+\subsubsection{2.4 GHz channels}
+
+802.11b, 802.11g, and 802.11n radios can transmit in the 2.4 GHz band, which has 14
+channels. The law allows only some channels in each place: 11 in the United States and
+13 in Europe.
+
+\begin{itemize}
+      \item Channel 1 has a centre frequency of $2412\,\mathrm{MHz}$. The centre frequencies
+            of channels 1 to 13 are $5\,\mathrm{MHz}$ apart (channel 13 is at
+            $2472\,\mathrm{MHz}$);
+      \item Channel 14 is at $2484\,\mathrm{MHz}$. Only some countries allow it;
+      \item Each channel is about $20\,\mathrm{MHz}$ wide (22 MHz for 802.11b). Neighbour
+            channels overlap;
+      \item There are only 3 or 4 channels that do not interfere. In the United States they are
+            channels 1, 6, and 11. Outside the United States, a plan with channels 1, 5, 9,
+            and 13 gives 4 channels.
+\end{itemize}
+
+\subsubsection{2.4 GHz spatial distribution}
+
+A network planner must place APs with the same channel far from each other. The example
+plan of the slide has seven APs in an area of about $75 \times 85$ feet, all with power
+level 18. The channels are 13 and 9 at the top, 5 in the centre, 1 on the left and on the
+right, and 9 and 13 at the bottom. The two APs with the same channel are in opposite
+corners. Each AP has a neighbour area with a different channel.
+
+\subsubsection{5 GHz channels}
+
+The 5 GHz band has more channels, but the plan is more complex. It has these groups:
+
+\begin{itemize}
+      \item UNII-1 and UNII-2 (5170 to 5330 MHz): channels 36 to 64;
+      \item UNII-2e (5490 to 5730 MHz): channels 100 to 144;
+      \item UNII-3 and the ISM extension (5735 to 5835 MHz): channels 149 to 165.
+\end{itemize}
+
+Channels can be $20$, $40$, $80$, or $160\,\mathrm{MHz}$ wide. 802.11a uses 20 MHz (the
+slide labels this row 802.11a/b/g, but only 802.11a works at 5 GHz). 802.11n uses 40
+MHz. 802.11ac uses 80 MHz and 160 MHz. A wider channel gives a higher rate but leaves
+fewer channels. The 160 MHz channel can be made of two 80 MHz channels that are not next
+to each other (80+80). Some channels are not permitted, for example channels 120, 124,
+and 128. The channels in the UNII-2 and UNII-2e groups need Dynamic Frequency Selection
+(DFS). With DFS, the AP changes channel when it detects radar.
+
+802.11ac has these properties for wide channels:
+
+\begin{itemize}
+      \item 802.11ac devices must support the 80 MHz channel width;
+      \item Support for 160 MHz is optional, with contiguous or non-contiguous (80+80)
+            channels;
+      \item Wide channels boost the maximum 802.11ac rate. They are good for consumers with one
+            AP.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{4.8cm}p{5.4cm}@{}}
+\toprule
+Advantages & Disadvantages \\
+\midrule
+The maximum data rate is more than doubled & Spectral reuse is sub-optimal in
+multi-AP deployments \\
+The throughput increases in networks with few APs & There are only 5 non-overlapping
+80 MHz channels \\
+Backup and file transfers are faster & Neighbour interference and contention increase \\
+& The aggregate capacity in an enterprise likely decreases \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Tethering}
+
+Tethering (hotspot) is the connection of one device to another. A mobile phone or an
+Internet tablet can share its Internet connection with other devices, such as laptops.

@@ -1,0 +1,416 @@
+\section{Blockchain, DNS, and DNSSEC}
+\label{sec:08}
+
+This section starts with a short introduction to blockchain. Then it explains the
+Domain Name System (DNS) and its security extensions (DNSSEC). It ends with the
+protocols that protect DNS traffic and with DANE.
+
+\subsection{Blockchain}
+
+A blockchain is a new way to keep a shared record of transactions without a central
+authority. This subsection explains ledgers, the structure of a blockchain, its types, and
+smart contracts.
+
+\subsubsection{Ledgers}
+
+A ledger is a ``book'' that records transactions. Typical ledgers were centralised, and
+many are still centralised. A Trusted Third Party (TTP) vouches for the accuracy and
+the veracity of the ledger. The TTP guarantees:
+
+\begin{itemize}
+      \item User authenticity: the TTP checks who the users are;
+      \item Integrity of the transactions: the TTP checks that nobody changes them.
+\end{itemize}
+
+The TTP also acts as the access controller of the ledger. Transactions between two
+parties need the intervention of the access controller.
+
+\subsubsection{Blockchains}
+
+A blockchain is a distributed ledger. It has these properties:
+
+\begin{itemize}
+      \item No central TTP: the system does not need a trusted central party;
+      \item Direct transactions: parties make transactions with each other without
+            mediators;
+      \item Expandable: the ledger grows with new records;
+      \item Globally shared: many systems in a network hold a copy. Each system has
+            read and write access. Some systems are miners: they solve the proof of
+            work that adds a new block.
+\end{itemize}
+
+Blockchains change the way businesses work. They have an economic, a social, and a
+political impact.
+
+\subsubsection{Features}
+
+A blockchain guarantees the immutability of its records. A record cannot change after
+the system stores it. This means:
+
+\begin{itemize}
+      \item Irrevocable records: nobody can undo a transaction record;
+      \item Cryptographic protection: cryptographic hashes protect the records, for
+            example SHA-256.
+\end{itemize}
+
+The data is a linear chain of blocks in time sequence. Each block contains one or more
+transaction records. The chain gets trust from cryptographic mechanisms. It is
+computationally unfeasible (in practice impossible) to change a block after the system
+adds it to the chain.
+
+\subsubsection{Trust mechanisms}
+
+Three mechanisms create trust:
+
+\begin{itemize}
+      \item Public key cryptography: digital signatures guarantee the authenticity of
+            the creators of transactions;
+      \item Hash links: each block links to the previous block. The backward link is a
+            SHA-256 hash. To change one block, an attacker must change the hashes of all
+            the following blocks. This is unfeasible;
+      \item Consensus mechanism: it makes all records in the blockchain consistent. To
+            hack the blockchain, an attacker must change most of the copies of the
+            blockchain. This is unfeasible.
+\end{itemize}
+
+\subsubsection{Block chaining and block structure}
+
+The blocks have numbers that start at 0. The number is the height of the block. These
+rules apply to the chain:
+
+\begin{itemize}
+      \item A block links directly only to the block before it;
+      \item Adjacent blocks are cryptographically connected;
+      \item A block can only be added at the higher end of the chain.
+\end{itemize}
+
+A block has these fields:
+
+\begin{itemize}
+      \item Magic number: unique identifier of the blockchain. For Bitcoin, the magic
+            number is \texttt{0xD9B4BEF9};
+      \item Block size: number of bytes in the block;
+      \item Version number: version of the block format;
+      \item Backward link: hash of the header of the preceding block;
+      \item Transaction hash: identifier of the transactions. It is the Merkle tree hash
+            of all transactions in the block;
+      \item Timestamp: time at which the system created the block;
+      \item Mining difficulty: relative measure of how difficult it is to solve a block;
+      \item Nonce: number that the miner uses to calculate the proof of work;
+      \item Transaction counter: number of transactions in the block;
+      \item Transactions: the list of transactions. The list is not empty.
+\end{itemize}
+
+The block header contains the fields from the version number to the nonce.
+
+The sequence of blocks is ordered, and time increases strictly along it.
+
+\subsubsection{Blockchain types}
+
+Three types of blockchain exist:
+
+\begin{itemize}
+      \item Public: anyone on the Internet can access it and mine it. It is fully
+            decentralised, transparent, and auditable;
+      \item Consortium-owned: a group of institutions controls it. It can limit who
+            reads, who writes, or who takes part in the consensus process. It is
+            partially decentralised;
+      \item Permissioned or fully private: it is restricted to a single organisation.
+            It can totally restrict the privileges to read and to audit.
+\end{itemize}
+
+\subsubsection{When to use a blockchain}
+
+A flowchart helps to decide if a blockchain is useful. The questions come in this
+order. A ``no'' or ``yes'' answer at a step can end the flow with a better option.
+
+\begin{enumerate}
+      \item Is there a need for a shared, consistent data store? If not, a blockchain
+            is not necessary. Consider a spreadsheet;
+      \item Do more than one entity generate the data? If not, a blockchain is
+            typically not necessary. Blockchains are typical for multiple entities, or
+            for the need to keep auditable data. Consider a database. If the need to
+            audit exists, the flow continues;
+      \item Do users need to update or erase the data? If yes, consider a database.
+            Blockchains do not allow changes to the stored data;
+      \item Is the data sensitive, for example personal information? If yes, do not
+            store medium-term or long-term sensitive data in the blockchain, even if
+            it is encrypted. Consider an encrypted database;
+      \item Can the involved entities agree on who controls the data storage? If yes,
+            there are no trust issues, and a blockchain is not necessary. Consider a
+            database;
+      \item Is there a need for a tamperproof log of all data write operations? If not,
+            there is no need to audit who wrote what and when, so a blockchain is not
+            necessary. Consider a database. If yes, blockchain technology may be of
+            use.
+\end{enumerate}
+
+\subsubsection{Smart contracts}
+
+A smart contract is a computer program or script that acts as an agreement. It lets two
+parties trade with each other without a TTP. It uses a technological infrastructure to:
+
+\begin{itemize}
+      \item Ensure that the conditions of the contract are met;
+      \item Enforce the commitments automatically.
+\end{itemize}
+
+A blockchain is well suited for this role because it is:
+
+\begin{itemize}
+      \item Distributed, with no need for a TTP;
+      \item Tamper-resistant and highly secure;
+      \item Able to store the terms of the contract, to confirm that the conditions are
+            met, and to execute the contract.
+\end{itemize}
+
+The actions and agreements are pre-programmed and self-executing. For example: ``If A
+occurs, then transfer asset B to user X.'' The system executes the action if the
+conditions are met. The blockchain stores the contract instructions. It also stores the
+proof that the terms were met, and it executes the resulting actions. This gives a
+versatile framework to implement business logic.
+
+In a blockchain-based smart contract network, the network nodes must run a dedicated,
+special-purpose virtual machine. The blockchain records all interactions (transactions)
+of a smart contract. All transactions are signed. All participants have a
+cryptographically verifiable record of the operations of the contract.
+
+Example: Bob sells a car with a smart contract.
+
+\begin{enumerate}
+      \item Bob creates a smart contract to sell the car;
+      \item Bob leaves the car with a smart lock that the smart contract controls;
+      \item Alice signs the contract to purchase the car;
+      \item The system adds the smart contract to the blockchain network;
+      \item The blockchain executes the contract for the purchase;
+      \item Alice has access to the car.
+\end{enumerate}
+
+\subsubsection{Summary and limits}
+
+Blockchain technology provides these benefits: ledger immutability, traceability,
+trust, disintermediation (no mediators), access control, privacy, and security.
+
+It also has scalability and resource usage issues. A blockchain is distributed and
+resource-intensive. It needs much storage and has high processing costs.
+
+\subsection{Domain Name System}
+
+Section~\ref{sec:01} defines the Domain Name System (DNS): the directory lookup
+service that maps host names, such as \texttt{dei.uc.pt}, to Internet Protocol (IP)
+addresses. Applications use it in these ways:
+
+\begin{itemize}
+      \item Email applications: a Mail Transfer Agent (MTA) queries DNS for the
+            \texttt{MX} resource records of the domain of the recipient. This gives the
+            address of the next hop server for mail delivery;
+      \item Web browsers: the browser queries DNS for an \texttt{A} or a \texttt{CNAME}
+            resource record to find the IP address.
+\end{itemize}
+
+DNS has four elements:
+
+\begin{itemize}
+      \item Domain name space: the set of all domain names;
+      \item DNS database: the stored information about the names;
+      \item Name servers: servers that hold and give this information;
+      \item Resolvers: software that asks the name servers for information.
+\end{itemize}
+
+\subsubsection{Structure of DNS}
+
+At first, the information was in one file, called \texttt{hosts}. Now DNS is a
+distributed system in a tree structure with many levels:
+
+\begin{itemize}
+      \item Domain of authority: each node defines an area, also called a zone;
+      \item Root domain: the top node. It delegates to the Top Level Domains (TLDs);
+      \item TLDs: they delegate to the Second Level Domains (SLDs). A TLD is normally
+            associated with a country, for example \texttt{.pt}. This is a country code
+            TLD (ccTLD). Generic TLDs, such as \texttt{.com} and \texttt{.org}, also
+            exist.
+\end{itemize}
+
+A domain name identifies one node in the DNS tree. People write it from left to right,
+from the most specific label to the root. A Fully Qualified Domain Name (FQDN) contains
+the complete name, including the root domain. It ends with a dot, for example
+\texttt{myCC-DEI-roles.edu.}.
+
+Each domain receives its authority from its parent domain. For example, the domain
+\texttt{dei.uc.pt} receives its authority from the \texttt{uc.pt} domain. Each domain
+keeps an authoritative list of its names, called the zone file.
+
+\subsubsection{Name resolution}
+
+The root servers are critical for the authoritative infrastructure of DNS. There are 13
+root servers. Name resolution has these steps:
+
+\begin{enumerate}
+      \item The browser checks its own cache;
+      \item The stub resolver on the PC checks its cache. A stub resolver is a simple
+            resolver that only forwards queries;
+      \item The stub resolver sends the query to the DNS resolver of the area. An
+            Internet Service Provider (ISP), a service provider, or a private network
+            operates this resolver. It also has a cache;
+      \item The DNS resolver asks the root servers;
+      \item The DNS resolver asks the name server of the TLD;
+      \item The DNS resolver asks the name server of the user domain.
+\end{enumerate}
+
+\subsubsection{DNS protocol and resource records}
+
+RFC 1034 and RFC 1035 define DNS. It uses the User Datagram Protocol (UDP) on port 53.
+A query states:
+
+\begin{itemize}
+      \item The type of record that the client wants, for example \texttt{A},
+            \texttt{PTR}, or \texttt{*} (the slides write PRT for PTR);
+      \item The class. The class \texttt{IN} means Internet.
+\end{itemize}
+
+The response contains a Time to Live (TTL). The TTL states for how long the response is
+valid. Caches use it.
+
+The main resource records (RRs) are:
+
+\begin{itemize}
+      \item \texttt{SOA}: Start of Authority. It marks the start of a zone of authority;
+      \item \texttt{A}: host address;
+      \item \texttt{NS}: authoritative name server of a domain;
+      \item \texttt{MX}: mail exchange;
+      \item \texttt{PTR}: pointer to another name;
+      \item \texttt{TXT}: text record.
+\end{itemize}
+
+DNS extensions add other records, for example \texttt{RRSIG}.
+
+\subsection{DNS Security Extensions}
+
+The DNS Security Extensions (DNSSEC) give end-to-end protection with digital
+signatures.
+The zone administrators who respond create the signatures. The resolver software of the
+recipient verifies them. The client does not need to trust the intermediate name servers
+and resolvers. These systems cache or route the records between the zone administrator
+and the source of the query.
+
+These documents define DNSSEC:
+
+\begin{itemize}
+      \item RFC 4033: DNS Security Introduction and Requirements;
+      \item RFC 4034: Resource Records for the DNS Security Extensions;
+      \item RFC 4035: Protocol Modifications for the DNS Security Extensions;
+      \item RFC 9824: Compact Denial of Existence in DNSSEC.
+\end{itemize}
+
+\subsubsection{Operation}
+
+Section~\ref{sec:01} gives the two properties of DNSSEC: data origin authentication
+and data integrity verification. The zone administrator signs every RR set (RRset) in
+the zone. A RRset is the set of all RRs with the same name and type. The
+administrator publishes the signatures and the public key in DNS itself.
+
+Trust in the public key of the source starts from a trusted zone, the trust anchor.
+At each step down the chain, a parent verifies the signature of the public key of its
+child. Section~\ref{sec:07} shows an example of this trust chain.
+
+\subsubsection{Resource records}
+
+RFC 4034 defines four new resource records:
+
+\begin{itemize}
+      \item \texttt{DNSKEY}: contains a public key. It verifies the signature of a
+            RRset;
+      \item \texttt{RRSIG}: the digital signature of a RRset;
+      \item \texttt{NSEC}: authenticated denial of existence. It authenticates negative
+            responses to queries;
+      \item \texttt{DS}: Delegation Signer. It creates the authentication chain.
+\end{itemize}
+
+RFC 5155 adds the \texttt{NSEC3} resource record for authenticated denial of existence.
+It hashes the records. This avoids zone enumeration, which is the listing of all names
+in a zone.
+
+\subsubsection{Keys}
+
+Section~\ref{sec:07} describes the Key Signing Key (KSK) and the Zone Signing Key
+(ZSK). Both are private keys, and the ZSK is part of the \texttt{DNSKEY} RRset. A
+third type, the Combined Signing Key (CSK), combines the KSK and the ZSK to make
+management easier.
+
+\subsubsection{Example}
+
+Signing adds \texttt{RRSIG} records to the zone. In a signed zone, for example
+\texttt{CONTOSO.COM}, each RRset (\texttt{NS}, \texttt{SOA}, \texttt{MX}, \texttt{A},
+\texttt{AAAA}, \texttt{CNAME}) has an \texttt{RRSIG} record. The zone also has
+\texttt{NSEC} records and a \texttt{DNSKEY} record. Signing prevents these attacks:
+
+\begin{itemize}
+      \item DNS hijacking, for example DNS redirection;
+      \item DNS cache poisoning;
+      \item DNS spoofing.
+\end{itemize}
+
+With the signatures, the resolver validates the DNS responses. Other security
+mechanisms also avoid zone enumeration.
+
+\subsubsection{Transaction signatures}
+
+Transaction Signatures (TSIG) are defined in RFC 2845 and RFC 8945. TSIG is independent
+of DNSSEC. It allows:
+
+\begin{itemize}
+      \item Authentication of dynamic updates from approved clients;
+      \item Authentic responses from an approved recursive name server.
+\end{itemize}
+
+TSIG uses a Message Authentication Code for the signature, for example HMAC. It is
+never cached (TTL = 0). It assures the integrity and the authenticity of DNS messages.
+It uses symmetric cryptography to secure DNS communication.
+
+\subsection{Protocols for DNS transport}
+
+Some protocols protect the DNS messages while they travel on the network. This
+subsection presents three of them: DNS over TLS, DNS over QUIC, and DNS over HTTPS.
+
+\subsubsection{DNS over TLS}
+
+DNS over TLS (DoT) is defined in RFC 9103. It solves the problem that TSIG does not
+support confidentiality. It allows secure zone transfer (XFR over TLS). It gives:
+
+\begin{itemize}
+      \item Confidentiality support;
+      \item Support for authentication, with single TLS or mutual TLS;
+      \item Better performance: it mandates TCP for zone transfers, and it configures
+            TCP connections for multiple transfers.
+\end{itemize}
+
+\subsubsection{DNS over QUIC}
+
+DNS over QUIC (DoQ) is defined in RFC 9250. It addresses the same problems as DoT. It
+is an additional profile that uses the QUIC protocol. QUIC can be useful in these
+cases:
+
+\begin{itemize}
+      \item High packet loss;
+      \item No limits from the Maximum Transmission Unit (MTU);
+      \item Minimal latency, with zero round-trip time (0-RTT).
+\end{itemize}
+
+\subsubsection{DNS over HTTPS}
+
+DNS over HTTPS (DoH) is defined in RFC 8484. It maps each DNS query and response to an
+HTTP exchange. It works as a tunnel over HTTP. Its main aim is to let web applications
+access DNS information in a safe way. The applications use the existing browser
+Application Programming Interfaces (APIs). The use is consistent with Cross-Origin
+Resource Sharing (CORS). A specific URI exists for the resolution.
+
+\subsection{DANE}
+
+DNS-Based Authentication of Named Entities (DANE) is defined in RFC 6698. It
+authenticates TLS clients and service entities without a CA. It introduces the
+\texttt{TLSA} resource record. This record associates a TLS server certificate or public
+key with the domain name of the record. This association is the TLSA certificate
+association.
+
+DANE uses DNSSEC to bind DNS names to X.509 certificates. It aims to replace the
+reliance on the security of the CA system with the reliance on the security of DNSSEC.

@@ -1,0 +1,890 @@
+\section{Next-generation ICS security and IEC 62443}
+\label{sec:03}
+
+This section explains why modern Industrial Automation and Control Systems (IACS)
+are harder to protect than classic Industrial Control Systems (ICS). Then it
+describes an example of a security awareness framework from the H2020 ATENA
+project. After that, it explains the IEC 62443 standard series, its requirements,
+its security levels, and its certification scheme. It ends with the risk
+assessment method that the standard recommends.
+
+\subsection{Security challenges of modern IACS}
+
+This subsection describes the new security problems of Industrial Automation and
+Control Systems (IACS). It covers the move to open architectures, the link with the
+Internet of Things (IoT), and the use of virtualization.
+
+\subsubsection{From isolated SCADA to open architectures}
+
+Section~\ref{sec:01} explains how ICS, such as Supervisory Control and Data
+Acquisition (SCADA) systems, moved from isolated systems to open architectures. The
+slides repeat this summary and add two open questions: how to assess the risk on the
+physical control process, and how to handle big data, scalability, and
+virtualization.
+
+\subsubsection{ICS meets IoT}
+
+ICS sensors and control systems became more complex. The number of interconnected
+distributed devices, sensors, and actuators increased. Many components are widely
+dispersed in the field. Examples are micro-generation (wire-to-water generation,
+solar, or wind), smart metering, oil and gas distribution, and smart water
+management.
+
+Many of these devices are outside the traditional industrial control network. They
+use separate networks or direct cloud-based frameworks. This Industrial Internet of
+Things (IIoT) paradigm extends the infrastructure well beyond a single plant with
+a single operator. Such systems were mostly limited to small geographic areas.
+
+The problem is not only for legacy equipment. The slides cite news about smart grid
+security and about a smart meter hack that switched off the lights. They also cite
+an academic paper on smart meter security (IACR ePrint 2015/428).
+
+ICS plus IoT gives IACS. The ISA-99 committee, which is responsible for the
+ISA/IEC 62443 standards, adopted this term. IACS are also a basic component of the
+Industry 4.0 paradigm. Modern IACS add these security issues to those of SCADA:
+
+\begin{itemize}
+      \item Scale: modern IACS, such as energy smart grids, are larger and more
+            complex than classic energy networks. This leads to distributed
+            processing and big data. Peripheral subsystems are no longer isolated
+            in a logical, physical, or administrative way;
+      \item Capillarity: IACS cover large geographic areas. The coverage area of
+            each part becomes smaller toward the periphery;
+      \item Dynamics: changes in the control infrastructure are more frequent and
+            less planned or controlled;
+      \item Virtualization: it is both a risk and an opportunity (see below);
+      \item New protocols: IIoT devices bring protocols that are not bound to the
+            traditional SCADA standards. This reduces legacy constraints. It also
+            causes fragmentation and new security risks.
+\end{itemize}
+
+Scale, capillarity, and dynamics make it difficult to understand the nature of an
+incident. They also make it difficult to assess how the incident progresses and
+what the threat profile is. Reaction and defence become harder. IACS need
+orchestrated and collaborative distributed detection, evaluation, and reaction.
+Past practices do not give this.
+
+\subsubsection{Virtualization in IACS}
+
+Virtualization affects IACS in several ways. The levels are the levels of the
+Purdue model (Section~\ref{subsubsec:02-purdue}):
+
+\begin{itemize}
+      \item Servers: Level 4 and Level 3 computing resources are virtualized;
+      \item Networks: networks are virtualized and ``softwarized''. This soon
+            reaches Level 1. Examples are Virtual Private Networks (VPN) for remote
+            access or to interconnect field networks, Virtual LANs (VLAN),
+            Software-Defined Networking (SDN), and Network Functions
+            Virtualization (NFV);
+      \item Devices: in the future, Level 2 and Level 1 devices will be virtualized.
+            These are Human-Machine Interfaces (HMI), Programmable Logic
+            Controllers (PLC), Remote Terminal Units (RTU), and IIoT devices.
+\end{itemize}
+
+\paragraph{Virtual PLC}
+The slides ask if a PLC, which is a physical device, can be virtualized. A virtual
+PLC (vPLC) is possible if the Input/Output (I/O) is decoupled from the other functions,
+and the system still meets the real-time requirements. The architecture that the
+slides show has three parts:
+
+\begin{itemize}
+      \item Virtualization infrastructure: a physical host with a Real-Time (RT)
+            hypervisor runs the vPLCs. A second physical host with a Commercial
+            Off-The-Shelf (COTS) hypervisor runs a Historian Database (HDB), an HMI,
+            and a Management Station (MS). The COTS host has a virtual SDN switch;
+      \item SDN-enabled communications fabric: SDN switches connect the hosts and
+            the I/O. An SDN controller manages them;
+      \item Connected I/O modules: they connect to the field equipment (sensors and
+            actuators). The vPLCs reach them through SDN flows (virtual channels).
+\end{itemize}
+
+A vPLC is not the same as a digital twin. The slides ask this question and cite
+the digital twin concept of Grieves and Vickers. A digital twin is a virtual model
+of a physical system. A vPLC is a real controller that runs as software.
+
+\subsection{ATENA: an example of a security awareness framework}
+
+The objective of the H2020 project ATENA is to develop solutions and components for
+distributed anomaly detection and risk assessment. They are for modern IACS. The
+main component is the Intrusion and Anomaly Detection System (IADS).
+
+\subsubsection{Beyond conventional approaches}
+
+ATENA improves on earlier approaches, such as those of the CockpitCI project. The
+improvements are:
+
+\begin{itemize}
+      \item Big data Security Information and Event Management (SIEM): a big data
+            SIEM replaces the classic correlator-based SIEM. It handles events and
+            alarms;
+      \item Message formats: the XML Intrusion Detection Message Exchange Format
+            (IDMEF) is replaced internally. The new formats are better in
+            performance and flexibility. Examples are Google Protocol Buffers and
+            Apache Avro;
+      \item SDN and NFV: these are new in the architecture;
+      \item Forensics and compliance auditing: these are new;
+      \item New probes and attacks: more probe types and more attack types are
+            covered;
+      \item Event correlation and anomaly detection: they work locally and globally;
+      \item Machine learning at I/O level: the Shadow Security Unit does this.
+\end{itemize}
+
+\subsubsection{ATENA tool architecture}
+
+The ATENA tools form two control loops. The online (fast) loop reacts to events
+in real time. The offline (slow) loop prepares the system in advance. The
+critical infrastructure (CI) and its IACS are at the bottom. They have a SCADA
+control center and SCADA remote sites. Three human roles work with the tools: the
+CI-ATENA operator (through the tool graphical interfaces), the CI management team,
+and the CI SCADA operator.
+
+\begin{itemize}
+      \item Intrusion and Anomaly Detection System (IADS): it detects intrusions and
+            anomalies with probes in the Information and Communication Technology
+            (ICT) component of the CI. It reports to the risk tools;
+      \item Assets Management Module (AMNG): it keeps the asset database and gives
+            asset data to the other tools;
+      \item Vulnerability Management System (VMS): offline loop. It manages the
+            vulnerabilities of the assets. It also exchanges data with a Computer
+            Security Incident Response Team (CSIRT, here ``Cert CSIRT'') and with
+            other ATENA tools;
+      \item Composer (COMP): offline loop. It prepares mitigation actions for the
+            Mitigation Module;
+      \item Risk Analysis Tool (RANT): online loop. It analyses the risk from the
+            vulnerability and detection data;
+      \item Risk Predictor (RP): online loop. It predicts the risk. It also uses data
+            from the Adaptors;
+      \item Mitigation Module (MM): online loop. It selects mitigation actions;
+      \item Orchestrator (ORCH): online loop. It orders the actions through the
+            Adaptors;
+      \item Adaptors (ADP): they apply the actions to the SCADA system and to the
+            IADS;
+      \item Smart Extension (SE): a component at the SCADA remote site, near the PLCs
+            and the physical process.
+\end{itemize}
+
+Several partners of the project built these tools. The slides name them in
+brackets: CRAT, ITRUST, ROMA3, LEONARDO, and COIMBRA (the IADS). The tools exchange
+data through named interfaces, for example \texttt{iads-rant}, \texttt{iads-rp},
+\texttt{amng-iads}, \texttt{adp-iads}, \texttt{vms-rant}, \texttt{rant-rp},
+\texttt{rp-mm}, \texttt{mm-orch}, \texttt{orch-adp}, and \texttt{adp-scada}.
+
+\subsubsection{IADS subsystem architecture}
+
+The IADS has three parts:
+
+\begin{itemize}
+      \item Management: it has policies, configuration management, and
+            orchestration. The Network Controller, the Adaptors, the Assets
+            Management Module, the Risk Predictor, and the Risk Analysis Tool connect
+            to the IADS (interfaces \texttt{iads-ict}, \texttt{adp-iads},
+            \texttt{amng-iads}, \texttt{iads-rp}, and \texttt{iads-rant});
+      \item Data path: probes send data to the domain processor. The domain
+            processor filters and aggregates it. The data goes to the SIEM data lake.
+            The SIEM has two paths: stream analysis (the fast path) and slow path
+            processing. An event publisher sends the results out;
+      \item Forensics and compliance auditing: it has analytics, a domain processor,
+            and data sources.
+\end{itemize}
+
+\subsubsection{Big data for scale}
+
+The data path uses Apache Kafka, a distributed messaging platform. Probes and
+other data sources have Kafka producers. They send data to a domain processor. Each
+domain processor has its own Kafka brokers and a Kafka Streams topology. The
+brokers of the domain processors mirror their data to the Kafka brokers of the
+SIEM. The SIEM has Kafka connectors to the stream analysis (fast path), the batch
+processing (slow path), and the data lake.
+
+\subsubsection{SDN support}
+
+SDN gives these benefits to the IADS (Section~\ref{sec:04} explains SDN in
+detail):
+
+\begin{itemize}
+      \item Centralized network view: the controller sees the whole network;
+      \item Granular security: the controller can set rules for each flow;
+      \item Network flexibility (programmability): people write control programs to
+            program the network. They add new features on demand;
+      \item Standard interface: OpenFlow is the southbound interface between the
+            control software and the network devices;
+      \item Multi-tenancy: SDN offers an elegant solution to share the network
+            between several users.
+\end{itemize}
+
+In the architecture of the slides, three layers exist. The SCADA Intrusion Detection
+System (IDS) layer holds IDS rules for protocols such as Modbus and DNP3. It uses
+Application Programming Interfaces (API) to talk to the SDN
+control software in the control layer. The control software uses OpenFlow to
+control the infrastructure layer (RTUs, PLCs, network devices, and sensors).
+
+The slides ask why multi-tenancy is relevant for IACS. The reason is that several
+stakeholders can share one infrastructure. Examples are operators in a smart grid
+and the owners of field devices. Each stakeholder needs its own isolated view.
+
+\subsubsection{SDN and NFV for probe deployment}
+
+A probe watches the traffic of the ICS network. The classic way is to copy traffic
+to a monitoring port of a switch. The copied traffic can fill the capacity of the
+redirecting link. New links are difficult to set up. SDN and NFV avoid this
+contention:
+
+\begin{enumerate}
+      \item The switch redirects the traffic of the SCADA server and the PLCs to a
+            probe in the detection layer domain;
+      \item When a monitoring link reaches its capacity, the system sets up more
+            links;
+      \item NFV quickly deploys or activates more instances of the probe;
+      \item The SDN controller sets the switching rules that create the necessary
+            links.
+\end{enumerate}
+
+The SDN and NFV architecture has these parts. A management web interface controls
+a distributed control plane. This plane has several controllers (Controller 1 and
+Controller 2). The controllers manage the field network and the virtualization
+infrastructure. The virtualization infrastructure has a container orchestration
+layer and a virtual OpenFlow switch. It runs virtual Network IDS (vNIDS) and
+virtual honeypot (vHoneypot) instances. Security events flow to the domain
+processor, which has Kafka brokers.
+
+Each node of the distributed control plane has four layers. The slides show a
+web interface with a topology view of the network. It can filter the view by
+virtual, field, and IT devices.
+
+\begin{itemize}
+      \item External interfaces: REST, WebSockets, and a Command-Line Interface
+            (CLI);
+      \item Application layer: vNIDS, vHoneypot, Docker integration, data diode,
+            network event factory probe, and Web API applications. It also has
+            user management, network management, device mastership load balancer,
+            Proxy ARP, and DHCP applications;
+      \item Controller core: a distributed controller store and services for
+            topology, devices, intents, flow rules, and applications. It handles
+            these objects: device, host, link, intent, packet, flow rule, and
+            flow statistics;
+      \item Protocol providers: OpenFlow. The network equipment is below this layer.
+\end{itemize}
+
+The slides show these SDN-enabled applications:
+
+\begin{itemize}
+      \item Data diode: the one-way link of Section~\ref{subsec:02-issues}, as an SDN
+            application;
+      \item vNIDS: for example, instant deployment of a virtualized and scalable
+            SNORT service for one network link or for specific flows;
+      \item vHoneypot: instant deployment of virtualized honeypots.
+\end{itemize}
+
+\subsubsection{Security probes}
+
+Vulnerability detection probes:
+
+\begin{itemize}
+      \item Software checker: it checks the vulnerabilities of assets against the
+            last updated Common Vulnerabilities and Exposures (CVE) databases. It
+            runs on Windows and Linux. It is static (uses an asset database) or
+            dynamic (uses an installed agent);
+      \item Configuration checker: it checks the integrity of the security
+            configuration. It shows that no unsecure change occurred;
+      \item Automatic vulnerability scan: it scans networks.
+\end{itemize}
+
+Threat and attack detection probes:
+
+\begin{itemize}
+      \item AvCaesar: a multi-antivirus platform. It detects malware in real time on
+            the main network connection through passive network taps. It can also
+            analyse malware for the IDS, in real time and for forensics;
+      \item Home Area Network (HAN) IDS: it protects the HAN of a smart home or
+            smart industry;
+      \item Malware analysis service: a private Computer Emergency Response Team (CERT,
+            malware.lu) analyses SCADA
+            malware and incidents. Its results can fill the CVE and malware
+            databases.
+\end{itemize}
+
+\paragraph{SCADA honeypot}
+The SCADA (v)honeypot is the Modbus fieldbus honeypot of CockpitCI
+(Section~\ref{sec:02}). The slides show the same design again. In ATENA, it can also
+run as a virtual instance (vHoneypot).
+
+\paragraph{Shadow Security Unit}
+The Shadow Security Unit (SSU) applies machine learning at I/O level. A Test
+Access Point (TAP) copies the communications between the master station and the
+PLC. A message checker receives the replicated control flow interactions. It
+sends the captured control flow interactions to the SSU. An analog front end with
+an Analog-to-Digital Converter (ADC) reads the physical I/O channels between the
+PLC and the sensors and actuators. The SSU compares the network commands with the
+real process data. It sends security events to the ICS security management
+platform.
+
+\subsubsection{Conclusions on ATENA}
+
+The cyber detection and analysis layer departs from the conventional ICT IDS
+paradigm. It has these properties:
+
+\begin{itemize}
+      \item Scalable and flexible: it has consolidated management and orchestration;
+      \item Diverse: it integrates different detection agents. They use new
+            techniques and known approaches that are new in this context;
+      \item Complete: it detects known and rogue threats. It uses machine learning
+            and rule-based analysis.
+\end{itemize}
+
+\subsection{The IEC 62443 standard series}
+
+ISA/IEC 62443 (formerly ISA99) is the main industry reference for IACS security
+practices. The International Society of Automation (ISA) and the International
+Electrotechnical Commission (IEC) publish it.
+
+\subsubsection{Threat landscape}
+
+ICS cyber attacks accelerate for these reasons:
+
+\begin{itemize}
+      \item Skills: the number of people with hacking skills increases;
+      \item Tools: tools that simplify hacking, such as Metasploit, are easy to
+            get. People posted National Security Agency (NSA) hacking tools on the
+            internet;
+      \item Vulnerabilities: the number of reported ICS vulnerabilities increases;
+      \item Ransomware: it is a billion dollar industry;
+      \item Long life: ICS equipment stays in the field for up to 20 years.
+\end{itemize}
+
+Market data from the slides:
+
+\begin{itemize}
+      \item 54\% of ICS companies had at least one cyber attack in the last 12 months
+            (Kaspersky Lab, 2017);
+      \item 69\% of ICS security practitioners think the threat to ICS is severe or
+            critical (SANS, 2017);
+      \item the United States warned the public about attacks on energy and
+            industrial firms.
+\end{itemize}
+
+Industrial cybersecurity standards are emerging, and they are segment based. Local
+regulations and certifications also exist. Examples are FSTEC Order No. 31
+(Russia), Commission de Sécurité des Produits de Nouvelles Technologies (CSPN)
+in France, and rules in China. IEC 62443 leads these standards.
+
+\subsubsection{Structure of the series}
+
+The series has four groups, and each group has several documents. Part numbers
+use the form \texttt{62443-X-Y}. Many documents are Technical Reports (TR) or
+Technical Specifications (TS). The status of each document, from the slides:
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{2cm}lp{5.6cm}p{2.4cm}@{}}
+\toprule
+Group & Document & Title & Status \\
+\midrule
+General & 62443-1-1 & Terminology, concepts and models & Published \\
+        & 62443-1-2 & Master glossary of terms and abbreviations & In development \\
+        & 62443-1-3 & System security conformance metrics & Development planned \\
+        & 62443-1-4 & IACS security life-cycle and use-cases & Development planned \\
+\midrule
+Policies and procedures
+        & 62443-2-1 & Establishing an IACS security program (new name:
+                       requirements for an IACS security management system)
+                       & Published, under review \\
+        & 62443-2-2 & Implementation guidance for an IACS security management
+                       system & Development planned \\
+        & 62443-2-3 & Patch management in the IACS environment & Published \\
+        & 62443-2-4 & Security program requirements for IACS service providers
+                       & Published \\
+\midrule
+System  & 62443-3-1 & Security technologies for IACS & Published, under review \\
+        & 62443-3-2 & Security risk assessment and system design & In development \\
+        & 62443-3-3 & System security requirements and security levels & Published \\
+\midrule
+Component
+        & 62443-4-1 & Product development requirements & Out for comment or vote \\
+        & 62443-4-2 & Technical security requirements for IACS components
+                       & Out for comment or vote \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The reading material gives the older numbering of the ISA99 documents:
+
+\begin{itemize}
+      \item Part 1 (ISA99.00.01): terminology, concepts, and models. It defines a
+            common set of terms, concepts, and models for electronic security in the
+            IACS environment. It is the context for the other parts;
+      \item Part 2 (ISA99.00.02): establishing an IACS security program. It describes
+            the elements of a cyber security management system. It gives guidance
+            to apply them to IACS;
+      \item Part 3 (ISA99.00.03): operating an IACS security program. It explains how
+            to operate a program after design and implementation. It includes
+            metrics to measure the effectiveness of the program;
+      \item Part 4 (ISA99.00.04): technical security requirements for IACS.
+\end{itemize}
+
+In the final structure, the system-level document 62443-3-3 holds the system
+security requirements and security levels. The reading material calls it
+``2-3'' by mistake.
+
+Four documents are key for vendors and system integrators:
+
+\begin{center}
+\small
+\begin{tabular}{@{}llp{6.2cm}@{}}
+\toprule
+Standard & Applies to & Overview \\
+\midrule
+62443-2-4 & System integrator & Policies and process \\
+62443-4-1 & Vendor & Secure development lifecycle \\
+62443-4-2 & Vendor & Component specification \\
+62443-3-3 & Vendor and integrator & System specification \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Foundational requirements}
+
+The standard defines seven foundational requirements (FR):
+
+\begin{enumerate}
+      \item Identification and Access Control (IAC): passwords and user
+            authentication;
+      \item Use Control (UC): mapping to roles and enforcement of authorization;
+      \item System Integrity (SI): session handling, and cryptography to recognize
+            changes;
+      \item Data Confidentiality (DC): encryption;
+      \item Restricted Data Flow (RDF): network segmentation;
+      \item Timely Response to Events (TRE): logs;
+      \item Resource Availability (RA): system backup and recovery.
+\end{enumerate}
+
+\subsubsection{Security levels}
+
+A Security Level (SL) defines the cyber security functions inside a product. A
+higher level makes the product more robust against cyber threats. The level
+depends on the attacker that the product must resist:
+
+\begin{center}
+\small
+\begin{tabular}{@{}cp{5.2cm}p{6cm}@{}}
+\toprule
+Level & Typical attacker & Protection against \\
+\midrule
+SL 1 & Well-intentioned, careless employees or contractors (insider)
+     & Casual or coincidental violation \\
+SL 2 & Disgruntled employees or contractors, thrill-seeking intruders, hobbyists,
+       malicious organizations
+     & Intentional violation with simple means, low resources, generic skills, and
+       low motivation \\
+SL 3 & Cybercrime players, terrorists, hacktivists, professional thieves,
+       competitors
+     & Intentional violation with sophisticated means, moderate resources, system
+       specific skills, and moderate motivation \\
+SL 4 & Groups and nation-states, governmental organizations
+     & Intentional violation with sophisticated means, extended resources, system
+       specific skills, and high motivation \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Sample requirements of IEC 62443-4-2}
+
+Requirements grow with the level. The table shows the component identification
+and authentication control requirements. The mark X shows that the requirement
+applies at that level.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{9.4cm}cccc@{}}
+\toprule
+Requirement & SL1 & SL2 & SL3 & SL4 \\
+\midrule
+Identify and authenticate human users & X & X & X & X \\
+Component enables the management of accounts & X & X & X & X \\
+Component supports the management of identifiers & X & X & X & X \\
+Component supports authenticator management & X & X & X & X \\
+Password-based authentication with defined password strength & X & X & X & X \\
+Obscure authentication feedback during authentication & X & X & X & X \\
+Enforce an unsuccessful login attempt limit, lock the account & X & X & X & X \\
+Warning message to individuals who try to access the system & X & X & X & X \\
+Uniquely identify and authenticate all human users & & X & X & X \\
+Software process and device identification and authentication & & X & X & X \\
+If PKI is used, integrate with the PKI infrastructure & & X & X & X \\
+If PKI is used, check the validity of certificates & & X & X & X \\
+Support for symmetric key based authentication & & X & X & X \\
+Unique software process and device identification and authentication & & & X & X \\
+Authenticators protected by hardware mechanisms & & & X & X \\
+Prevent password reuse for a configurable number of generations (human users)
+      & & & X & X \\
+Protection of the public key by hardware & & & X & X \\
+Protection of symmetric key data by hardware & & & X & X \\
+Multifactor authentication for all interfaces & & & & X \\
+Prevent password reuse for a configurable number of generations (software
+      process or device) & & & & X \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Here, PKI is Public Key Infrastructure.
+
+\subsubsection{Secure Development Lifecycle}
+
+The Secure Development Lifecycle (SDL) of IEC 62443-4-1 has eight phases:
+
+\begin{enumerate}
+      \item Train: security training on demand for each role;
+      \item Require: security requirements based on regulations;
+      \item Design: secure design reviews, with threat modeling and architecture
+            review;
+      \item Develop: secure code practices. The team scans all code related to the
+            product;
+      \item Verify: security testing, with secure white box and black box tests;
+      \item Release: secure release management. Documentation and process details
+            describe how to deploy the offering securely;
+      \item Deploy: secure deployment, with full security lifecycle services for
+            customers;
+      \item Respond: incident response. The vendor responds to reported incidents
+            and vulnerabilities.
+\end{enumerate}
+
+\subsubsection{Compliance testing and certification}
+
+Certification answers the question of whether a system performs as advertised.
+It also shows that the standard is correctly applied. The slides compare it to
+the choice of a car.
+
+Value of certification:
+
+\begin{itemize}
+      \item End users: it simplifies the specification process. Users understand the
+            product capabilities. An external entity validates the capabilities. The
+            time in acceptance testing is shorter;
+      \item Equipment vendors: they differentiate their solutions. They have the
+            assurance that products meet the cyber security requirements. They
+            reduce support cost and increase customer satisfaction. They reduce
+            potential liabilities.
+\end{itemize}
+
+The ISA Security Compliance Institute (ISCI) runs the certification scheme
+ISASecure. It is a not-for-profit organization that facilitates certification to
+IEC 62443. Its members are end users, government agencies, suppliers,
+consultants, and certification labs. It started certification in 2010. The
+certification labs are accredited. Three ISASecure certifications exist:
+
+\begin{itemize}
+      \item Security Development Lifecycle Assurance (SDLA): process certification,
+            based on IEC 62443-4-1;
+      \item Embedded Device Security Assurance (EDSA): product certification, based
+            on IEC 62443-4-2 and IEC 62443-4-1;
+      \item System Security Assurance (SSA): system certification, based on
+            IEC 62443-3-3 and IEC 62443-4-1.
+\end{itemize}
+
+The slides show a chart of cumulative certifications from 2011 to 2017. The
+cumulative total grows each year and reaches about 42. Initial product
+certifications are about 29, product maintenance certifications are about 5, and
+supplier process (SDLA) certifications are about 8. Certified development
+organizations are Schneider Electric (5 sites), Emerson (2 sites), and Honeywell
+(1 site).
+
+Compliance status is slow but gains momentum. Three forces drive it:
+
+\begin{itemize}
+      \item End users: they demand compliance for new orders. The requirements are
+            limited at present;
+      \item Regulations: they demand compliance testing. Some countries propose
+            standards;
+      \item Vendors: they certify solutions for differentiation. They certify a
+            percentage of their offer ranges.
+\end{itemize}
+
+Two outcomes are possible: the three forces accelerate change, or major events
+force change.
+
+The conclusions of the slides are:
+
+\begin{itemize}
+      \item the rate of cyber attacks increases steadily, and this will continue;
+      \item IEC 62443 is the generally accepted standard for industrial security;
+      \item third-party certification gives value to end users and vendors, and
+            certification solutions exist today.
+\end{itemize}
+
+\subsection{Using IEC 62443 to minimize risk}
+
+This part explains how to start an IACS security program with the risk method of
+IEC 62443.
+
+\subsubsection{Real threats and perceived threats}
+
+Management hears about potential cyber threats on the news or from the IT
+department:
+
+\begin{itemize}
+      \item database injection;
+      \item replay;
+      \item spoofing;
+      \item social engineering;
+      \item phishing;
+      \item malicious code;
+      \item Denial of Service (DoS);
+      \item escalation of privileges.
+\end{itemize}
+
+A chart in the slides compares public outrage with actual hazard for many risks.
+Risks with high public outrage, such as terrorist attacks, often have a low actual
+hazard. Risks with a high actual hazard, such as heart conditions and cancer, cause
+less outrage. The same difference exists in cyber security.
+
+\paragraph{Case: steel plant in Germany}
+The German Federal Office for Information Security (BSI) reported a targeted
+attack on a steel plant. The slides date it 2010.
+
+\begin{itemize}
+      \item Method: the attacker used sophisticated spear phishing and social
+            engineering. The attacker first gained access to the office network.
+            Then the attacker moved step by step to the production networks;
+      \item Damage: individual control components and whole plants failed more
+            often. A blast furnace was no longer in a controlled state and the
+            operators could not shut it down. The furnace had massive damage;
+      \item Technical skills: the attacker had very advanced capabilities. The
+            attack reached many internal systems and industrial components. The
+            attacker knew conventional IT security and industrial control and
+            production processes.
+\end{itemize}
+
+This was only the second confirmed case in which a purely digital attack caused
+physical destruction of equipment. The first case is Stuxnet
+(Section~\ref{subsec:stuxnet-case}). The slides say that Stuxnet is not the problem of most
+plants. The problem is the Universal Serial Bus (USB) stick or the laptop of a
+contractor.
+
+The likely current threats of a plant are:
+
+\begin{itemize}
+      \item missing or undocumented Distributed Control System (DCS) or PLC programs;
+      \item missing drivers or configuration software;
+      \item loading of old program versions;
+      \item loss of passwords;
+      \item inadvertent virus infections;
+      \item disruptive polling of the automation system from the business network;
+      \item curious employees;
+      \item power failure.
+\end{itemize}
+
+A Unisys report in the slides supports this view. In the report, 47\% of
+respondents said that an accident or mistake was the root cause of their security
+breaches in the past year. Unisys recommends cost-effective security strategies.
+They align with other business strategies and goals. They manage identities and
+entitlements to improve identity assurance and reduce critical employee errors.
+
+The slides ask a question: can a plant mitigate its current threats, which are
+its own interest, and also prevent potential threats, which are management's
+concern? A security program does both.
+
+\subsubsection{Business rationale}
+
+The first step of a security program is a business rationale for the specific needs
+of the organization. The rationale addresses cyber risk. It contains:
+
+\begin{itemize}
+      \item prioritized business consequences;
+      \item prioritized threats;
+      \item estimated annual business impact;
+      \item cost.
+\end{itemize}
+
+The business risks from current and potential threats are:
+
+\begin{itemize}
+      \item Personnel safety: death or injury;
+      \item Process safety: equipment damage or business interruption;
+      \item Information security: cost, legal violation, or loss of brand image;
+      \item Environmental: notice of violation, legal violations, or major impact;
+      \item Business continuity: business interruption.
+\end{itemize}
+
+The assessment must start at a high level. IEC 62443-2-1 (Annex C proposed) says
+that organizations that start with detailed vulnerabilities miss the big picture
+of cyber risk. They find it difficult to decide where to focus. A high-level
+review focuses the effort of the later detailed vulnerability assessments. A
+cartoon in the slides shows this: a team looks at the trees and asks where the
+forest is.
+
+\subsubsection{Where to start}
+
+IEC 62443-2-1, section 4.1, describes the Cyber Security Management System (CSMS).
+It has four blocks:
+
+\begin{itemize}
+      \item Risk analysis: business rationale, and risk identification,
+            classification, and assessment. This is the first step;
+      \item Addressing risk with the CSMS: three columns. Security policy,
+            organization, and awareness has the CSMS scope, organize for security,
+            staff training and security awareness, business continuity plan, and
+            security policies and procedures. Selected security countermeasures
+            has personnel security, physical and environmental security, network
+            segmentation, and three access control items (account administration,
+            authentication, and authorization). Implementation has risk management
+            and implementation, system development and maintenance, information and
+            document management, and incident planning and response;
+      \item Monitoring and improving the CSMS: conformance, and review, improve, and
+            maintain the CSMS.
+\end{itemize}
+
+Annex A of IEC 62443-2-1 (soon Annex C) lists the actions of the risk analysis:
+
+\begin{enumerate}
+      \item develop a network diagram of the IACS;
+      \item understand that risks, risk tolerance, and the acceptability of
+            countermeasures can vary by geographic region or business organization;
+      \item keep an up-to-date record of all devices of the IACS for future
+            assessments;
+      \item set the criteria to identify which devices are part of the IACS;
+      \item identify the devices that support critical business processes and IACS
+            operations, including the IT systems that support them;
+      \item classify the logical assets and components by availability, integrity,
+            and confidentiality, and by Health, Safety, and Environment (HSE) impact;
+      \item conduct a risk assessment through all stages of the technology lifecycle:
+            development, implementation, updating, and retirement;
+      \item set the reassessment frequency or the trigger criteria. They depend on
+            changes in technology, organization, or industrial operation.
+\end{enumerate}
+
+\paragraph{Network diagram}
+The slides give three example diagrams. The first is a plant network. It has an
+enterprise zone (business Local Area Network (LAN) and Wide Area Network (WAN)
+with an internet link and a Virtual Private Network (VPN) appliance), a
+Demilitarized Zone (DMZ), a DCS zone, and a field zone. The DCS zone has operator
+workstations, engineering workstations, a historian, and a domain controller. The
+field zone has PLCs and HMIs for each process, such as cooling tower or air
+quality monitoring. Remote support links use static Internet Protocol (IP)
+addresses. A note proposes to replace a hub with a switch. The switch creates a
+subnet that isolates HMI polling from the DCS network.
+
+The second example has an enterprise network, an industrial and enterprise DMZ,
+and two industrial networks. Conduits connect the zones. A router or firewall is
+at the border of each zone. The third example has an enterprise zone, three plant
+zones, and a control zone for each plant. A firewall protects each control zone.
+
+\subsubsection{The risk equation}
+
+\[
+\text{Risk} = \text{Likelihood of event occurring} \times \text{Consequence}
+\]
+
+The consequence is classified in three categories, A (high), B (medium), and
+C (low), for each risk area:
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}p{2.2cm}p{3.6cm}p{3.6cm}p{3.3cm}@{}}
+\toprule
+Risk area & A (high) & B (medium) & C (low) \\
+\midrule
+Outage at one site & $>7$ days & $>2$ days & $<1$ day \\
+Outage at multiple sites & $>1$ day & $>1$ hour & $<1$ hour \\
+Cost & $>500$ million USD & $>5$ million USD & $<5$ million USD \\
+Legal & Felony criminal offense & Misdemeanor criminal offense & None \\
+Public confidence & Loss of brand image & Loss of customer confidence & None \\
+People, on-site & Fatality & Loss of workday or major injury & First aid or
+recordable injury \\
+People, off-site & Fatality or major community incident & Complaints or local
+community impact & No complaints \\
+Environment & Citation by regional or national agency, or long-term significant
+damage over a large area & Citation by local agency & Small, contained release
+below reportable limits \\
+National impact & Impacts multiple business sectors or disrupts community
+services in a major way & Potential to impact a business sector beyond a single
+company, or services of a community & Little or no impact beyond the individual
+company or on community services \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The first two risk areas belong to business continuity planning. Cost, legal, and
+public confidence belong to information security. The two people areas belong to
+industrial operation safety. Environment belongs to environmental safety.
+National impact belongs to infrastructure and services.
+
+\paragraph{HAZOP}
+A team that did a Hazard and Operability (HAZOP) study can do a cyber security
+risk assessment. HAZOP is a structured and systematic technique to examine a
+defined system (BS IEC 61882:2001). It has two objectives:
+
+\begin{itemize}
+      \item to identify potential hazards in the system. They include hazards that
+            affect only the immediate area and hazards with a much wider sphere of
+            influence, such as some environmental hazards;
+      \item to identify potential operability problems. In particular, to identify
+            causes of operational disturbances and of production deviations that can
+            lead to nonconforming products.
+\end{itemize}
+
+The HAZOP study procedure has four phases:
+
+\begin{enumerate}
+      \item Definition: define the scope and objectives, define responsibility,
+            and select the team;
+      \item Preparation: plan the study, collect data, agree the style of recording,
+            estimate the time, and arrange a schedule;
+      \item Examination: divide the system into parts. Select a part and define its
+            design intent. Identify deviations with guide words on each element.
+            Identify consequences and causes. Identify whether a significant problem
+            exists. Identify protection, detection, and indicating mechanisms.
+            Optionally, identify possible remedial or mitigating measures. Agree the
+            actions. Repeat for each element and then each part of the system;
+      \item Documentation and follow-up: record the examination, sign off the
+            documentation, and produce the report. Follow up that actions are
+            implemented. Re-study parts of the system if necessary. Produce the final
+            output report.
+\end{enumerate}
+
+\subsubsection{Risk response}
+
+IEC 62443-1-1 (section 6.1) gives the response in business words:
+
+\begin{enumerate}
+      \item assess the initial risk;
+      \item implement countermeasures;
+      \item assess the residual risk.
+\end{enumerate}
+
+In engineering words, the options are:
+
+\begin{itemize}
+      \item design the risk out;
+      \item reduce the risk;
+      \item accept the risk;
+      \item transfer or share the risk;
+      \item eliminate or fix outdated risk control measures.
+\end{itemize}
+
+\subsubsection{Why a complete program is necessary}
+
+IEC 62443-1-1 (section 5.6) gives the goal and three arguments:
+
+\begin{itemize}
+      \item Goal: the maturity of IACS cyber security should rise to the level of
+            desktop and business IT cyber security. The IT maturity grows slowly
+            from a higher start. The IACS maturity starts lower and grows faster.
+            The two lines meet at the end;
+      \item Management system instead of project: with a CSMS approach, the security
+            level of an IACS rises and then stays high. With a one-time project
+            approach, the level rises and then falls over time. A program is
+            necessary because a single solution does not keep its level;
+      \item Team: the program needs a team. The slides show these members: IT and
+            telecom support, IT security, suppliers, operations and maintenance,
+            IACS support, and process safety. Their efforts together raise the
+            maturity of the program.
+\end{itemize}
+
+Pitfalls of the risk assessment are:
+
+\begin{itemize}
+      \item designing the solution during the assessment;
+      \item minimizing or overstating the consequence;
+      \item failing to gain consensus on the risk assessment results;
+      \item assessing the system without the results from other similar systems.
+\end{itemize}
+
+Cyber security is much less about technology than about good management.

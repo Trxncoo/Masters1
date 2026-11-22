@@ -1,0 +1,325 @@
+\section{Introduction}
+\label{sec:01}
+
+This course teaches the principles, algorithms, techniques, and approaches for the
+security of communications and systems. The topics are: symmetric encryption,
+asymmetric encryption, cybersecurity on the Internet, key management, policies and
+procedures, wireless network security, cloud security, network and transport layer
+security, and Post-Quantum Cryptography. This section defines the basic concepts
+that the other sections use.
+
+\subsection{Communication and cybersecurity}
+
+Communication is the transmission of information. A sender and a receiver
+exchange information, ideas, emotions, or meanings through some means.
+
+Cybersecurity has two definitions:
+
+\begin{itemize}
+      \item NIST: the prevention of damage to, the protection of, and the restoration of
+            computers, electronic communications systems and services, wire communication,
+            and electronic communication, including the information they contain. The goal
+            is to ensure availability, integrity, authentication, confidentiality, and
+            nonrepudiation. NIST is the National Institute of Standards and Technology of
+            the United States;
+      \item Common description: all activities, people, and technology that aim to avoid
+            security incidents, data breaches, and the loss of critical systems.
+\end{itemize}
+
+Two questions show the limits of cybersecurity: can we prevent all the damage, and
+can we protect everything? The answer to both is no. Security always involves
+choices, as the next subsections show.
+
+\subsection{Cybersecurity concepts}
+
+This subsection defines the basic ideas of cybersecurity. It starts with the CIA triad
+and explains each of its three properties. Then it covers the trade-offs between them,
+the AAA services, and access control.
+
+\subsubsection{The CIA triad}
+
+An asset is anything of value to an organization, such as data or a service. The
+Confidentiality, Integrity, and Availability (CIA) triad lists the three main
+properties that cybersecurity protects:
+
+\begin{itemize}
+      \item Confidentiality: absence of unauthorized disclosure of a service or a piece
+            of information;
+      \item Integrity: protection of a service or a piece of information against illicit
+            or undetected modification;
+      \item Availability: protection against denials of service that an attacker causes.
+\end{itemize}
+
+\subsubsection{Confidentiality}
+
+Confidentiality is the ability of a system to ensure that only authorized parties
+view an asset. The organization discloses data only as it intends. A person, a
+process, or a program is authorized, or is not authorized, to access a data item in
+a particular way.
+
+The levels of confidentiality differ. Examples are diplomatic and military secrets,
+product development plans, marketing strategies, and student grades.
+
+Two related terms have different meanings:
+
+\begin{itemize}
+      \item Data confidentiality: it assures that private or confidential information is
+            not available or disclosed to unauthorized individuals;
+      \item Privacy: it assures that individuals control or influence what information
+            about them is collected and stored, who collects it, and to whom it is
+            disclosed.
+\end{itemize}
+
+Confidentiality has these challenges:
+
+\begin{itemize}
+      \item Who decides which people or systems are authorized to access the system?
+            Does the access cover a single bit or the whole collection?
+      \item Can an authorized party disclose data to other parties?
+      \item Does the confidentiality limit the functionality?
+      \item Who owns the data? When a user visits a web page, who owns the fact that
+            the user clicked a link? The user, the owner of the web page, the Internet
+            Service Provider (ISP), or all of them?
+\end{itemize}
+
+\subsubsection{Integrity}
+
+Integrity is the ability of a system to ensure that only authorized parties modify
+an asset. The organization does not alter its assets against its wishes. Integrity
+problems are easy to understand, but many types are hard to detect.
+
+Integrity has these challenges:
+
+\begin{itemize}
+      \item Integrity is harder to delimit than confidentiality. It has different meanings
+            in different contexts: precise, unmodified, modified only in acceptable ways,
+            modified only by authorized people, consistent, and so on;
+      \item A clever attacker modifies the data in a way that is very hard to detect;
+      \item Authorized parties can also modify data incorrectly.
+\end{itemize}
+
+Two related terms apply:
+
+\begin{itemize}
+      \item Data integrity: it assures that information and programs change only in a
+            specified and authorized manner;
+      \item System integrity: it assures that a system performs its intended function in
+            an unimpaired manner. No deliberate or accidental unauthorized manipulation
+            affects the system.
+\end{itemize}
+
+\subsubsection{Availability}
+
+Availability is the ability of a system to ensure that any authorized party can use
+an asset. The organization makes its assets accessible when authorized use needs
+them. It applies to data and to services.
+
+The definition is broad and depends on the system and the expectations. For example,
+the asset is present in a usable form, has enough capacity to meet the needs, or
+completes its work in an acceptable period of time.
+
+Two related terms apply:
+
+\begin{itemize}
+      \item Data availability: it assures that information and programs are available for
+            use in their intended way;
+      \item System availability: it is the readiness of a system to provide correct
+            service to the authorized users.
+\end{itemize}
+
+Availability has these challenges:
+
+\begin{itemize}
+      \item Capacity and performance;
+      \item Concurrency: simultaneous access, deadlock management, and exclusive access;
+      \item Fair allocation of resources;
+      \item Fault tolerance;
+      \item Usability;
+      \item Availability of the authentication services.
+\end{itemize}
+
+\subsubsection{Trade-offs in the CIA triad}
+
+Cybersecurity seeks to prevent unauthorized viewing (confidentiality) and
+unauthorized modification (integrity), and to preserve access (availability). An
+organization cannot maximize all three properties at the same time. For example,
+confidentiality and availability have conflicting objectives. Security is about
+trade-offs and compromises, and the choice depends on the organization and the
+system:
+
+\begin{itemize}
+      \item Business-critical systems prioritize confidentiality;
+      \item Safety-critical systems prioritize availability.
+\end{itemize}
+
+\subsubsection{Authentication, Authorization, and Accounting}
+
+Authentication, Authorization, and Accounting (AAA) is a second set of concepts:
+
+\begin{itemize}
+      \item Authentication: the ability to identify an identity or a system;
+      \item Authorization: the ability to grant or deny the rights to use a specific
+            system;
+      \item Accounting: the ability to confirm that an entity cannot convincingly deny
+            that it performed an action. This property is also named nonrepudiation.
+\end{itemize}
+
+\subsubsection{Access control}
+
+Access control is a paradigm of computer security. A small, centralized control of
+access is fundamental to preserve confidentiality and integrity. This is not
+clearly true for availability, because a central control can be a single point of
+failure. Availability is still a great challenge.
+
+\subsection{Security of communications}
+
+This subsection uses a visit to Instagram as an example. The first questions to ask
+are: which application do you use, and which security property do you value most?
+
+\subsubsection{Protections that the browser shows}
+
+The browser shows the security status of the connection to Instagram:
+
+\begin{itemize}
+      \item HTTPS: the HyperText Transfer Protocol Secure (HTTPS) protects the data of web
+            applications and Application Programming Interfaces (APIs). It is widely
+            used;
+      \item QUIC: the connection uses the QUIC transport protocol. The browser shows the
+            algorithms \texttt{X25519MLKEM768} for key exchange and \texttt{AES\_128\_GCM}
+            for encryption. These algorithms are quantum safe;
+      \item Certificate: the server certificate is valid and trusted. The browser shows
+            the certificate issuer;
+      \item Resources: all third-party content comes from secure resources.
+\end{itemize}
+
+These protections cover the protocol, the transport, the certificates, and the
+encryption algorithms. They are not enough to secure the communication. The system
+needs at least the Domain Name System (DNS).
+
+\subsubsection{DNS and DNSSEC}
+
+The Domain Name System (DNS) is a directory lookup service. It maps the name of a
+host on the Internet to its numeric IP address. It is essential to the Internet.
+
+DNS is an insecure protocol. If a DNS reply gives another IP address, an attacker
+can easily forge a web site. For example, the user connects to 157.157.157.157
+instead of 157.240.212.174.
+
+The DNS Security Extensions (DNSSEC) solve this problem. DNSSEC is a set of new
+resource record types and changes to the DNS protocol. It protects DNS clients from
+forged or altered DNS resource records. It uses digital signatures to provide two
+properties:
+
+\begin{itemize}
+      \item Data origin authentication: it ensures that the data come from the correct
+            source;
+      \item Data integrity verification: it ensures that nobody modified the content of
+            a Resource Record (RR).
+\end{itemize}
+
+\subsubsection{Email security}
+
+False messages in the mailbox can still trick the user. The user can use the email
+to recover the account or to receive updates. Several mechanisms protect email
+messages:
+
+\begin{itemize}
+      \item STARTTLS: an extension of the Simple Mail Transfer Protocol (SMTP). It runs SMTP
+            over Transport Layer Security (TLS). It provides authentication, integrity,
+            nonrepudiation, and confidentiality for the entire SMTP message;
+      \item S/MIME and PGP: they provide authentication, integrity, nonrepudiation, and
+            confidentiality for the message body that SMTP messages carry;
+      \item Sender Policy Framework (SPF): it uses DNS. Domain owners create records that
+            associate the domain name with an IP address range of authorized message
+            senders. RFC 7208 specifies it;
+      \item DomainKeys Identified Mail (DKIM): it enables a Mail Transfer Agent (MTA) to sign
+            selected headers and the body of a message. This validates the source domain
+            of the mail and provides integrity of the message body. RFC 6376 specifies it;
+      \item Domain-based Message Authentication, Reporting, and Conformance (DMARC): it
+            tells the senders how effective their SPF and DKIM policies are. It also tells
+            the receivers which action to take in individual and bulk attack scenarios.
+            RFC 7489 specifies it.
+\end{itemize}
+
+The course considers other protocols in the next sections.
+
+\subsection{Types of attacks}
+
+This subsection explains how to describe and group attacks. It first defines the main
+terms. Then it presents passive attacks and active attacks.
+
+\subsubsection{Attack terminology}
+
+The terms below use the NIST definitions:
+
+\begin{itemize}
+      \item Attack: any malicious activity that tries to collect, disrupt, deny, degrade,
+            or destroy information system resources or the information itself;
+      \item Attack surface: the set of points on the boundary of a system, a system
+            element, or an environment. An attacker can try to enter, cause an effect, or
+            extract data at these points;
+      \item Passive attack: an attack that does not alter systems or data;
+      \item Active attack: an attack on a secure communication protocol where the attacker
+            transmits data to the claimant, the Credential Service Provider (CSP), the
+            verifier, or the Relying Party (RP). Examples are the man-in-the-middle
+            (MitM) attack, impersonation, and session hijacking.
+\end{itemize}
+
+An attack is also internal or external:
+
+\begin{itemize}
+      \item Internal attack: an entity inside an organization starts the attack. It can be
+            passive or active;
+      \item External attack: an entity outside an organization starts the attack. It can
+            be passive or active.
+\end{itemize}
+
+\subsubsection{Passive attacks}
+
+\begin{itemize}
+      \item Sniffing: unauthorized listening to, or observation of, communications. An
+            example is Harvest Now, Decrypt Later (HNDL). The attacker stores encrypted
+            traffic now and decrypts it later, when quantum computers can break the
+            encryption. This is why Post-Quantum Cryptography is necessary;
+      \item Traffic analysis: analysis of encrypted traffic to collect patterns, the
+            identities of the communicating parties, the frequency of messages, and
+            similar data.
+\end{itemize}
+
+\subsubsection{Active attacks}
+
+\begin{itemize}
+      \item Denial of Service (DoS): the attacker sends a huge volume of requests to harm
+            the availability of a service. It uses different protocols, for example DNS
+            flood, SYN flood, UDP flood, RST flood, ICMP flood, and TCP flood;
+      \item Distributed Denial of Service (DDoS): a DoS attack that hundreds or millions of
+            devices amplify. It is normally associated with botnets;
+      \item Botnets: attacks that aim to take full control of devices, servers, or Internet
+            of Things (IoT) devices, to perform other attacks;
+      \item Data exfiltration: illegitimate access to data and the upload of the data to
+            other servers, or the release of the data with authorization;
+      \item Masquerade: the attacker assumes a false identity to gain access to resources;
+      \item Replay attack: the attacker retransmits previously captured traffic to produce
+            unauthorized effects, such as duplicate transactions;
+      \item Man-in-the-middle (MitM): the attacker places himself between two entities;
+      \item Injection attacks: the attacker injects malicious commands into an application
+            to access information illegitimately;
+      \item Ransomware: the attacker encrypts the data and asks for a ransom to give back
+            access to the data;
+      \item Session hijacking: the attacker steals session information, for example the
+            session ID;
+      \item Advanced Persistent Threats (APTs): long-term, targeted attacks. The attackers
+            gain and keep unauthorized access to networks to steal sensitive information.
+            They normally have access to computational resources. Governments can support
+            them.
+\end{itemize}
+
+DDoS attacks grow in size. Cloudflare Radar counts the hyper-volumetric DDoS attacks:
+network-layer attacks that exceed 1 Tbps or 1 Bpps. In 2025 the number of these
+attacks per quarter was 717 (Q1), 846 (Q2), 1304 (Q3), and 1824 (Q4). The size of the
+largest attacks that Cloudflare blocked also grew. It reached about 31 Tbps in
+November 2025.
+
+The Instagram example ends with one question: which attack can impact Instagram?
+Several can. For example, DNS forgery, false email messages, DDoS, and session
+hijacking can affect it.

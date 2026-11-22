@@ -1,0 +1,422 @@
+\section{Advanced persistent threats on industrial control systems}
+\label{sec:01}
+
+This section explains Industrial Control Systems (ICS) and Supervisory Control and
+Data Acquisition (SCADA) systems, and why they are now exposed to attack. Then it
+describes critical infrastructure insecurity, Advanced Persistent Threats (APT),
+and cyberwarfare. It ends with the case study of the Stuxnet worm.
+
+\subsection{Industrial control systems and SCADA}
+
+This subsection explains what an ICS and a SCADA system are and how they are built.
+It starts with the change from isolated to open systems. Then it describes the
+parts and the layers of a SCADA network, and the link between ICS and ICT.
+
+\subsubsection{From isolated to open systems}
+
+An Industrial Control System (ICS) is a system that monitors and controls a
+physical process, for example a power plant, a water plant, or a factory line.
+A SCADA system is a common type of ICS. In the last years, ICS moved towards open
+architectures and standard technologies.
+
+At the beginning, ICS were isolated by nature:
+
+\begin{itemize}
+      \item Airgap principle: the system had no connection to other networks. It was
+            limited to the process network (the network of the machines that run the
+            physical process);
+      \item Security by obscurity and isolation: security came from the isolation and from
+            the fact that few people knew the system. This is a bad practice;
+      \item Proprietary protocols: the manufacturers did not publish the documentation of
+            the protocols. This created a false sense of security;
+      \item Hidden failures: only the manufacturers and the attackers knew the failures and
+            the vulnerabilities. Both had no interest to disclose them, for very
+            different reasons.
+\end{itemize}
+
+The move to Information and Communication Technology (ICT) and to open, documented
+protocols exposed serious weaknesses in SCADA architectures.
+
+\subsubsection{What SCADA is}
+
+Supervisory Control and Data Acquisition (SCADA) is a common process control
+application. It collects data from sensors on the shop floor or in remote locations.
+It sends the data to a central computer for management and control.
+
+Ronald L. Kurtz defines SCADA as a technology that lets a user collect data from one
+or more distant facilities and send limited control instructions to those facilities.
+Many SCADA products and communication protocols exist. They differ, but they have a
+similar purpose and design.
+
+\subsubsection{Example of a SCADA process}
+
+The first example slide shows a simple process. A tank contains a liquid. Sensors
+measure the process, for example the level of the liquid. The sensors send the
+measurements to a controller. The controller sends the data to a central computer
+with a database and to a Human-Machine Interface (HMI). The HMI is the screen where
+an operator sees the process. The operator or the controller sends commands back to
+the actuators, for example a valve that opens or closes.
+
+The second example is the HMI screen of a nuclear plant. It shows a reactor, a
+turbine, a generator, cooling towers, a condenser, a safety injection tank, and
+pumps. Each pump has a status, for example ``running'' or ``offline''. A panel of
+controls lets the operator act on the plant.
+
+\subsubsection{Manufacturers of SCADA equipment}
+
+Examples of manufacturers and product families are Modicon (Schneider Electric),
+Siemens, Motorola, VersaMax, Micrologix, and Allen Bradley.
+
+\subsubsection{A traditional three-layer SCADA network}
+
+The traditional SCADA network exists from before the age of Industry 4.0. It has
+three separate networks:
+
+\begin{itemize}
+      \item Information level network: an Ethernet network. It connects the corporate IT
+            network, the back-office mainframes and servers, and the office servers. The
+            back-office systems include Enterprise Resource Planning (ERP), Manufacturing
+            Execution Systems (MES), Computer Assisted Process Planning (CAPP), Process
+            Data Management (PDM), and Maintenance Repair and Overhaul (MRO) systems. A
+            control network gateway connects this network to the control level;
+      \item Control level network: it connects the HMI, the Programmable Logic
+            Controllers (PLC), and the PC-based controllers. A PLC is a small industrial
+            computer. It reads inputs, runs a control program, and sets outputs;
+      \item Device level network: it connects the PLC and the controllers to the field
+            devices. These are sensors and other input/output devices, robots, and
+            motors, drives, and actuators.
+\end{itemize}
+
+\subsubsection{A modern SCADA network}
+
+The modern SCADA network has no clear layers. Ethernet replaces the separate
+networks. The corporate IT network, the HMI, the PLC, the PC-based controllers, the
+robots, the drives, and the sensors all connect to the same Ethernet network through
+switches. The slide title jokes that it is hard to see the control network
+(``where is Wally?'').
+
+The next three slides show the same change in the control room. First, a control
+room has a wall of physical panels, dials, switches, and wired diagrams. Then a
+second control room has a large wall diagram and an operator. Now the same function
+is a computer screen with an HMI program.
+
+\subsubsection{ICS and ICT: two converging breeds}
+
+SCADA architectures become similar to ICT systems:
+
+\begin{itemize}
+      \item Standard devices: widely available, low-cost Internet Protocol (IP) devices
+            replace proprietary solutions. This increases the possibility of cyber
+            security vulnerabilities and incidents;
+      \item Corporate connectivity: ICS adopt ICT solutions for corporate connectivity and
+            remote access. Engineers design and implement them with industry-standard
+            computers, standard Operating Systems (OS), and standard network protocols;
+      \item Less isolation: this integration brings new capabilities from the ICT world.
+            It also leaves the ICS with much less isolation from the outside world.
+\end{itemize}
+
+\subsection{Critical infrastructure insecurity}
+
+This subsection shows why critical infrastructure is at risk. It first shows the
+devices that anyone can find on the Internet. Then it explains how easy an attack is
+and lists some attack scenarios.
+
+\subsubsection{What is exposed on the Internet}
+
+People can find ICS devices on the Internet. The slides list the devices found:
+
+\begin{itemize}
+      \item Verified: electrical generators, electrical meters, cameras, thermometers,
+            and ovens;
+      \item Theorized: everything mechanical, for example water, waste, power, chemical,
+            manufacturing, and traffic control systems.
+\end{itemize}
+
+There are no more boundaries between the cyber world and the physical world.
+
+The slides show examples from Shodan, a search engine for Internet-connected
+devices. Shodan lists the devices that answer on an IP address and shows the banner
+(the identification text) that each device sends:
+
+\begin{itemize}
+      \item Search for Modbus in France: the results are Lantronix Modbus bridges. The
+            banner shows the Media Access Control (MAC) address, the software version,
+            and the text ``Press Enter to go into Setup Mode''. Another result is a
+            Building Automation and Control network (BACnet) device. Its banner shows the
+            instance ID, object name, firmware version, location, application software,
+            model name, and description;
+      \item Product data sheet: the model name from the banner leads to the manufacturer
+            data sheet. The data sheet describes a modular automation station with
+            BACnet/IP and a web server, used for heating, ventilation, and air
+            conditioning (HVAC). The sheet gives inputs, outputs, and electrical data;
+      \item Search for port 502 in Portugal: Modbus uses TCP port 502 by default. The
+            results show the device identification, for example a Schneider Electric
+            BMX P34 2020 PLC. The banner also shows the CPU module, the memory card, and
+            the project name, revision, and last modification date;
+      \item Host profile: the profile shows the IP address, the country, and the
+            latitude and longitude. It lists the Modbus data and an HTTP response of the
+            same host. The manufacturer web page identifies the product as the Modicon
+            M340, a mid-range PLC for industrial processes and infrastructure.
+\end{itemize}
+
+An attacker can find a device, identify its model, and read its documentation, all
+without any authentication.
+
+\subsubsection{How easy it is to attack this equipment}
+
+Many popular SCADA protocols, for example Modbus and S7 (the Siemens protocol), are
+insecure but still widely used:
+
+\begin{itemize}
+      \item Cleartext: the protocols send data in clear and have no authentication. They
+            are polling-based: the master asks each device for data in a loop;
+      \item Serial origin: the data models and Application Programming Interfaces (API)
+            come from RS-485 serial buses. Manufacturers later ported them to TCP/IP;
+      \item Undocumented function codes: some PLC have function codes to download and upload
+            the PLC code with no authentication;
+      \item Default credentials: some equipment has common credentials. The user and
+            password pairs are \texttt{USER/USER}, \texttt{ftpuser/password}, and
+            \texttt{qbf77101/hexakisooctahedron}. A pair has the form
+            user/password.
+\end{itemize}
+
+\subsubsection{Attack scenarios}
+
+The slide shows two attack scenarios. These terms appear in it:
+
+\begin{itemize}
+      \item Master Terminal Unit (MTU): the central computer that polls the field devices
+            and sends commands;
+      \item Remote Terminal Unit (RTU): a field unit that collects data from the
+            devices and sends it to the MTU;
+      \item Front-End Processor (FEP): the unit that handles the communication with the
+            RTU for the MTU;
+      \item Intelligent Electronic Device (IED): a field device with its own processor,
+            for example a protection relay or a sensor.
+\end{itemize}
+
+In the first scenario, the attacker attacks the communication links between the MTU
+and the RTU. These links use modems (also radio modems) over telephone lines or
+radio. The attacker reaches the links without entering the control center.
+
+In the second scenario, the attacker comes through the Internet. The attacker
+crosses the enterprise firewall and the enterprise network (workstations and email,
+web, DNS, and database servers). Then the attacker crosses the ICS firewall to reach
+the ICS network. This network has the MTU/FEP, the HMI workstation, and the RTU with
+its IEDs.
+
+\subsection{Advanced persistent threats and cyberwarfare}
+
+This subsection covers serious attacks on critical systems. It gives real incidents
+and the case of the Ukraine blackout. Then it explains the APT lifecycle, the Cyber
+Kill Chain, defensive measures, cyberwarfare, and the protection of infrastructure.
+
+\subsubsection{Examples of serious incidents}
+
+The slides give these incidents as proof that a disaster can be close:
+
+\begin{itemize}
+      \item Estonia, 2007: the cyber attacks began on 27 April 2007. They swamped the
+            websites of Estonian banks, the parliament, ministries, newspapers, and
+            broadcasters. They happened during a disagreement with Russia about the
+            relocation of war graves and of the Bronze Soldier of Tallinn, a Soviet-era
+            grave marker;
+      \item Multiple-city blackout, 2007: a CIA senior analyst told a SANS Institute
+            conference that cyber attacks disrupted power equipment in several regions
+            outside the United States. In at least one case, the disruption caused a
+            power outage in multiple cities. All the attacks involved intrusions through
+            the Internet;
+      \item South Florida blackout, 2008: almost 4 million customers lost electricity.
+            Some experts blame a cyber attack;
+      \item Stuxnet, 2010: a worm that temporarily set back the nuclear program of Iran
+            (see Section~\ref{subsec:stuxnet-case});
+      \item Warning, 2013: the former Secretary of the US Department of Homeland Security,
+            Janet Napolitano, said that a power grid failure from a cyber attack is a
+            matter of ``when'', not ``if''. Many think that smart grid technology and
+            smart meters make the grid more susceptible to hackers;
+      \item Unpatched firewall, 2019: the North American Electric Reliability
+            Corporation (NERC) reported an attack on a US power grid on 5 March 2019. A
+            firewall vulnerability let attackers reboot the firewalls of the victim
+            repeatedly. This caused unexpected outages at a low-impact grid control
+            center and small power generation sites in the western US. No signal outage
+            lasted more than five minutes;
+      \item Nation-state capability, 2021: sophisticated hackers could crash the US power
+            grid, but money is their focus, not sabotage. For now, the capability stays
+            with nation-state actors. An industry executive said that ``sophistication
+            can ultimately be bought'';
+      \item Volt Typhoon, 2024: a hacking group linked to the Chinese government stays
+            active in US critical infrastructure, including power grids, despite US
+            efforts to stop it.
+\end{itemize}
+
+\subsubsection{Ukraine blackout, December 2015}
+
+This attack on the power grid of Ukraine was most likely state-sponsored. The
+attackers planned it with care and ran it with patience:
+
+\begin{enumerate}
+      \item The attackers compromised the corporate networks with spear-phishing emails
+            (targeted emails that trick a chosen person);
+      \item They took SCADA under control with credentials from outsourced contractors;
+      \item They switched off high-to-medium voltage substations remotely;
+      \item They disabled or destroyed IT infrastructure components: Uninterruptible
+            Power Supplies (UPS), modems, and RTU;
+      \item They destroyed files on servers and workstations;
+      \item They ran a Denial of Service (DoS) attack on the call center. The operators
+            lost situational awareness, because customers could not report the outage.
+\end{enumerate}
+
+In 2016, a more sophisticated and more automated attack happened. The malware is
+known as Crash Override.
+
+\subsubsection{Vulnerabilities as cyberweapons}
+
+For Stuxnet to be effective, it had to reach highly guarded installations without
+direct Internet connections. The attackers had a dilemma: how to put the malicious
+code in such a place. The probably successful solution was to target high-profile
+companies that work with the installations. These companies are a soft target (an
+easier point of entry). Their products and staff connect to the secure installation.
+
+\subsubsection{The APT lifecycle}
+
+An Advanced Persistent Threat (APT) is an attack by a skilled attacker who stays in
+the target network for a long time. Examples are Duqu, Careto, and Stuxnet. The
+SecureWorks lifecycle model has these 12 steps, in order:
+
+\begin{enumerate}
+      \item Define target;
+      \item Find and organize accomplices;
+      \item Build or acquire tools;
+      \item Research target infrastructure and employees;
+      \item Test for detection;
+      \item Deployment;
+      \item Initial intrusion;
+      \item Outbound connection initiated: the malware connects from the victim to the
+            attacker;
+      \item Expand access and obtain credentials;
+      \item Strengthen foothold;
+      \item Exfiltrate data;
+      \item Cover tracks and remain undetected.
+\end{enumerate}
+
+The center of the model compares three threat types: commodity threats, APT, and
+hacktivism (activism by hacking; the slide writes
+``hactivism''). The APT is the threat that follows the full cycle.
+
+\subsubsection{The Cyber Kill Chain}
+
+Lockheed Martin developed the Cyber Kill Chain. It is a model to identify and
+prevent cyber intrusion activity. It shows what an adversary must complete to reach
+an objective. It improves the visibility into an attack. It also helps an analyst
+to understand the Tactics, Techniques, and Procedures (TTP) of the adversary. The
+model has seven steps:
+
+\begin{enumerate}
+      \item Reconnaissance: the adversary harvests email addresses, conference
+            information, and similar data;
+      \item Weaponization: the adversary couples an exploit with a backdoor into a
+            deliverable payload;
+      \item Delivery: the adversary delivers the weaponized bundle to the victim by email,
+            web, USB, or similar means;
+      \item Exploitation: the adversary exploits a vulnerability to execute code on the
+            system of the victim;
+      \item Installation: the adversary installs malware on the asset;
+      \item Command and Control (C2): a command channel gives remote manipulation of the
+            victim;
+      \item Actions on objectives: with hands-on-keyboard access, the intruders accomplish
+            their original goals.
+\end{enumerate}
+
+\subsubsection{Defensive measures}
+
+The slides list these measures:
+
+\begin{itemize}
+      \item Distrust and doubt: they come for free;
+      \item Access control and non-repudiation: Authentication, Authorization, and
+            Accounting (AAA) mechanisms;
+      \item Data protection: encryption (Virtual Private Networks (VPN), Transport Layer
+            Security (TLS)) and digital signatures for integrity;
+      \item Infrastructure and device protection: vulnerability scanners, Intrusion
+            Detection Systems (IDS), endpoint protection (anti-virus, host IDS), network
+            protection (firewalls, network IDS), honeypots (decoy systems that attract
+            attackers), and Intrusion Prevention Systems (IPS).
+\end{itemize}
+
+\subsubsection{Cyberwarfare}
+
+Cyberwarfare uses cyber attacks as a weapon between states. Countries set up
+military units for it. The slides show that some do it wrong (a joke image of
+soldiers who use a keyboard as a shield) and some do it right. Command, Control,
+Communications, Computers, Combat systems, and Intelligence (C5I) units appear in many
+countries, for example in Israel, the USA, the UK, Iran, and South Korea. The
+slide also expands C5I as Command, Control, Communication, Computer, Cyber and
+Intelligence. Tactically, C5I capabilities are an operational force multiplier.
+
+\subsubsection{Critical infrastructure protection}
+
+Critical Infrastructure Protection (CIP) addresses the preparedness and the response
+to serious incidents on national or regional critical infrastructures. Public
+authorities drive it, and private stakeholders also take part.
+
+\begin{itemize}
+      \item USA: a presidential directive set up the national program ``Critical
+            Infrastructure Protection'' (2008). The National Institute of Standards and
+            Technology (NIST) published the Cybersecurity Framework (2014);
+      \item Europe: the European Programme for Critical Infrastructure Protection (EPCIP,
+            2006), and the Critical Infrastructure Warning Information Network (CIWIN).
+\end{itemize}
+
+\subsection{Case study: Stuxnet}
+\label{subsec:stuxnet-case}
+
+Stuxnet is a computer worm (self-spreading malware) found in 2010. It was active at
+least since 2009. It attacked the Siemens Step7 software (the slide calls it HMI
+software) and S7 PLC. The slides call it a trojan. The case study calls it a worm. It
+spread by itself, so this text uses ``worm''. The attack almost ruined one-fifth of
+the Iranian nuclear centrifuges. It made them spin out of control. At the same time,
+it replayed recorded system values to fake normal behavior during the attack.
+
+\subsubsection{Targets and spread}
+
+The attack started by infection of five carefully selected organizations in Iran:
+
+\begin{itemize}
+      \item Foolad Technic Engineering Co: an ICS vendor;
+      \item Behpajooh Co. Elec and Comp. Engineering: an ICS vendor, and the source of the
+            global Stuxnet epidemic;
+      \item Neda Industrial Group: a component supplier (the slide writes ``Noda'');
+      \item Control-Gostar Jahed Company: an ICS vendor;
+      \item Kala Electric: the developer of the centrifuges.
+\end{itemize}
+
+The first infections happened on 23 June 2009, 28 June 2009, and 7 July 2009 (two
+organizations). The slide shows later waves on 23 March 2010, 26 April 2010, 11 May
+2010 (three infections), and 13 May 2010. The worm then reached the world as a global
+epidemic. These organizations are the high-profile soft targets of the section on
+vulnerabilities as cyberweapons above.
+
+\subsubsection{Study questions of the case study}
+
+The case study asks the student to research Stuxnet and to discuss four topics. The
+recommended reading is the long report ``To kill a centrifuge''. The student may read
+only the relevant sections. Section~\ref{sec:02} teaches the material for the first
+three topics.
+
+\begin{enumerate}
+      \item Map the Stuxnet attack sequence into the Purdue model
+            (Section~\ref{subsubsec:02-purdue}). The worm entered at the enterprise
+            levels through the soft-target companies. Then it moved down to the Windows
+            computers that run Step7 and finally to the PLC that control the
+            centrifuges;
+      \item Identify the generic ICS security issues (Section~\ref{subsec:02-issues})
+            that enabled the attack. Examples are the false sense of security of the
+            airgap, protocols with no authentication, unpatched Windows systems, and
+            third-party access;
+      \item Identify the classic guidelines for securing the ICS
+            (Section~\ref{subsec:02-guidelines}) that might have prevented the attack.
+            Examples are defense in depth, application whitelisting, and internal
+            monitoring;
+      \item Identify the soft-target approaches that helped Stuxnet. The attack on
+            high-profile suppliers is the approach that the slides name.
+\end{enumerate}

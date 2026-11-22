@@ -1,0 +1,722 @@
+\section{VoIP}
+\label{sec:07}
+
+This section explains how Voice over IP (VoIP) works. It covers digital audio,
+the delay and loss problems of voice on the Internet, and the methods that solve
+them. Then it presents the Real-time Transport Protocol (RTP) and the Session
+Initiation Protocol (SIP), with their message flows. It ends with a comparison
+between SIP and H.323.
+
+\subsection{Digital audio}
+
+A microphone produces an analog audio signal. A computer must convert it to bits
+before it can send it on a network. The conversion has two steps:
+
+\begin{enumerate}
+      \item Sampling: the system measures the signal amplitude at a constant rate.
+            Telephony uses $8{,}000$ samples per second. CD music uses $44{,}100$
+            samples per second;
+      \item Quantization: the system rounds each sample to one of a fixed set of
+            values. The rounding creates a small error, the quantization error.
+            With 8 bits, there are $2^8 = 256$ possible values.
+\end{enumerate}
+
+The receiver converts the bits back to an analog signal. The signal has a small
+quality reduction because of the quantization error.
+
+\subsubsection{Bit rate of audio}
+
+The bit rate is the sampling rate multiplied by the number of bits per sample.
+For telephony:
+
+\begin{enumerate}
+      \item sampling rate: $8{,}000$ samples per second;
+      \item bits per sample: 8 (256 values);
+      \item bit rate: $8{,}000 \times 8 = 64{,}000\,\mathrm{bps} = 64\,\mathrm{kbps}$.
+\end{enumerate}
+
+Other example rates:
+
+\begin{itemize}
+      \item CD: $1.411\,\mathrm{Mbps}$. This value equals
+            $44{,}100 \times 16 \times 2 = 1{,}411{,}200\,\mathrm{bps}$. The
+            slides give only the result. The factors 16 bits and 2 stereo channels
+            are an addition;
+      \item MP3: $96$, $128$, $160\,\mathrm{kbps}$ and more;
+      \item Internet telephony: $5.3\,\mathrm{kbps}$ and more. Compressing codecs
+            reach this low rate.
+\end{itemize}
+
+\subsection{Multimedia networking applications}
+
+There are three types of multimedia networking application:
+
+\begin{itemize}
+      \item Streaming of stored audio and video: the file is on a server. The client
+            can start playout before it downloads the whole file. The server can
+            send faster than the client plays, so the client stores (buffers) data.
+            Examples are YouTube, Netflix, and Hulu;
+      \item Conversational voice and video over IP: two people talk to each other.
+            The interactive nature of the conversation limits the delay that users
+            accept. An example is Skype;
+      \item Streaming of live audio and video: the content is live. An example is a
+            live football match.
+\end{itemize}
+
+\subsection{VoIP requirements and characteristics}
+
+This subsection describes what a VoIP service needs from the network. It covers the
+traffic of a speaker, and the effects of packet loss and delay.
+
+\subsubsection{Requirements}
+
+VoIP is conversational voice over IP. It has these requirements:
+
+\begin{itemize}
+      \item End-to-end delay: the delay must be low to keep the conversation natural.
+            A high delay is noticeable and reduces interactivity. A delay below
+            $150\,\mathrm{ms}$ is good. A delay above $400\,\mathrm{ms}$ is bad. The
+            delay includes application delays (packetization and playout) and
+            network delays;
+      \item Session initialization: the callee must tell the caller its IP address,
+            its port number, and the encoding algorithms it supports;
+      \item Value-added services: examples are call forwarding, call screening, and
+            call recording;
+      \item Emergency services: users must be able to call numbers such as 911.
+\end{itemize}
+
+\subsubsection{Traffic of a speaker}
+
+A speaker alternates between talk spurts and silent periods. The application
+sends packets only during talk spurts. The steps for one chunk are:
+
+\begin{enumerate}
+      \item the application collects $20\,\mathrm{ms}$ of audio. The encoder runs at
+            $64\,\mathrm{kbps}$, which is $8{,}000$ bytes per second;
+      \item the chunk size is $8{,}000\,\mathrm{B/s} \times 0.020\,\mathrm{s} =
+            160$ bytes;
+      \item the application adds an application-layer header to the chunk;
+      \item the application puts the chunk and the header in a User Datagram
+            Protocol (UDP) segment or a Transmission Control Protocol (TCP) segment;
+      \item the application sends one segment into the socket every $20\,\mathrm{ms}$
+            during the talk spurt.
+\end{enumerate}
+
+\subsubsection{Packet loss and delay}
+
+There are two kinds of loss:
+
+\begin{itemize}
+      \item Network loss: the network loses an IP datagram. Congestion causes it, for
+            example when a router buffer overflows;
+      \item Delay loss: the datagram arrives too late for playout. The receiver
+            discards it. The causes are processing delay, queueing delay in the
+            network, and delays in the end systems (sender and receiver). The typical
+            maximum tolerable delay is $400\,\mathrm{ms}$.
+\end{itemize}
+
+Loss tolerance depends on the voice encoding and on the loss concealment method.
+With a good method, the receiver tolerates packet loss rates from $1\%$ to $10\%$.
+
+\subsection{Delay jitter and playout}
+
+This subsection explains the variable delay of packets and how the receiver hides it.
+It describes two playout methods and how the receiver finds the start of a talk
+spurt.
+
+\subsubsection{Delay jitter}
+
+The sender transmits the chunks at a constant rate. The network delay varies from
+packet to packet. This variation is the delay jitter. The end-to-end delays of two
+consecutive packets can differ, so the difference between their arrival times can
+be more or less than $20\,\mathrm{ms}$.
+
+The client must play the audio at a constant rate. To do this, it buffers the
+received data and starts playout after a client playout delay. The buffer absorbs
+the jitter.
+
+\subsubsection{Fixed playout delay}
+
+The receiver plays each chunk exactly $q$ ms after the sender generated it. A
+chunk has a time stamp $t$. The receiver plays it at time $t + q$. If the chunk
+arrives after $t + q$, it is too late. The receiver counts its data as lost.
+
+The choice of $q$ is a trade-off:
+
+\begin{itemize}
+      \item Large $q$: less packet loss, because fewer chunks arrive late;
+      \item Small $q$: better interactive experience, because the delay is lower.
+\end{itemize}
+
+Example with $q = 100\,\mathrm{ms}$. A chunk has $t = 0$. It arrives at
+$130\,\mathrm{ms}$. The play time is $0 + 100 = 100\,\mathrm{ms}$. The chunk is
+$30\,\mathrm{ms}$ late and is lost. With $q = 150\,\mathrm{ms}$, the chunk is
+played.
+
+The slide diagram shows this with a sender that generates packets every
+$20\,\mathrm{ms}$. The first packet arrives at time $r$. The playout schedule
+starts at $p$ in the first case and at $p'$ in the second case, with
+$p' > p$. The later schedule ($p' - r$ is larger) loses fewer packets.
+
+\subsubsection{Adaptive playout delay}
+
+A fixed delay is a compromise. An adaptive method gives a low playout delay and a
+low late-loss rate. The receiver estimates the network delay. It adjusts the
+playout delay at the start of each talk spurt. This compresses or lengthens the
+silent periods. During a talk spurt, the receiver plays chunks every
+$20\,\mathrm{ms}$.
+
+The receiver estimates the delay of packet $i$ with an Exponentially Weighted
+Moving Average (EWMA). TCP uses a similar method for the Round-Trip Time (RTT):
+
+\[ d_i = (1 - a)\,d_{i-1} + a\,(r_i - t_i) \]
+
+\begin{itemize}
+      \item $d_i$: delay estimate after the $i$th packet;
+      \item $a$: a small constant, for example $0.1$;
+      \item $r_i - t_i$: measured delay of the $i$th packet. It is the time received
+            minus the time sent (the time stamp).
+\end{itemize}
+
+The receiver also estimates the average deviation of the delay:
+
+\[ v_i = (1 - b)\,v_{i-1} + b\,\lvert r_i - t_i - d_i \rvert \]
+
+The receiver calculates $d_i$ and $v_i$ for every received packet. It uses them
+only at the start of a talk spurt. For the first packet of a talk spurt:
+
+\[ \text{playout-time}_i = t_i + d_i + K\,v_i \]
+
+$K$ is a positive constant. The receiver plays the remaining packets of the talk
+spurt periodically, every $20\,\mathrm{ms}$ after the first one.
+
+Worked example with $a = b = 0.1$, $K = 4$, $d_{i-1} = 50\,\mathrm{ms}$,
+$v_{i-1} = 5\,\mathrm{ms}$, and a measured delay $r_i - t_i = 70\,\mathrm{ms}$:
+
+\begin{enumerate}
+      \item $d_i = 0.9 \times 50 + 0.1 \times 70 = 45 + 7 = 52\,\mathrm{ms}$;
+      \item $\lvert 70 - 52 \rvert = 18\,\mathrm{ms}$;
+      \item $v_i = 0.9 \times 5 + 0.1 \times 18 = 4.5 + 1.8 = 6.3\,\mathrm{ms}$;
+      \item $\text{playout-time}_i = t_i + 52 + 4 \times 6.3 = t_i + 77.2\,\mathrm{ms}$.
+\end{enumerate}
+
+\subsubsection{Detection of the first packet of a talk spurt}
+
+The receiver must know which packet starts a talk spurt:
+
+\begin{itemize}
+      \item Without loss: the receiver compares successive time stamps. A difference
+            larger than $20\,\mathrm{ms}$ shows that a talk spurt begins;
+      \item With possible loss: a larger time stamp difference can also come from a
+            lost packet. The receiver checks the time stamps and the sequence
+            numbers. A talk spurt begins when the time stamp difference is larger
+            than $20\,\mathrm{ms}$ and the sequence numbers have no gap.
+\end{itemize}
+
+\subsection{Recovery from packet loss}
+
+The delay between transmission and playout is small. A retransmission needs an
+acknowledgment (ACK) or a negative acknowledgment (NAK), and each takes about one
+RTT. Retransmission is too slow. Forward Error Correction (FEC) is an alternative.
+The sender sends enough extra bits for the receiver to recover without
+retransmission.
+
+\subsubsection{Simple FEC}
+
+The sender builds one redundant chunk for each group of $n$ chunks:
+
+\begin{enumerate}
+      \item the sender takes $n$ original chunks;
+      \item it computes the exclusive OR (XOR) of the $n$ chunks. The result is the
+            redundant chunk;
+      \item it sends the $n + 1$ chunks.
+\end{enumerate}
+
+The bandwidth increases by a factor $1/n$. For $n = 4$, five chunks carry four
+chunks of audio, so the increase is $1/4 = 25\%$. The receiver can rebuild all $n$
+original chunks if at most one of the $n + 1$ chunks is lost. It must wait for the
+whole group, so the playout delay increases.
+
+\subsubsection{Piggyback of a lower quality stream}
+
+The sender sends a lower resolution audio stream as redundant information. For
+example, the nominal stream is Pulse Code Modulation (PCM) at $64\,\mathrm{kbps}$.
+The redundant stream is the Global System for Mobile Communications (GSM) codec at
+$13\,\mathrm{kbps}$. The total rate is $64 + 13 = 77\,\mathrm{kbps}$, an increase
+of about $20\%$ ($13 / 64 \approx 0.20$).
+
+Each packet carries its own chunk and the low-quality copy of the previous chunk.
+If one packet is lost, the receiver uses the low-quality copy to conceal the loss.
+This works for non-consecutive losses. The method generalizes: the sender can also
+append the $(n-1)$st and the $(n-2)$nd low bit rate chunks.
+
+\subsubsection{Interleaving}
+
+Interleaving does not add redundancy. The sender splits the audio chunks into
+smaller units and mixes them between packets:
+
+\begin{enumerate}
+      \item the sender divides each $20\,\mathrm{ms}$ chunk into four units of
+            $5\,\mathrm{ms}$;
+      \item each packet contains units from different chunks;
+      \item if a packet is lost, each original chunk loses only one small unit. The
+            receiver still has most of every chunk and conceals the gaps.
+\end{enumerate}
+
+The method has no redundancy overhead. It increases the playout delay, because the
+receiver must wait for all the packets that carry the units of a chunk.
+
+\subsection{Protocols for real-time applications}
+
+This subsection explains why real-time applications need special protocols. It then
+names the main protocol families.
+
+\subsubsection{Motivation}
+
+TCP and UDP both have limits for real-time media:
+
+\begin{itemize}
+      \item TCP: it is not suitable for real time. Retransmissions cause a high delay
+            and delay jitter. It does not support multicast. Its congestion control
+            mechanism (slow start) is not suitable for audio and video media;
+      \item UDP: it has no defined technique for synchronization. Streams from
+            different servers can collide. The application must define a feedback
+            channel for quality control.
+\end{itemize}
+
+\subsubsection{Families of real-time protocols}
+
+Each protocol family has a different job:
+
+\begin{itemize}
+      \item Stream description: the Session Description Protocol (SDP) and the
+            Synchronized Multimedia Integration Language (SMIL). They describe the
+            session and the content;
+      \item Stream control: the Real Time Streaming Protocol (RTSP) and SIP. They
+            control the session remotely;
+      \item Media transport: RTP. It sends data and metadata;
+      \item Resource reservation, if used: the Resource Reservation Protocol (RSVP)
+            and Differentiated Services (DiffServ). They make sure the path offers
+            the needed guarantees. Without them, the network gives best-effort
+            transmission.
+\end{itemize}
+
+The slide diagram shows the protocol stack. The signaling protocols are H.323, SIP,
+and RTSP. H.323 runs over TCP. SIP and RTSP run over UDP, with TCP as an option.
+The quality of service protocols are RSVP and the RTP Control Protocol (RTCP).
+RSVP runs directly over IP, with UDP as an option. RTCP runs over UDP. The media
+transport has media encapsulations (for example H.261 and MPEG). They run over
+RTP, and RTP runs over UDP. All of them run over IPv4 or IPv6.
+
+\subsection{Real-time Transport Protocol (RTP)}
+
+This subsection describes RTP. It covers the goals, the functions, and the use of the
+protocol. An example closes the subsection.
+
+\subsubsection{Overview}
+
+The Internet Engineering Task Force (IETF) Audio/Video Transport working group
+defines RTP. The first specification is RFC 1889 (January 1996). The current
+specification is RFC 3550.
+
+\begin{itemize}
+      \item RTP: a framing protocol for real-time applications. It does not define any
+            Quality of Service (QoS) mechanism for real-time delivery;
+      \item RTCP: the companion control protocol of RTP. It does not guarantee
+            anything either.
+\end{itemize}
+
+\subsubsection{Design goals}
+
+\begin{itemize}
+      \item Flexible: it provides mechanisms and does not dictate algorithms. It has
+            instances for H.261, MPEG-1, MPEG-2, and others;
+      \item Protocol neutral: it can run on UDP/IP and on other protocols;
+      \item Scalable: it works for unicast and multicast, from 2 to an unlimited
+            number of participants;
+      \item Separate control and data: another protocol, for example RTSP, can take
+            over some functions (conference control).
+\end{itemize}
+
+\subsubsection{Functions}
+
+RTP has data functions in two groups:
+
+\begin{itemize}
+      \item Content labeling: source identification, loss detection, and resequencing
+            (restoring the packet order);
+      \item Timing: intra-media synchronization removes jitter with playout buffers.
+            Inter-media synchronization aligns different media, for example lip
+            synchronization of audio and video.
+\end{itemize}
+
+RTP gives each packet these fields:
+
+\begin{itemize}
+      \item payload type identification: the audio or video encoding in the packet;
+      \item packet sequence numbering;
+      \item time stamping.
+\end{itemize}
+
+\subsubsection{Use in practice}
+
+\begin{itemize}
+      \item Transport: RTP usually uses UDP, because TCP is not for real time. RTP
+            packets are encapsulated in UDP segments;
+      \item Ports: there is no fixed UDP port. The endpoints negotiate it out of
+            band. The UDP port for RTCP is the UDP port for RTP plus 1;
+      \item Sessions: usually one media runs in one RTP session, that is, one port
+            pair;
+      \item Location: RTP runs in the end systems. RTP libraries give the application
+            a transport-layer interface that extends UDP. The interface adds port
+            numbers, IP addresses, payload type identification, sequence numbering,
+            and time stamping;
+      \item Interoperability: if two VoIP applications run RTP, they may be able to
+            work together.
+\end{itemize}
+
+\subsubsection{RTP example}
+
+The example sends $64\,\mathrm{kbps}$ PCM voice over RTP:
+
+\begin{enumerate}
+      \item the application collects encoded data in chunks of $20\,\mathrm{ms}$, which
+            is 160 bytes;
+      \item the application adds an RTP header to the chunk to form an RTP packet;
+      \item the application encapsulates the RTP packet in a UDP segment;
+      \item the RTP header shows the type of audio encoding of the packet. The sender
+            can change the encoding during a conference;
+      \item the RTP header also has the sequence number and the time stamp.
+\end{enumerate}
+
+The slides state that the next lectures give more details about RTP, in the scope
+of video streaming.
+
+\subsection{Session Initiation Protocol (SIP)}
+
+This subsection describes SIP, which sets up and manages calls. It covers the
+services, the messages, the servers, and the call examples. It ends with the
+requests, the responses, and the structure of a call.
+
+\subsubsection{Vision and services}
+
+SIP is defined in RFC 3261. The long-term vision is:
+
+\begin{itemize}
+      \item all telephone calls and video conference calls take place over the
+            Internet, or at least over IP networks;
+      \item people have names or e-mail addresses, not phone numbers. Phone numbers
+            are still supported for backward compatibility;
+      \item a caller can reach the callee, if the callee wants, wherever the callee
+            roams and on any IP device that the callee uses.
+\end{itemize}
+
+SIP gives these services:
+
+\begin{itemize}
+      \item Call setup: the caller tells the callee that it wants a call. They agree on
+            the media type and the encoding. Either side can end the call;
+      \item Location of the callee: SIP maps a mnemonic identifier to the current IP
+            address of the callee;
+      \item Call management: the users can add new media streams during the call,
+            change the encoding, invite other people, and transfer or hold calls.
+\end{itemize}
+
+\subsubsection{Call to a known IP address}
+
+Alice (IP address $167.180.112.24$) calls Bob (IP address $193.64.210.89$). Alice
+knows the IP address of Bob. The flow is:
+
+\begin{enumerate}
+      \item Alice sends an \texttt{INVITE} to Bob. The message has the text
+            \texttt{INVITE bob@193.64.210.89}, \texttt{c=IN IP4 167.180.112.24}, and
+            \texttt{m=audio 38060 RTP/AVP 0}. It gives Alice's IP address, her port
+            number (38060), and the encoding that she prefers to receive. The value 0
+            means PCM $\mu$-law. Bob receives it on port 5060, and his terminal
+            rings;
+      \item Bob answers with \texttt{200 OK}. The message has
+            \texttt{c=IN IP4 193.64.210.89} and \texttt{m=audio 48753 RTP/AVP 3}.
+            It gives Bob's IP address, his port number (48753), and his preferred
+            encoding. The value 3 means GSM. Alice receives it on port 5060;
+      \item Alice sends \texttt{ACK} to Bob. This confirms the answer;
+      \item the media flows. Bob sends $\mu$-law audio to port 38060 of Alice. Alice
+            sends GSM audio to port 48753 of Bob.
+\end{enumerate}
+
+Notes:
+
+\begin{itemize}
+      \item SIP messages can use TCP or UDP;
+      \item the default SIP port number is 5060;
+      \item the media can use RTP or another protocol.
+\end{itemize}
+
+\subsubsection{Codec negotiation and call rejection}
+
+A codec is the algorithm that encodes and decodes the media. Suppose Bob has no PCM
+$\mu$-law encoder. The steps are:
+
+\begin{enumerate}
+      \item Bob replies with \texttt{606 Not Acceptable};
+      \item the reply lists the encoders that Bob has;
+      \item Alice sends a new \texttt{INVITE} that advertises a different encoder.
+\end{enumerate}
+
+Bob can also reject a call. The reply can be ``busy'', ``gone'', ``payment
+required'', or ``forbidden''.
+
+\subsubsection{SIP message format}
+
+SIP messages use the syntax of Hypertext Transfer Protocol (HTTP) messages. This
+is an \texttt{INVITE} from Alice to Bob:
+
+\begin{verbatim}
+INVITE sip:bob@domain.com SIP/2.0
+Via: SIP/2.0/UDP 167.180.112.24
+From: sip:alice@hereway.com
+To: sip:bob@domain.com
+Call-ID: a2e3a@pigeon.hereway.com
+Content-Type: application/sdp
+Content-Length: 885
+
+c=IN IP4 167.180.112.24
+m=audio 38060 RTP/AVP 0
+\end{verbatim}
+
+\begin{itemize}
+      \item \texttt{Via}: the protocol and the address that Alice uses to send and
+            receive the messages (UDP in this example);
+      \item \texttt{From}, \texttt{To}: the SIP addresses of the caller and the
+            callee;
+      \item \texttt{Call-ID}: a value that is unique for every call;
+      \item \texttt{Content-Type}: the type of the message body. Here it is the
+            Session Description Protocol (SDP). SDP describes the media session;
+      \item \texttt{Content-Length}: the size of the body in bytes;
+      \item \texttt{c=} and \texttt{m=}: the SDP lines for the connection address and
+            the media (type, port, protocol, encoding).
+\end{itemize}
+
+Here the caller does not know the IP address of Bob. Intermediate SIP servers are
+necessary.
+
+\subsubsection{Name translation and user location}
+
+The caller has only the name or the e-mail address of the callee. The caller needs
+the IP address of the current host of the callee. This is difficult because:
+
+\begin{itemize}
+      \item the user moves around;
+      \item the user has no static IP address, because of the Dynamic Host
+            Configuration Protocol (DHCP);
+      \item the user has different IP devices, for example a PC, a smartphone, and a
+            car device.
+\end{itemize}
+
+The result can depend on:
+
+\begin{itemize}
+      \item the time of day (work or home);
+      \item the caller, for example if the user does not want the boss to call at
+            home;
+      \item the status of the callee. Calls go to voicemail when the callee already
+            talks to someone.
+\end{itemize}
+
+\subsubsection{SIP servers}
+
+A SIP server has two functions: registrar and proxy.
+
+\paragraph{Registrar.}
+A registrar is one function of a SIP server. It receives registrations from users
+and keeps track of their current location (user name, IP address, port number). It
+stores the location in a location database. Registrars are usually co-located with
+proxy servers.
+
+A registration has a limited life span. The user agent must refresh it
+periodically. If the user agent does not refresh it, the registration expires and
+the user becomes unavailable.
+
+Registration flow for Bob:
+
+\begin{enumerate}
+      \item Bob starts his SIP client. The client sends a \texttt{REGISTER} message to
+            the registrar of Bob;
+      \item the registrar stores the location in the location database. In the
+            example, the address of Bob is \texttt{sip:bob@x.org}. The registrar
+            records the contact \texttt{sip:bob@}\allowbreak\texttt{1.2.3.4:5060};
+      \item the registrar sends \texttt{200 OK} to the client.
+\end{enumerate}
+
+The message has this form:
+
+\begin{verbatim}
+REGISTER sip:domain.com SIP/2.0
+Via: SIP/2.0/UDP 193.64.210.89
+From: sip:bob@domain.com
+To: sip:bob@domain.com
+Expires: 3600
+\end{verbatim}
+
+The \texttt{Expires} field gives the life span of the registration in seconds.
+The value $3600\,\mathrm{s}$ is one hour.
+
+\paragraph{Proxy.}
+A proxy is another function of a SIP server. It routes SIP messages to the callee,
+possibly through several proxies. The flow is:
+
+\begin{enumerate}
+      \item Alice sends an \texttt{INVITE} to her proxy. It contains the address
+            \texttt{sip:bob@domain.com};
+      \item the proxy routes the message to Bob, possibly through multiple proxies;
+      \item Bob sends the response back through the same set of proxies;
+      \item the proxy returns the response of Bob to Alice. It contains the IP address
+            of Bob.
+\end{enumerate}
+
+A SIP proxy is analogous to a local Domain Name System (DNS) server plus the TCP
+setup.
+
+There are two types of SIP proxy:
+
+\begin{itemize}
+      \item Stateless proxy: it is a simple message forwarder. It does not take care
+            of transactions (messages are usually organized into transactions). It is
+            faster than a stateful proxy. It serves as load balancer, message
+            translator, and router. It does not fork (for multipoint) and does not do
+            recursive traversal;
+      \item Stateful proxy: it keeps track of the ongoing transactions and of the
+            retransmissions. It forks requests for multiparty communication. It can
+            also redirect calls.
+\end{itemize}
+
+\subsubsection{Example with redirection}
+
+Jim (\texttt{jim@umass.edu}, IP address $128.119.40.186$) calls Keith
+(\texttt{keith@poly.edu}). The steps are:
+
+\begin{enumerate}
+      \item Jim sends an \texttt{INVITE} to the UMass SIP proxy;
+      \item the UMass proxy forwards the request to the Poly SIP registrar server;
+      \item the Poly server returns a redirect response. It says that the UMass proxy
+            must try \texttt{keith@eurecom.fr};
+      \item the UMass proxy forwards the request to the Eurecom SIP registrar server;
+      \item the Eurecom registrar forwards the \texttt{INVITE} to $197.87.54.21$. This
+            host runs the SIP client of Keith;
+      \item the SIP response goes back to Jim through the same path (three hops, steps
+            6 to 8 in the slide);
+      \item data flows directly between the clients of Jim and Keith.
+\end{enumerate}
+
+\subsubsection{SIP requests}
+
+\begin{center}
+\small
+\begin{tabular}{@{}l p{10cm}@{}}
+\toprule
+Method & Description \\
+\midrule
+\texttt{INVITE} & First message that the calling party sends in the call
+establishment cycle. It contains endpoint IDs and the call ID, among other
+parameters. It usually contains an SDP description. \\
+\texttt{ACK} & The calling party sends it to show that it received the confirmation
+(\texttt{200 OK}) to an \texttt{INVITE}. \\
+\texttt{OPTIONS} & It queries the capabilities of a call agent. It finds which media
+types a remote user supports. \\
+\texttt{BYE} & It releases a call. The sending endpoint ends the media flow and
+considers the call terminated. \\
+\texttt{CANCEL} & It cancels a request in progress. It has no effect if no request is
+in progress. \\
+\texttt{REGISTER} & A user agent uses it to register with a local server on start up.
+The user agent sends it to the well-known ``all SIP servers'' multicast address
+\texttt{224.0.1.75}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{SIP responses}
+
+\begin{center}
+\small
+\begin{tabular}{@{}l p{10.5cm}@{}}
+\toprule
+Code & Description \\
+\midrule
+1xx & Informational (100 to 199). The server proceeds with the request. \\
+2xx & Success (200). The called party parsed and executed the request. \\
+3xx & Redirection (300 to 399). The calling party must do more processing to
+complete the call. \\
+4xx & Client request failure (400 to 499). The server cannot parse the request or
+cannot service it. \\
+5xx & Server failure (500 to 599). The server cannot execute the request. \\
+6xx & Global failure (600 to 699). No server can service the user request. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Transactions, dialogues, and calls}
+
+\begin{itemize}
+      \item Transaction: one request message and all the responses to that request.
+            There are zero or more provisional responses and one or more final
+            responses;
+      \item Dialogue: a peer-to-peer SIP relationship between two user agents. It is a
+            sequence of transactions;
+      \item Call: one or more dialogues. A call can involve multiple user agents. Each
+            responding user agent builds a separate dialogue with the calling party.
+\end{itemize}
+
+\subsubsection{Dialogue example}
+
+The dialogue between the calling party and the called party has two transactions:
+
+\begin{enumerate}
+      \item transaction 1: the calling party sends \texttt{INVITE};
+      \item the called party sends \texttt{100 Trying};
+      \item the called party sends \texttt{180 Ringing};
+      \item the called party sends \texttt{200 OK};
+      \item the calling party sends \texttt{ACK}. The dialogue is now established;
+      \item transaction 2: the calling party sends \texttt{BYE};
+      \item the called party sends \texttt{200 OK}.
+\end{enumerate}
+
+\subsubsection{Registration with authentication}
+
+\begin{enumerate}
+      \item the user agent sends \texttt{REGISTER} without credentials;
+      \item the registrar sends \texttt{407}. The user agent must use proxy
+            authentication before it proceeds;
+      \item the user agent sends \texttt{REGISTER} again, with credentials;
+      \item the registrar sends \texttt{200 OK}.
+\end{enumerate}
+
+\subsubsection{Invitation through a proxy}
+
+\begin{enumerate}
+      \item the calling party sends \texttt{INVITE} to the proxy server;
+      \item the proxy sends \texttt{100 Trying} to the calling party;
+      \item the proxy sends \texttt{INVITE} to the called party;
+      \item the called party sends \texttt{100 Trying} to the proxy;
+      \item the called party sends \texttt{180 Ringing} to the proxy;
+      \item the proxy forwards \texttt{180 Ringing} to the calling party;
+      \item the called party sends \texttt{200 OK} to the proxy;
+      \item the proxy forwards \texttt{200 OK} to the calling party;
+      \item the calling party sends \texttt{ACK} to the called party;
+      \item the RTP streams flow between the two parties.
+\end{enumerate}
+
+\subsection{Comparison with H.323}
+
+H.323 is another signaling protocol for real-time, interactive multimedia.
+
+\begin{itemize}
+      \item Scope of H.323: it is a complete, vertically integrated suite of protocols
+            for multimedia conferencing. It covers signaling, registration,
+            admission control, transport, and codecs;
+      \item Scope of SIP: it is a single component. It works with RTP but does not
+            require it. Users can combine it with other protocols and services;
+      \item Origin: H.323 comes from the International Telecommunication Union (ITU)
+            and the telephony world. SIP comes from the IETF and borrows many
+            concepts from HTTP;
+      \item Flavor: SIP has a Web flavor. H.323 has a telephony flavor;
+      \item Design principle: SIP follows the KISS principle (Keep It Simple, Stupid).
+\end{itemize}

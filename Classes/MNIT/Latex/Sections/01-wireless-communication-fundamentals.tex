@@ -1,0 +1,550 @@
+\section{Wireless communication fundamentals}
+\label{sec:01}
+
+This section gives the common background of wireless networking. It covers the
+electromagnetic spectrum, the problems of signal propagation, and the transmission
+of data in wireless systems. It also presents the cellular concept, the key idea of
+current wireless systems.
+
+\subsection{Introduction}
+
+Wireless communication systems are the base of user mobility and network mobility.
+Wireless transmission has three common forms:
+
+\begin{itemize}
+      \item Infrared transmission;
+      \item Radio-based transmission;
+      \item Laser transmission.
+\end{itemize}
+
+\subsubsection{Advantages and disadvantages}
+
+Advantages of wireless transmission:
+
+\begin{itemize}
+      \item Reduced infrastructure: there are no cables to install;
+      \item Reduced costs;
+      \item Faster network deployment;
+      \item User mobility: users move while they stay connected;
+      \item Network mobility: whole networks, for example in a vehicle, can move;
+      \item All geographic scopes: Personal Area Networks (PAN), Local Area Networks
+            (LAN), Wide Area Networks (WAN), and satellite networks.
+\end{itemize}
+
+Disadvantages of wireless transmission:
+
+\begin{itemize}
+      \item Higher Bit Error Rate (BER): the BER is the fraction of received bits that
+            are wrong. It can be as high as $10^{-3}$ on a wireless link. A typical wired
+            link has a BER of $10^{-10}$. These values vary much with the conditions;
+      \item Causes of a high BER: noise, physical obstructions, multipath propagation,
+            and interference;
+      \item Less secure channels: the signal travels in open space, and any receiver in
+            range can listen;
+      \item Licensing: wireless transmission can need a licence or compliance with the
+            rules of spectrum usage.
+\end{itemize}
+
+\subsection{Electromagnetic spectrum}
+
+This subsection explains the physical basis of wireless links. It starts with the
+nature of electromagnetic waves. Then it describes the transmission bands and the
+rules that govern their use.
+
+\subsubsection{Electromagnetic waves}
+
+James Maxwell (UK) predicted electromagnetic waves in 1865. Heinrich Hertz (DE)
+observed them in 1887. Guglielmo Marconi (IT) first used them for transatlantic radio
+transmission in the early 1900s.
+
+An electromagnetic field generates the waves. The movement of electric charges causes
+electric fields. The waves propagate in several media, including the vacuum.
+
+A wave has these parameters:
+
+\begin{itemize}
+      \item Wavelength $\lambda$: the distance between two equal points of the
+            wave, for example two peaks;
+      \item Amplitude: the height of the wave;
+      \item Frequency $f$: the number of wave cycles per second, in hertz
+            ($\mathrm{Hz}$);
+      \item Direction of travel: the direction in which the wave moves.
+\end{itemize}
+
+Wavelength and frequency are linked by the speed of light $c$
+($c \approx 3 \times 10^{8}\,\mathrm{m/s}$):
+
+\[
+c = \lambda f
+\]
+
+Example: for $f = 2.4\,\mathrm{GHz}$, the wavelength is
+$\lambda = 3 \times 10^{8} / 2.4 \times 10^{9} = 0.125\,\mathrm{m}$.
+
+\subsubsection{Transmission bands}
+
+By convention, the spectrum has several transmission bands. In order of increasing
+frequency (from about $10^{6}\,\mathrm{Hz}$ to $10^{21}\,\mathrm{Hz}$), they are radio
+waves, microwaves, infrared, visible light, ultraviolet, X-rays, and gamma rays.
+
+In general, lower frequencies penetrate objects better and reach longer distances. But
+they provide less bandwidth. Higher frequencies give more bandwidth but a shorter range.
+
+\begin{itemize}
+      \item Radio waves: the lowest part of the spectrum. Low frequencies have a long
+            range but cannot give high bandwidth. High-frequency bands have more
+            bandwidth but a shorter range;
+      \item Microwaves: a high-frequency radio band. Objects in their path attenuate
+            them. They normally serve for Line-of-Sight (LoS) communication, in which
+            the transmitter and the receiver see each other;
+      \item Infrared: the band immediately below visible light. It has high attenuation.
+            It serves for short-range systems, normally indoors.
+\end{itemize}
+
+\paragraph{Radio bands.}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Frequency & Band & Main applications \\
+\midrule
+$< 3\,\mathrm{kHz}$ & Extremely Low Frequency (ELF) & Submarine communications \\
+$3$ to $30\,\mathrm{kHz}$ & Very Low Frequency (VLF) & Marine communications \\
+$20$ to $300\,\mathrm{kHz}$ & Long Wave (LW) & AM radio \\
+$300\,\mathrm{kHz}$ to $3\,\mathrm{MHz}$ & Medium Wave (MW) & AM radio \\
+$3$ to $30\,\mathrm{MHz}$ & Short Wave (SW) & AM radio \\
+$30$ to $300\,\mathrm{MHz}$ & Very High Frequency (VHF) & FM radio; TV \\
+$300\,\mathrm{MHz}$ to $3\,\mathrm{GHz}$ & Ultra High Frequency (UHF) &
+TV; cellular telephony \\
+$3$ to $30\,\mathrm{GHz}$ & Super High Frequency (SHF) & Satellites \\
+$30$ to $300\,\mathrm{GHz}$ & Extra High Frequency (EHF) & Satellites; radars \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Microwave bands.}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Frequency & Band & Main applications \\
+\midrule
+$0.4$ to $1.5\,\mathrm{GHz}$ & L & Broadcasting; cellular \\
+$1.5$ to $5.2\,\mathrm{GHz}$ & S & Cellular; wireless LAN \\
+$3.9$ to $6.2\,\mathrm{GHz}$ & C & Satellites \\
+$5.2$ to $10.9\,\mathrm{GHz}$ & X & Fixed wireless; satellites \\
+$10.9$ to $36\,\mathrm{GHz}$ & K & Fixed wireless; satellites \\
+$36$ to $46\,\mathrm{GHz}$ & Q & Fixed wireless \\
+$46$ to $56\,\mathrm{GHz}$ & V & Fixed wireless \\
+$56$ to $100\,\mathrm{GHz}$ & W & Fixed wireless \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Spectrum regulation}
+
+The spectrum is a limited resource. Regulation minimises interference between users.
+The regulators are:
+
+\begin{itemize}
+      \item International: the International Telecommunication Union (ITU) and the
+            European Telecommunications Standards Institute (ETSI);
+      \item National: for example the Federal Communications Commission (FCC) in the
+            USA and ANACOM in Portugal.
+\end{itemize}
+
+A national regulator publishes a frequency allocation chart. The chart of the United
+States (National Telecommunications and Information Administration) assigns every part
+of the spectrum, from very low to very high frequencies, to radio services.
+
+Spectrum management includes these elements:
+
+\begin{itemize}
+      \item Reserved bands: for military use, emergency and public safety services, and
+            other public uses;
+      \item Commercial bands: regulators assign the frequencies by public auction or by
+            other political and commercial policies;
+      \item Unlicensed bands: anyone can use them. Example: $2.4\,\mathrm{GHz}$, used by
+            IEEE 802.11 (Wi-Fi) and Bluetooth;
+      \item Power limits: a maximum power for antennas;
+      \item Other issues: frequency pollution, reservation policies that differ between
+            countries, and the possible future use of whitespace radios (radios that use
+            unused frequencies).
+\end{itemize}
+
+\subsection{Propagation}
+
+This subsection describes how radio signals travel from a sender to a receiver. It
+covers signal loss over distance, frequency shifts from movement, and reflected signal
+paths. It ends with line-of-sight limits and the link between signal strength and data
+rate.
+
+\subsubsection{Free-space path loss}
+
+Path loss is the attenuation of the signal as a function of the distance $r$ between
+the transmitter and the receiver. The received power is proportional to $r^{-2}$.
+The signal spreads over a sphere of area $4\pi r^{2}$, so the power per unit area
+falls with $r^{2}$. Other factors besides distance also affect the received power.
+
+The Friis free-space equation gives the loss for isotropic antennas:
+
+\[
+\frac{P_r}{P_t} = \left(\frac{\lambda}{4\pi r}\right)^{2}
+\]
+
+The loss in decibels (dB) is $L = 10\log_{10}(P_t/P_r)$. A decibel is ten times the
+base-10 logarithm of a power ratio. Examples: ratio $2 \approx 3\,\mathrm{dB}$, ratio
+$10 = 10\,\mathrm{dB}$, ratio $1000 = 30\,\mathrm{dB}$. With $r$ in km and $f$ in MHz:
+
+\[
+L = 20\log_{10}(r) + 20\log_{10}(f) + 32.44\ \mathrm{dB}
+\]
+
+Example: $f = 2400\,\mathrm{MHz}$ and $r = 0.1\,\mathrm{km}$.
+
+\begin{enumerate}
+      \item $20\log_{10}(0.1) = -20\,\mathrm{dB}$;
+      \item $20\log_{10}(2400) = 67.60\,\mathrm{dB}$;
+      \item $L = -20 + 67.60 + 32.44 = 80.04\,\mathrm{dB}$.
+\end{enumerate}
+
+If the distance doubles, the loss increases by $20\log_{10}2 \approx 6\,\mathrm{dB}$.
+
+\subsubsection{Doppler effect}
+
+The Doppler effect comes from the relative movement of the transmitter, the receiver,
+or both. It changes the frequency that the receiver sees. If the transmitter moves
+towards the receiver, the wave fronts are closer together and the received frequency
+is higher. If the transmitter moves away, the wave fronts are farther apart and the
+received frequency is lower.
+
+For a speed $v$ along the line between the two nodes, the shift is
+$f_d = v f / c$. Example: $v = 100\,\mathrm{km/h} = 27.78\,\mathrm{m/s}$ and
+$f = 2\,\mathrm{GHz}$ give
+$f_d = 27.78 \times 2 \times 10^{9} / (3 \times 10^{8}) \approx 185\,\mathrm{Hz}$.
+
+\subsubsection{Multipath propagation}
+
+In multipath propagation, the signal reaches the receiver over paths of different
+lengths. Three phenomena cause the paths:
+
+\begin{itemize}
+      \item Reflection: the wave bounces off a large surface;
+      \item Diffraction: the wave bends around the edge of an obstacle;
+      \item Scattering: the wave spreads in many directions when it hits small objects
+            or rough surfaces.
+\end{itemize}
+
+Multipath has these effects:
+
+\begin{itemize}
+      \item Inter-Symbol Interference (ISI): delayed copies carry energy of previous
+            symbols, and this energy arrives during the detection of the current symbol;
+      \item Fluctuations: the received signal power varies, because the copies add or
+            cancel each other;
+      \item Benefit: multipath is sometimes useful. For example, the signal can reach
+            a receiver that has no direct line of sight.
+\end{itemize}
+
+\subsubsection{Line-of-sight communication and the Fresnel zone}
+
+LoS needs more than a straight line between the antennas. Around the line is an
+ellipsoid-shaped region, the first Fresnel zone. Its radius $r$ at a point $P$ depends
+on the distance $D$ between the antennas and on the distances $d_1$ and $d_2$ from $P$
+to the two antennas. Obstacles that enter this zone degrade the link, even if they do
+not block the straight line. The Earth
+surface and the terrain can enter the zone.
+
+Some technologies, for example laser links, do not suffer from these problems. They
+have their own problems.
+
+\subsubsection{Signal strength and data rate}
+
+A higher Signal-to-Noise Ratio (SNR, written $S/N$) gives a higher potential bit rate.
+With a high SNR, the receiver can separate more signal levels from the noise. Shannon's
+formula gives the limit:
+
+\[
+W = H \log_{2}\left(1 + \frac{S}{N}\right)
+\]
+
+where:
+
+\begin{itemize}
+      \item $W$: the capacity, or maximum bit rate (bit/s);
+      \item $H$: the channel bandwidth (Hz);
+      \item $S/N$: the signal-to-noise power ratio, as a linear ratio and not in dB.
+\end{itemize}
+
+Example: $H = 1\,\mathrm{MHz}$ and $S/N = 30\,\mathrm{dB}$.
+
+\begin{enumerate}
+      \item Convert to a linear ratio: $S/N = 10^{30/10} = 1000$;
+      \item $W = 10^{6} \log_{2}(1001) = 10^{6} \times 9.967$;
+      \item $W \approx 9.97\,\mathrm{Mbit/s}$.
+\end{enumerate}
+
+\subsection{Data transmission}
+
+This subsection shows how a wireless system sends information on a radio carrier. It
+treats analog and digital signals, each with its modulation methods. It ends with the
+methods that let many users share the medium.
+
+\subsubsection{Analog transmission}
+
+Early radio communication systems used analog transmission. An analog signal takes
+continuous values in time. It can take any value between a minimum and a maximum.
+When noise adds to the signal, the receiver cannot separate the two, or can separate
+them only with difficulty. Modulation reduces this limitation.
+
+\subsubsection{Analog modulation}
+
+An analog signal modulates a carrier wave. Modulation modifies one property of the
+carrier. The two examples are:
+
+\begin{itemize}
+      \item Amplitude Modulation (AM): the modulating signal $x(t)$ changes the
+            amplitude of the carrier. The modulated signal is
+            $s(t) = (1 + x(t))\cos(2\pi f t)$, where $f$ is the carrier frequency;
+      \item Frequency Modulation (FM): the modulating signal $x(t)$ changes the
+            frequency of the carrier. The signal is
+            $s(t) = A\cos\left(2\pi f t + \int x(t)\,dt\right)$. FM resists noise
+            better than AM.
+\end{itemize}
+
+\subsubsection{Digital transmission}
+
+A digital signal takes a finite set of values. It changes between levels only at
+specific points in time. Advantages:
+
+\begin{itemize}
+      \item Better resistance to noise: in most cases the receiver can remove the noise
+            completely, because it only decides which of the allowed levels was sent;
+      \item Efficient use of the spectrum: compression techniques reduce the data.
+\end{itemize}
+
+Example, voice coding: the system samples the voice signal strength at regular
+intervals. It rounds each sample to one of 16 levels (0 to 15). Each level becomes a
+4-bit group. The result is a bit stream such as \texttt{1001 1001 1010 0100 0101 0111 1001
+1100 1101 1011 0011 0010}.
+
+\subsubsection{Digital modulation}
+
+Digital modulation converts a bit stream into a continuous-time waveform. The changes
+to the carrier occur at discrete time intervals. There are three basic techniques:
+
+\begin{itemize}
+      \item Amplitude Shift Keying (ASK): binary 1 uses a waveform of amplitude $A_1$,
+            and binary 0 uses amplitude $A_2$. The frequency is fixed;
+      \item Frequency Shift Keying (FSK): binary 1 uses frequency $f_1$, and binary 0
+            uses frequency $f_2$. The amplitude is fixed;
+      \item Phase Shift Keying (PSK): binary 1 uses phase $0$, and binary 0 uses phase
+            $\pi$. The amplitude and the frequency are fixed.
+\end{itemize}
+
+With $M$ different values (amplitudes, frequencies, or phases), each symbol carries
+$\log_2 M$ bits. Example: $M = 4$ gives 2 bits per symbol, so the bit stream
+\texttt{10 01 11 00} needs only four symbols.
+
+It is possible to combine amplitudes, frequencies, and phases to send more bits in each
+physical symbol. Two rates apply:
+
+\begin{itemize}
+      \item Baud rate: the number of symbols per second;
+      \item Bit rate: the number of bits per second.
+\end{itemize}
+
+The Nyquist theorem gives the maximum bit rate $C$ of a channel with bandwidth $B$
+that uses $M$ different symbols:
+
+\[
+C = 2B\log_{2}M
+\]
+
+Example: $B = 3000\,\mathrm{Hz}$ and $M = 4$ give
+$C = 2 \times 3000 \times 2 = 12000\,\mathrm{bit/s}$. This rate cannot exceed the
+Shannon limit, which the SNR imposes.
+
+\subsubsection{Multiple access}
+
+Multiple access techniques let the nodes share the wireless medium. The medium is a
+limited resource, so its use must be maximised. The main techniques are Frequency
+Division Multiple Access (FDMA), Time Division Multiple Access (TDMA), and Code
+Division Multiple Access (CDMA).
+
+\paragraph{FDMA.}
+
+FDMA divides the available bandwidth into frequency channels, one for each user. The
+channels exist for the uplink and for the downlink.
+
+\begin{itemize}
+      \item Channel pairs: in interactive systems, for example cellular, the system
+            allocates channels in pairs. The uplink (user to Base Station, BS) uses the
+            lower frequency. The downlink (BS to user) uses the higher frequency. Lower
+            frequencies suffer less attenuation, so they help the mobile terminal,
+            which has limited power;
+      \item Bandwidth: the uplink and downlink channels can have similar bandwidth.
+            This is good for telephony, where the traffic is symmetric. It is not good
+            for traditional Internet access, where the downlink needs more bandwidth.
+            Today this is less clear, because uploads (photos, video calls) have grown;
+      \item Guard bands: they separate the channels and eliminate inter-channel
+            interference. They lower the utilisation of the spectrum.
+\end{itemize}
+
+\paragraph{TDMA.}
+
+TDMA divides time into slots, and each user transmits in its own slot. There are two
+variants:
+
+\begin{itemize}
+      \item FDD-TDMA (Frequency-Division Duplexing): the uplink and the downlink use
+            different frequency bands. Each band has slots $1$ to $N$;
+      \item TDD-TDMA (Time-Division Duplexing): the uplink and the downlink use the same
+            band at different times. First there are slots $1$ to $N$ for the uplink.
+            Then there are slots $1$ to $N$ for the downlink.
+\end{itemize}
+
+\paragraph{CDMA.}
+
+CDMA comes from the spread spectrum technique, in particular Direct Sequence Spread
+Spectrum. This technique spreads the transmission over a large bandwidth. Thus it
+resists multipath interference. All CDMA-based cellular systems use it.
+
+\begin{itemize}
+      \item Codes: each node has a specific $n$-bit code;
+      \item Simultaneous transmission: all nodes transmit at the same time with their
+            own code;
+      \item Reception: the receiver uses the code to extract the traffic of the user.
+\end{itemize}
+
+\subsection{Cellular networks}
+
+This subsection describes the cellular approach to wireless coverage. It presents the
+basic concept, the system architecture, and the effect of cell size. Then it covers
+channel allocation, user location, and handoff.
+
+\subsubsection{Concept}
+
+AT\&T Bell Labs introduced the cellular concept in the 1960s. Users are located in
+cells. A cell is the area that a Base Station (BS) covers. Neighbouring cells use
+different frequency channels. Cells that are far apart can use the same channels. This
+is frequency reuse. It gives a better use of the spectrum and increases the overall
+capacity of the network.
+
+Example from the slide: three channel sets (1, 2, 3) cover a group of hexagonal cells.
+Each cell has a different set from its neighbours. The same set reappears in cells
+that are not adjacent.
+
+\subsubsection{System architecture}
+
+\begin{itemize}
+      \item Mobile Station (MS): the mobile terminal;
+      \item Base Station (BS): manages the communications of the mobile users in its
+            cell;
+      \item Mobile Switching Centre (MSC): controls a number of BSs. It connects the
+            cellular system to the core network;
+      \item Location databases: the MSCs maintain them. They serve for user location and
+            handoff.
+\end{itemize}
+
+The structure has three levels. The core network connects to the MSCs (MSC 1 to MSC K).
+Each MSC controls several BSs. Each BS serves one cell (Cell 1 to Cell N) with its MSs.
+This terminology comes mostly from 2G cellular systems and is now less common. Other
+names exist, but the concepts still hold.
+
+Each cell has three types of logical channels. The names differ between systems.
+
+\begin{itemize}
+      \item Broadcast channels: carry control information from a BS to all MSs in its
+            cell;
+      \item Paging channels: notify an MS of an incoming call;
+      \item Random access channels: the MSs use them to start calls.
+\end{itemize}
+
+\subsubsection{Cell size trade-offs}
+
+\begin{itemize}
+      \item Bigger cells: lower frequencies give bigger cells. The network needs fewer
+            cells, so the infrastructure costs less. But the maximum number of users is
+            lower. Rural areas are an example of use;
+      \item Smaller cells: they support a higher user density. The infrastructure costs
+            more;
+      \item Microcells and picocells: a microcell covers a few streets or buildings. A
+            picocell covers even less. Operators use them when the user density is high,
+            or when the range and the penetration of the signal are very low.
+\end{itemize}
+
+\subsubsection{Channel allocation}
+
+\begin{itemize}
+      \item Fixed Channel Allocation (FCA): each cell has a fixed set of channels. The
+            use of the spectrum is suboptimal;
+      \item Borrowing Channel Allocation (BCA): a heavily loaded cell asks neighbouring,
+            less loaded cells for additional channels;
+      \item Dynamic Channel Allocation (DCA): all channels are in a common pool. The MSCs
+            assign channels to cells dynamically, according to the load. The use of the
+            spectrum is optimal, but the MSCs become more complex.
+\end{itemize}
+
+\subsubsection{User location}
+
+Each mobile terminal registers with one MSC as its home area. Each MSC keeps two
+databases:
+
+\begin{itemize}
+      \item Home Location Register (HLR): identifies the mobile terminals registered with
+            this MSC and stores their location;
+      \item Visitor Location Register (VLR): has data on the users of other MSCs that are
+            temporarily in the area of this MSC.
+\end{itemize}
+
+Since LTE/4G, these functions are consolidated with others. The LTE Home Subscriber
+Service (HSS) combines the HLR with the Authentication Centre (AuC). This increases the
+security between the network and the terminal (authentication and encryption).
+
+When a call for a mobile terminal arrives:
+
+\begin{enumerate}
+      \item The MSC checks the HLR entry of the terminal;
+      \item If the terminal is in the coverage of its home MSC, the call is established;
+      \item If the terminal is outside this coverage, the call goes to the MSC of the new
+            location;
+      \item The hosting MSC checks its VLR;
+      \item If the terminal is there, the MSC tells the BS to send a paging message
+            (incoming call notification) to the terminal.
+\end{enumerate}
+
+\subsubsection{Handoff}
+
+Handoff (or handover) is the change of BS during a call. It occurs when the terminal
+moves from one cell to another, when the quality of the connection to the BS changes, or
+both.
+
+Handoff is more difficult for users that cross cell boundaries at high speed. It needs
+a fast response from the network. Multilayer cellular networks (microcells inside
+larger cells) can help.
+
+Who takes the handoff decision:
+
+\begin{itemize}
+      \item The MSCs, based on signal measurements that the BSs make (for example in 1st
+            generation systems);
+      \item The MSCs in cooperation with the mobile terminal (for example in some 2nd
+            generation TDMA systems).
+\end{itemize}
+
+There are two types of handoff:
+
+\begin{itemize}
+      \item Soft handoff (make-before-break): the link to the new BS is established before
+            the release of the old link. It ensures availability and reliability. The
+            terminal must communicate with more than one BS at the same time. It is more
+            complex and more expensive, and it needs explicit network features;
+      \item Hard handoff (break-before-make): the link to the old BS is released before
+            the link to the new BS is established. It is simpler and cheaper. Most
+            cellular systems use it. It is good for telephony. It can cause losses in some
+            data applications. In most cases it is fast enough to have no effect on the
+            user or on the performance of the data applications.
+\end{itemize}

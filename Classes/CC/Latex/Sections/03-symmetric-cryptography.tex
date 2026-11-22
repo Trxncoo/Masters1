@@ -1,111 +1,251 @@
 \section{Symmetric Cryptography}
 \label{sec:03}
 
-Symmetric (private-key) cryptography uses the same key to encrypt and decrypt.
-The parties must share the key out-of-band. Security depends on the quality of
-the algorithm and the secrecy of the key.
+Symmetric (private-key) cryptography uses the same key to encrypt and decrypt. It
+is the most widely used form of cryptography. It secures the communication
+between two or more parties that share a secret key. The parties must share the
+key beforehand, and they must share it securely, normally out-of-band. Out-of-band
+means on a different channel, for example face-to-face or on a secure phone line.
+Security depends on the quality of the algorithm and the secrecy of the key.
 
 There are two variants:
 
 \begin{itemize}
-      \item Block ciphers: operate on fixed-size blocks;
-      \item Stream ciphers: operate on a bit stream.
+      \item Block ciphers: operate on fixed-size groups of bits called blocks (for example,
+            128-bit blocks);
+      \item Stream ciphers: operate on a stream of bits, one bit at a time.
 \end{itemize}
 
-\subsection{Classical Techniques}
+\subsection{Classical techniques}
 
 All encryption techniques combine two operations:
 
 \begin{itemize}
-      \item Substitution: maps elements to other elements;
-      \item Transposition: rearranges elements without changing them.
+      \item Substitution: maps the elements of the plaintext to other elements. The elements
+            are letters, numbers, symbols, or bit patterns;
+      \item Transposition: rearranges the elements of the plaintext without changing them.
 \end{itemize}
 
-\subsection{Stream Ciphers}
+Most systems combine the two.
+
+\subsubsection{Substitution techniques}
+
+The earliest known and simplest substitution cipher is the Caesar cipher (see
+Section~\ref{sec:02}). The techniques below are progressively stronger:
+
+\begin{itemize}
+      \item Monoalphabetic cipher (see Section~\ref{sec:02}): its $26!$ keys are more
+            than $4 \times 10^{26}$. An attacker breaks it with the relative frequency
+            of the letters: the most frequent ciphertext letters map to the most
+            frequent letters of the language;
+      \item Polyalphabetic cipher: the key defines a mapping that applies to blocks of
+            characters. Example: the 2-character block ``ab'' maps to ``FK'' and ``ac''
+            maps to ``TB''. This smooths the frequency distribution of the characters and
+            avoids the statistical attack on the monoalphabetic cipher;
+      \item Vigen\`ere cipher: a special case of the polyalphabetic cipher. It applies
+            several independent shift ciphers in sequence. The key is a string of
+            letters. Each plaintext letter shifts by the value of the matching key letter
+            (a = 0, b = 1, \dots, z = 25). Example: the plaintext ``crypto'' with the key
+            ``badbad'' gives ``drbqtr''. The key repeats when it is shorter than the
+            plaintext. The cipher is still open to cryptanalysis. The key and the
+            plaintext have the same letter frequency distribution, so a statistical
+            technique can break it;
+      \item One-time pad (OTP): it uses a random key as long as the message, so the key
+            never repeats. The key encrypts and decrypts one message, and then the parties
+            discard it. Each new message needs a new key of the same length.
+\end{itemize}
+
+The OTP has perfect secrecy. The ciphertext reveals nothing about the plaintext,
+and the probability distribution of the possible plaintexts is independent of
+the ciphertext. Any scheme with perfect secrecy needs at least as much key
+material as plaintext. The OTP is unbreakable, but it has practical problems:
+
+\begin{itemize}
+      \item Random keys: a heavily used system needs millions of random characters on a
+            regular basis. A true random generator is different from a pseudo-random
+            generator;
+      \item Key distribution: for each message, both parties need a key of equal length.
+\end{itemize}
+
+For these reasons, the OTP has limited use. It suits low-bandwidth channels that
+need very high security.
+
+\subsubsection{Transposition techniques}
+
+A transposition technique permutes the plaintext letters:
+
+\begin{itemize}
+      \item Rail fence cipher: write the plaintext as a sequence of diagonals (two rows),
+            and read it as a sequence of rows. Example: ``meet me tomorrow'' gives the
+            first row m, e, m, t, m, r, o and the second row e, t, e, o, o, r, w. The
+            result is MEMTMROETEOORW;
+      \item Matrix transposition: write the plaintext in rows of a matrix. The key
+            gives a number to each column. Read the columns in the order of these
+            numbers. Example (Stallings): ``attack postponed until two am'' is written
+            in 7 columns of 4 rows (padded with x, y, z). With the key 4 3 1 2 5 6 7,
+            the ciphertext is TTNAAPTMTSUOAODWCOIXKLNYPETZ. The slides print the key
+            3 4 2 1 5 6 7, but this ciphertext needs the key 4 3 1 2 5 6 7. One more
+            stage of transposition makes the cipher more secure.
+\end{itemize}
+
+\subsection{Stream ciphers}
 
 A stream cipher processes data of unknown length as a stream. It suits
-real-time applications and constrained environments. A key stream is XORed with
-the data. The security depends on the quality of the pseudo-random generator.
+real-time applications (for example, messaging apps) and constrained
+environments. Its circuits are simple, because it mainly needs the exclusive-or
+(XOR) operation. A key stream of unknown length, normally a pseudo-random bit
+stream, is XORed with the data. The security depends on the quality of the
+pseudo-random generator. Example: RC4 (used in SSL and WEP) is broken because of
+this.
 
-\subsection{Block Ciphers}
+\subsection{Block ciphers}
 
-A block cipher needs the data padded to a multiple of the block size. Its
-security depends on an output that looks like random data.
+A block cipher operates on blocks of fixed size, typically 64 or 128 bits. It needs
+the data padded to a multiple of the block size. Its security depends on an
+output that is indistinguishable from truly random data. The modes of operation
+below define how it processes several blocks.
 
-\subsubsection{Diffusion and Confusion}
+\subsubsection{Diffusion and confusion}
 
-There's two principals to prevent statistical cryptanalysis:
+Claude Shannon introduced two principles to prevent statistical cryptanalysis. They
+are the base of modern block cipher design:
 
 \begin{itemize}
       \item Diffusion: each plaintext element affects many ciphertext elements, so the
             plaintext statistics spread over the ciphertext. Diffusion protects the
-            plaintext;
+            plaintext, because the attacker cannot use statistical analysis;
       \item Confusion: the relationship between the ciphertext and the key is as complex as
-            possible. Confusion protects the key.
+            possible. Confusion protects the key. Even if the attacker learns some
+            statistics of the ciphertext, the way the key produced it is too complex
+            to deduce the key.
 \end{itemize}
 
-\subsubsection{Feistel Structure}
+\subsubsection{Feistel structure}
 
-Most block ciphers alternate between substitutions and permutations. In each
-round the round function $F$ is applied to one half of the data (substitution),
-and then the two halves are swapped (permutation). The same process encrypts
-and decrypts.
+Most symmetric block ciphers use the Feistel structure. Horst Feistel proposed a
+cipher that alternates substitutions and permutations:
+
+\begin{itemize}
+      \item Substitution: each plaintext element or group of elements is replaced by one
+            ciphertext element or group of elements;
+      \item Permutation: no element is added, deleted, or replaced. Only the order of the
+            elements changes.
+\end{itemize}
+
+In each round the round function $F$ is applied to the left half of the data
+(substitution), and then the two halves are swapped (permutation). The same
+process, with the same key, encrypts and decrypts. This makes the implementation
+easier in software and hardware. The design of the Data Encryption Standard (DES)
+follows this strategy.
 
 The parameters are:
 
 \begin{itemize}
       \item Block size: larger gives more security, and lower speed;
       \item Key size: larger gives more security, and can lower speed;
-      \item Number of rounds: more rounds give more security;
-      \item Subkey generation: A more complex algorithm makes cryptanalysis more difficult;
-      \item Ease of analysis: A simple, clear algorithm is easier to analyze for
-            weaknesses.
+      \item Number of rounds: one round gives inadequate security, but more rounds give more
+            security;
+      \item Subkey generation: a more complex algorithm makes cryptanalysis more difficult;
+      \item Ease of analysis: an algorithm that is concise and clear is easier to analyze for
+            weaknesses. This gives a higher level of assurance about its strength.
 \end{itemize}
 
-\subsubsection{Modes of Operation}
+\subsubsection{Modes of operation}
 
-A mode of operation adapts a block cipher to an application. Some modes use an
-Initialization Vector (IV) to make the same plaintext give different
-ciphertexts. The IV does not need to be secret, but it must not be reused with
-the same key.
+A mode of operation is a technique that improves the effect of a cipher or adapts
+it to a type of application. Some modes use an Initialization Vector (IV), a
+block of bits that randomizes the encryption. It makes the same plaintext give
+different ciphertexts. The IV does not need to be secret, but it must not be
+reused with the same key. The modes ECB and CBC also need padding of the last
+block.
+
+Several properties compare the modes, with ECB as the baseline:
+
+\begin{itemize}
+      \item Overhead: the additional operations for encryption and decryption;
+      \item Error recovery: an error in the $i$th ciphertext block affects only a few
+            plaintext blocks, and then the mode resynchronizes;
+      \item Error propagation: an error in the $i$th ciphertext block affects the $i$th
+            and all the following plaintext blocks;
+      \item Diffusion: how the plaintext statistics show in the ciphertext;
+      \item Security: whether the ciphertext blocks leak information about the plaintext
+            blocks.
+\end{itemize}
 
 The modes are:
 
 \begin{itemize}
-      \item ECB: each block is encrypted with the key. Identical plaintext blocks give
-            identical ciphertext blocks. Use only for messages shorter than one block.
-            Needs padding;
+      \item ECB: each block is encrypted independently with the same key. Identical
+            plaintext blocks give identical ciphertext blocks. Use it only for messages
+            shorter than one block (64 bits for 3DES, 128 bits for AES), for example to
+            encrypt a secret key. It lacks diffusion and does not hide data patterns.
+            Example: in an encrypted bitmap image, each pixel colour is encrypted, but
+            identical colours give identical ciphertext, so the shape of the image
+            remains visible;
       \item CBC: each plaintext block is XORed with the previous ciphertext block before
             encryption. The same plaintext block gives different ciphertext blocks.
-            Encryption is sequential, decryption can run in parallel. A one-bit change in
-            the plaintext or IV affects all the following blocks. Needs padding;
-      \item CFB: the previous ciphertext is encrypted, and the output is XORed with the
-            plaintext. Like CBC, but does not need padding;
+            Encryption is sequential, decryption can run in parallel. A one-bit change
+            in the plaintext or IV affects all the following blocks. Decryption with a
+            wrong IV affects only the first plaintext block. It suits messages longer
+            than one block: general-purpose block-oriented transmission and
+            authentication;
+      \item CFB: the input is processed $s$ bits at a time. The previous ciphertext is
+            encrypted, and the output is XORed with the plaintext. Like CBC, encryption
+            cannot run in parallel, changes in the plaintext propagate forever, and
+            decryption can run in parallel. It has an advantage over CBC: the block
+            cipher only runs in encryption mode, and the last block does not need
+            padding. Its typical uses are the same as for CBC;
       \item OFB: like CFB, but the feedback is the encryption output. It makes a block
-            cipher into a stream cipher. It needs a unique IV.
+            cipher into a stream cipher: it generates keystream blocks and XORs them
+            with the plaintext. It works on full blocks. It needs a unique IV (a nonce:
+            an arbitrary number used only once), as CBC and CFB do. Bit errors in the
+            transmission do not propagate: they affect only the matching plaintext block.
+            It suits stream-oriented transmission over a noisy channel, for example
+            satellite communication;
       \item CTR: each plaintext block is XORed with an encrypted counter. The counter
             increases for each block. The initial counter must be a nonce. It can run in
-            parallel and needs only the encryption function.
+            parallel on many blocks, in hardware and software. It needs only the
+            encryption function, so it is simple to implement. It suits
+            general-purpose block-oriented transmission and high-speed requirements.
 \end{itemize}
 
-\subsection{Block Cipher Algorithms}
+\subsection{Block cipher algorithms}
 
-DES and 3DES are the older standards. AES is teh current standard. Other
+DES and 3DES are the older standards. AES is the current standard. Other
 algorithms exist as alternatives.
 
 \subsubsection{DES and 3DES}
 
-DES encrypts 64-bit blocks with a 56-bit key. It has an Initial Permutation
-(IP), 16 Feistel rounds with a different subkey for each round, and a final
-inverse IP. The 56-bit key is vulnerable to brute-force attacks.
+The National Bureau of Standards (now NIST) issued the Data Encryption Standard
+(DES) in 1977 as Federal Information Processing Standard 46. The algorithm is also
+called the Data Encryption Algorithm (DEA). DES was the most widely used
+encryption scheme until AES appeared in 2001. NIST recommended 3DES in 1999.
 
-3DES applies DES three times with different keys. It keeps the existing investment
-in DES software and hardware.
+DES encrypts 64-bit blocks with a 56-bit key. The same steps with the same key
+reverse the encryption. DES has an Initial Permutation (IP), 16 rounds, and a final
+inverse IP. The 16 rounds use both permutation and substitution. The key passes
+through an initial permutation function, and each round gets a different subkey.
+Except for IP and inverse IP, DES has the exact structure of a Feistel cipher. The
+56-bit key is vulnerable to brute-force attacks, so stronger schemes replaced
+DES. There were two approaches: design a new algorithm that resists brute-force
+and cryptanalytic attacks (AES), or keep the investment in DES software and
+equipment by using multiple encryption with several keys (3DES).
+
+3DES applies DES three times to the same plaintext with different keys.
 
 \subsubsection{AES}
 
-AES is a substitution-permutation network, not a Feister cipher. The block size
-is 128 bits. The key size sets the number of rounds:
+The Advanced Encryption Standard (AES) is a symmetric block cipher published by
+NIST. NIST selected it with three criteria:
+
+\begin{itemize}
+      \item Security: for example, a 128-bit key;
+      \item Cost: computational efficiency and storage requirement;
+      \item Implementation: flexibility and simplicity, so that it runs on any platform.
+\end{itemize}
+
+AES is a substitution-permutation network, not a Feistel cipher. The block size
+is 128 bits. The key size (128, 192, or 256 bits) sets the number of rounds:
 
 \begin{itemize}
       \item 128 bits: 10 rounds;
@@ -113,16 +253,80 @@ is 128 bits. The key size sets the number of rounds:
       \item 256 bits: 14 rounds.
 \end{itemize}
 
-The 16-byte input blocks goes into a $4x4$ byte state matrix. The key expands
-to N+1 round keys of $4x4$ bytes.
+The 16-byte input block is copied into a $4 \times 4$ byte state matrix. Each round
+modifies this matrix. The key expands to $N+1$ round keys of $4 \times 4$ bytes,
+where $N$ is the number of rounds.
 
 The first step is AddRoundKey. Each round then applies these transformations:
 
 \begin{itemize}
-      \item SubBytes: Non-linear substitution. An S-box replaces each byte. The first 4
-            bits select the row and the last 4 bits select the column;
-      \item ShiftRows: Cyclic left shit: row 1 by 1 place, row 2 by 2 places, row 3 by 3
-            places, Row 0 does not move;
-      \item MixColumns: Multiplies each column with a fixed matrix;
-      \item AddRoundKey: XOR of the round key with the state.
+      \item SubBytes: non-linear substitution. An S-box replaces each byte. The S-box is a
+            $16 \times 16$ table that contains a permutation of all 256 possible 8-bit
+            values. The leftmost 4 bits select the row and the rightmost 4 bits select the
+            column;
+      \item ShiftRows: cyclic left shift of the rows. Row 0 does not move, row 1 moves by 1
+            place, row 2 by 2 places, and row 3 by 3 places;
+      \item MixColumns: multiplies each of the 4 columns with one fixed matrix;
+      \item AddRoundKey: bitwise XOR of the round key with the state.
+\end{itemize}
+
+\subsubsection{Security of AES}
+
+The AES authors showed an attack on 6 rounds. Later work improved it to 7 rounds
+(128-bit key), 8 rounds (192-bit key), and 9 rounds (256-bit key). The known
+attacks are only theoretical, not practical. AES is still an excellent choice: it
+is free, standardized, efficient, and highly secure.
+
+Example: the server of LinkedIn uses the cipher suite
+\texttt{TLS\_AES\_256\_GCM\_SHA384}. This means AES with a 256-bit key, Galois
+Counter Mode (GCM) for authentication, and a SHA hash function for message
+integrity. The command \texttt{openssl s\_client -connect host:443 -msg -trace}
+shows this suite.
+
+\subsubsection{Other block ciphers}
+
+\begin{itemize}
+      \item IDEA (International Data Encryption Algorithm): the commercial PGP program uses
+            it for data encryption;
+      \item TEA (Tiny Encryption Algorithm): very fast and very simple, and optimized for
+            32-bit processors. Extensions exist, for example XTEA;
+      \item Serpent: an AES finalist, but slower than AES. It is similar in structure to AES
+            with 32 rounds. The best known attack covers only 12 rounds. It is highly
+            robust;
+      \item Twofish: an AES finalist, designed by Bruce Schneier. It is popular with the
+            open-source community and independent software vendors. It uses the same Feistel
+            structure as DES, with 16 rounds. The best known attack covers 8 rounds;
+      \item Camellia: defined in ISO/IEC 18033-3:2010 and RFC 3713, and used in TLS. It has
+            128-bit blocks and 24 rounds. It is a Feistel network with FL-functions;
+      \item CAST-128 (CAST5): defined in RFC 2144. It has 64-bit blocks, a key of up to 128
+            bits, and 12 or 16 rounds. The slides call it a substitution-permutation
+            network like DES. In fact, DES and CAST-128 are both Feistel ciphers;
+      \item CAST-256 (CAST6): defined in RFC 2612. It has 128-bit blocks and a key of 128
+            to 256 bits;
+      \item RC6: 128-bit blocks and a key of 128 to 2040 bits.
+\end{itemize}
+
+\subsubsection{Other stream ciphers}
+
+\begin{itemize}
+      \item Salsa20: designed by Daniel Bernstein. It is an Add-Rotate-XOR (ARX) algorithm
+            with 20 rounds and a key of 128 or 256 bits. It is faster than AES;
+      \item ChaCha20: designed by Daniel Bernstein. It improves Salsa20 and is used in
+            protocols such as TLS and SSH. It suits software profiles. With Poly1305 (RFC
+            7539) it gives authenticated encryption;
+      \item SNOW 2.0: defined in ISO/IEC 18033-4, with a key of 128 or 256 bits. Mobile
+            communications use it;
+      \item Trivium: it suits hardware profiles, because it works on constrained devices;
+      \item A5/1 and A5/2: mobile communications (GSM) use them. They are not considered
+            secure;
+      \item RC4: the broken stream cipher above. The WEP protocol, the initial security
+            of Wi-Fi, used it.
+\end{itemize}
+
+Example: the server of Instagram selects this TLS cipher suite:
+
+\begin{itemize}
+      \item Name: \texttt{TLS\_CHACHA20\_POLY1305\_SHA256};
+      \item Meaning: ChaCha20 for encryption, Poly1305 for authentication, and SHA-256 for
+            message integrity.
 \end{itemize}

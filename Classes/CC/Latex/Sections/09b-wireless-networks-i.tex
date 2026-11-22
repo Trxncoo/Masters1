@@ -1,0 +1,471 @@
+\section{Wireless networks I}
+\label{sec:09b}
+
+This section explains the security of wireless networks. It starts with the risks and
+the protection methods. Then it presents the Wi-Fi Alliance, the IEEE 802.11
+standards, and 802.1X authentication. It ends with the security schemes WPA2 and WPA3,
+EAP, RADIUS, and Wi-Fi in Linux.
+
+\subsection{Wireless security}
+
+A wireless network sends data through the air. A wired network sends data through
+a cable. The air is easier to attack than a cable.
+
+\subsubsection{Why wireless networks have more risk}
+
+Four factors make the security risk of wireless networks higher than the risk of
+wired networks:
+
+\begin{itemize}
+      \item Channel: wireless networking uses broadcast communications. Eavesdropping and
+            jamming are easier than on wired networks. Wireless networks are also more
+            vulnerable to active attacks that use weaknesses of the communication
+            protocols;
+      \item Mobility: wireless devices are far more portable and mobile than wired
+            devices. This mobility causes a number of risks;
+      \item Resources: some wireless devices, such as smartphones and tablets, have a
+            sophisticated operating system but limited memory and processing resources.
+            With these resources they must counter threats such as denial of service and
+            malware;
+      \item Accessibility: some wireless devices, such as sensors and robots, can stay
+            unattended in remote or hostile locations. This greatly increases their
+            vulnerability to physical attacks.
+\end{itemize}
+
+\subsubsection{Wireless networking components}
+
+A wireless network has three components. The endpoint is the user device, for
+example a laptop. The access point (AP) is the device that connects endpoints to
+the network. The wireless medium is the radio path between them.
+
+\subsubsection{Wireless network threats}
+
+These threats exist in wireless networks:
+
+\begin{itemize}
+      \item Accidental association: wireless LANs of companies can be close to each other.
+            Their transmission ranges overlap. A user who wants to connect to one LAN
+            can connect by mistake to an AP of a neighboring network;
+      \item Malicious association: an attacker configures a wireless device to look like a
+            legitimate AP (a fake AP). The attacker steals passwords from legitimate users.
+            Then the attacker enters a wired network through a legitimate AP;
+      \item Ad hoc networks: these are peer-to-peer networks between wireless computers
+            with no AP between them. They are a security threat because they have no
+            central point of control;
+      \item Nontraditional networks: personal network Bluetooth devices, barcode readers,
+            and handheld personal digital assistants (PDAs) are a risk for both
+            eavesdropping and spoofing;
+      \item Identity theft (MAC spoofing): an attacker eavesdrops on network traffic. The
+            attacker finds the Media Access Control (MAC) address of a computer with
+            privileges and uses it. A MAC address identifies a network interface. Here
+            MAC does not mean message authentication code;
+      \item Man-in-the-middle attack: the attacker makes a user and an AP believe that they
+            talk to each other. In fact, the communication goes through an intermediate
+            attacking device;
+      \item Denial of service (DoS): the attacker continually sends protocol messages to an
+            AP or to another accessible wireless port. The messages consume system
+            resources. This attack is easy in a wireless environment, because the attacker
+            can direct messages at the target easily;
+      \item Network injection: the attacker targets APs that receive unfiltered network
+            traffic, such as routing protocol messages or network management messages.
+\end{itemize}
+
+\subsubsection{Securing wireless transmissions}
+
+The principal threats to wireless transmission are eavesdropping, altering or
+inserting messages, and disruption. Two types of countermeasure stop
+eavesdropping:
+
+\begin{itemize}
+      \item Signal-hiding techniques: turn off the broadcast of the Service Set Identifier
+            (SSID) by the APs. The SSID is the name of the wireless network. Also assign
+            cryptic names to SSIDs. Reduce the signal strength to the lowest level that
+            still gives the required coverage. Put the APs in the interior of the building,
+            away from windows and exterior walls;
+      \item Encryption and authentication protocols: encryption is effective against
+            eavesdropping only if the encryption keys are secure.
+\end{itemize}
+
+\subsubsection{Securing wireless access points}
+
+The main threat for APs is unauthorized access to the network. The principal
+protection is the IEEE 802.1X standard for port-based network access control. It
+gives an authentication mechanism for devices that want to attach to a LAN or a
+wireless network. It prevents rogue APs and other unauthorized devices from
+becoming insecure backdoors.
+
+\subsection{Wi-Fi Alliance}
+
+The first 802.11 standard with broad industry acceptance was 802.11b. The
+Wireless Ethernet Compatibility Alliance (WECA) is an industry consortium formed
+in 1999. It was later renamed the Wi-Fi (Wireless Fidelity) Alliance. It created
+a test suite that certifies the interoperability of 802.11 products. The term
+Wi-Fi first named the certified 802.11b products. It now also covers 802.11g
+products.
+
+The Wi-Fi Alliance names the versions in this way:
+
+\begin{itemize}
+      \item Wi-Fi 4: 802.11n (the slides write only 802.11);
+      \item Wi-Fi 5: 802.11ac;
+      \item Wi-Fi 6: 802.11ax;
+      \item Wi-Fi 6E: 802.11ax in the 6 GHz band;
+      \item Wi-Fi 7: 802.11be;
+      \item Wi-Fi 8: 802.11bn.
+\end{itemize}
+
+\subsubsection{Wi-Fi security certifications}
+
+The Wi-Fi Alliance developed certification procedures for the IEEE 802.11 security
+standards. They are named Wi-Fi Protected Access (WPA):
+
+\begin{itemize}
+      \item WPA2 (2004): it includes all the features of IEEE 802.11i;
+      \item WPA3 (2018): it has these features. Personal security uses 128-bit encryption.
+            Enterprise security uses 192-bit encryption. Simultaneous Authentication of
+            Equals (SAE) replaces the pre-shared key (PSK). Enhanced Open is a mode for
+            open networks. Wi-Fi Easy Connect enables authentication with a QR code. WPA3
+            also has other features, such as transition modes.
+\end{itemize}
+
+\subsection{IEEE 802.11 wireless LAN overview}
+
+IEEE 802 is a committee that develops standards for a wide range of local area
+networks (LANs). In 1990, the committee formed a new working group, IEEE 802.11.
+Its charter is to develop a protocol and transmission specifications for wireless
+LANs (WLANs). Since then, the demand for WLANs at different frequencies and data
+rates has grown fast.
+
+\subsubsection{Protocol stack}
+
+The 802.11 protocol stack has three layers:
+
+\begin{itemize}
+      \item Logical Link Control (LLC): flow control and error control. These functions are
+            general to IEEE 802;
+      \item Medium Access Control (MAC): assembling data into frames, addressing, error
+            detection, and medium access (general to IEEE 802). It also gives reliable data
+            delivery and wireless access control protocols (specific to 802.11);
+      \item Physical: encoding and decoding of signals, bit transmission and reception, and
+            the transmission medium (general to IEEE 802). It also defines the frequency
+            band and the wireless signal encoding (specific to 802.11).
+\end{itemize}
+
+\subsubsection{BSS and ESS}
+
+A basic service set (BSS) is a group of wireless stations that run the same MAC
+protocol. A BSS can be isolated. It can also connect to a backbone distribution
+system (DS) through an AP. The extended service set (ESS) is two or more BSSs
+connected by a DS. It appears as a single logical LAN to the LLC level.
+
+\subsubsection{Services}
+
+IEEE 802.11 defines nine services. The wireless LAN needs them to give the
+functions of a wired LAN. Table~\ref{tab:09b-services} shows the provider and the
+purpose of each service.
+
+\begin{table}[h]
+      \centering
+      \begin{tabular}{lll}
+            \toprule
+            Service            & Provider            & Used to support         \\
+            \midrule
+            Association        & Distribution system & MSDU delivery           \\
+            Authentication     & Station             & LAN access and security \\
+            Deauthentication   & Station             & LAN access and security \\
+            Disassociation     & Distribution system & MSDU delivery           \\
+            Distribution       & Distribution system & MSDU delivery           \\
+            Integration        & Distribution system & MSDU delivery           \\
+            MSDU delivery      & Station             & MSDU delivery           \\
+            Privacy            & Station             & LAN access and security \\
+            Reassociation      & Distribution system & MSDU delivery           \\
+            \bottomrule
+      \end{tabular}
+      \caption{IEEE 802.11 services. MSDU is MAC service data unit.}
+      \label{tab:09b-services}
+\end{table}
+
+Two services handle the distribution of messages in a DS:
+
+\begin{itemize}
+      \item Distribution: the primary service that stations use to exchange MAC protocol
+            data units (MPDUs). It applies when the MPDUs must cross the DS to go from a
+            station in one BSS to a station in another BSS;
+      \item Integration: it transfers data between a station on an IEEE 802.11 LAN and a
+            station on an integrated IEEE 802.x LAN. It does the address translation and
+            media conversion that the exchange needs.
+\end{itemize}
+
+\subsubsection{Association-related services}
+
+The distribution service must know the AP that serves the destination station.
+Then it can deliver a message in the DS. The transition type depends on the
+mobility of the station:
+
+\begin{itemize}
+      \item No transition: the station is stationary, or it moves only inside the direct
+            communication range of the stations of one BSS;
+      \item BSS transition: the station moves from one BSS to another BSS in the same ESS.
+            The addressing must recognize the new location of the station to deliver data;
+      \item ESS transition: the station moves from a BSS in one ESS to a BSS in another ESS.
+            802.11 cannot guarantee the maintenance of upper-layer connections. A
+            disruption of service is likely.
+\end{itemize}
+
+Three services keep the association between a station and the AP in its current
+BSS:
+
+\begin{itemize}
+      \item Association: it creates the initial association between a station and an AP;
+      \item Reassociation: it moves an established association from one AP to another AP.
+            A mobile station can then move from one BSS to another;
+      \item Disassociation: a station or an AP sends it to announce that an existing
+            association ends.
+\end{itemize}
+
+\subsection{IEEE 802.1X port-based authentication}
+
+IEEE 802.1X controls the access of a device to a network. Some slides write
+802.11x, but the standard is 802.1X. It has these entities:
+
+\begin{itemize}
+      \item Supplicant (STA): the client that requests authentication, for example a
+            laptop;
+      \item Authenticator: the device that gives the data link between the supplicant and
+            the network, for example an AP or a switch;
+      \item Authentication server (AS): a trusted server. It checks if a connection can be
+            authenticated. It uses RADIUS or the Extensible Authentication Protocol
+            (EAP).
+\end{itemize}
+
+A port access entity (PAE) exists in all the entities. In a BSS or ESS, the
+stations are the supplicants and each AP is an authenticator. The AS is
+connected to the DS.
+
+The access control approach has these elements:
+
+\begin{itemize}
+      \item Authentication protocol: it is EAP;
+      \item Transport: EAP over LAN (EAPOL) normally runs between the STA and the AP. The
+            Remote Authentication Dial-In User Service (RADIUS) runs between the AP and the
+            AS;
+      \item Controlled port: it allows the exchange of protocol data units (PDUs) between a
+            supplicant and other systems on the LAN only if the current state of the
+            supplicant authorizes the exchange;
+      \item Uncontrolled port: it allows the exchange of PDUs between the supplicant and the
+            AS, whatever the authentication state of the supplicant.
+\end{itemize}
+
+\subsection{IEEE 802.11i wireless LAN security}
+
+WLANs need robust security services and mechanisms. Three security solutions
+exist:
+
+\begin{itemize}
+      \item Wired Equivalent Privacy (WEP): the privacy part of the 802.11 standard. It
+            has major weaknesses and was soon found to be weak;
+      \item Wi-Fi Protected Access (WPA): a set of security mechanisms that removes most
+            802.11 security issues. The IEEE 802.11i task group promulgated it as a Wi-Fi
+            standard. It is based on the state of 802.11i at the time of adoption;
+      \item Robust Security Network (RSN): the final form of the 802.11i standard. It is
+            complex. The Wi-Fi Alliance certifies vendors under the WPA2 program.
+\end{itemize}
+
+IEEE 802.11i covers only the secure communication between the STA and the AP. A
+higher layer must give end-to-end security. It uses 802.1X port-based network
+access control, and EAP gives the authentication. The supplicant is the wireless
+station. The authenticator is the AP. The authentication server is a separate
+server or it is inside the AP.
+
+\subsubsection{Phases of operation}
+
+IEEE 802.11i has five phases:
+
+\begin{enumerate}
+      \item Discovery: between the STA and the AP;
+      \item Authentication: between the STA, the AP, and the AS;
+      \item Key management: between the STA, the AP, and the AS;
+      \item Protected data transfer: between the STA and the end station, through the AP;
+      \item Connection termination: between the STA and the AP.
+\end{enumerate}
+
+\subsubsection{Key hierarchies}
+
+Two types of key exist. Pairwise keys protect the communication between a pair of
+devices, typically a STA and an AP. Group keys protect multicast communication,
+in which one STA sends MPDUs to several STAs.
+
+The pairwise key hierarchy has these keys:
+
+\begin{itemize}
+      \item Pre-shared key (PSK): 256 bits. It comes from an out-of-band path and a
+            user-defined cryptoid;
+      \item AAA key (AAAK or MSK): at least 256 bits. It comes from the EAP method
+            authentication;
+      \item Pairwise master key (PMK): 256 bits. It comes from the PSK or from the AAA key
+            after EAP authentication or PSK. A truncation can be necessary;
+      \item Pairwise transient key (PTK): 384 bits for CCMP or 512 bits for TKIP. It is
+            derived from the PMK during the four-way handshake. A pseudo-random function
+            that uses HMAC-SHA-1 does the derivation. Three keys are components of the PTK;
+      \item EAPOL key confirmation key (KCK): 128 bits;
+      \item EAPOL key encryption key (KEK): 128 bits;
+      \item Temporal key (TK): 128 bits for CCMP or 256 bits for TKIP.
+\end{itemize}
+
+The group key hierarchy has these keys:
+
+\begin{itemize}
+      \item Group master key (GMK): 256 bits. The AS generates it. It changes periodically
+            or if it is compromised;
+      \item Group temporal key (GTK): 40 or 104 bits for WEP, 128 bits for CCMP, or 256 bits
+            for TKIP. It changes based on policy, for example after a disassociation or a
+            deauthentication.
+\end{itemize}
+
+\subsubsection{Four-way handshake and group key handshake}
+
+The four-way handshake creates the PTK. At the start, the 802.1X controlled port
+of the AP is blocked. A nonce is a random number that is used once. The messages
+are \texttt{EAPOL-Key} frames:
+
+\begin{enumerate}
+      \item The AP sends message 1 with the \texttt{Anonce} (unicast). It delivers a nonce to
+            the STA, so the STA can generate the PTK;
+      \item The STA sends message 2 with the \texttt{Snonce} and a message integrity code
+            (MIC), in unicast. It delivers another nonce, so the AP can also generate the
+            PTK. It shows the AP that the STA is alive. It ensures that the PTK is fresh and
+            that no man in the middle exists;
+      \item The AP sends message 3 (install PTK, unicast, MIC). It shows the STA that the
+            authenticator is alive. It ensures that the PTK is fresh and that no man in the
+            middle exists;
+      \item The STA sends message 4 (unicast, MIC). It is an acknowledgement of message 3. It
+            has no cryptographic function. It ensures the reliable start of the group key
+            handshake.
+\end{enumerate}
+
+Then the controlled port of the AP is unblocked for unicast traffic. The group
+key handshake follows:
+
+\begin{enumerate}
+      \item The AP sends message 1 (\texttt{GTK}, MIC). It delivers a new GTK to the STA. The
+            AP encrypts the GTK before it sends it, and the whole message has integrity
+            protection. The STA decrypts the GTK and installs it for use;
+      \item The STA sends message 2 (MIC). It is only an acknowledgement to the AP. The AP
+            installs the GTK.
+\end{enumerate}
+
+\subsubsection{Protected data transfer}
+
+IEEE 802.11i defines two schemes that protect the data in 802.11 MPDUs:
+
+\begin{itemize}
+      \item Temporal Key Integrity Protocol (TKIP): it needs only software changes in
+            devices that use WEP. It gives message integrity with a message integrity code
+            (MIC). It gives data confidentiality, because it encrypts the MPDU and the MIC;
+      \item Counter Mode-CBC MAC Protocol (CCMP): it is for newer 802.11 devices that have
+            the hardware for it. It gives message integrity with CTR mode and CBC-MAC. It
+            gives data confidentiality with AES.
+\end{itemize}
+
+\subsection{WPA3}
+
+WPA3 has these operating modes:
+
+\begin{itemize}
+      \item WPA3-Personal only mode: the AP is a BSS that supports only
+            WPA3-Personal. The STA connects with only WPA3-Personal;
+      \item WPA3-Personal transition mode: the AP is a BSS that supports
+            WPA3-Personal and WPA2-Personal. The STA connects with WPA3-Personal or
+            WPA2-Personal;
+      \item WPA3-Enterprise only mode: the AP is a BSS that supports only
+            WPA3-Enterprise. The STA connects with only WPA3-Enterprise;
+      \item WPA3-Enterprise transition mode: the AP is a BSS that supports
+            WPA3-Enterprise and WPA2-Enterprise. The STA connects with one of these
+            two modes;
+      \item WPA3-Enterprise 192-bit mode: the AP is a BSS that supports only
+            WPA3-Enterprise with 192 bits. It does not support other modes. The STA
+            connects with only WPA3-Enterprise with 192 bits.
+\end{itemize}
+
+The Enterprise modes do not allow insecure modes such as WEP and TKIP.
+
+WPA3 also has these mechanisms:
+
+\begin{itemize}
+      \item WIFI URI: it gives the credentials to connect to a network in a QR code. It works
+            only for networks that use passwords and for open networks (without
+            authentication). It is convenient but not secure;
+      \item Privacy extensions: a STA can randomize its MAC address with a pseudo-random
+            number generator, if the AP does not advertise a MAC address policy. The STA
+            should construct a unique MAC address for each SSID.
+\end{itemize}
+
+\subsection{Extensible Authentication Protocol}
+
+The Extensible Authentication Protocol (EAP, RFC 3748) is an authentication
+framework. It is mainly for enterprises and advanced environments. It carries
+different authentication mechanisms: passwords, certificates, smart cards, and SIM
+cards.
+
+EAP works at the data link layer, in IEEE 802 and PPP. It does not need IP. It
+supports duplicate elimination and retransmission. Only the lower layers support
+fragmentation. The authentication exchange has these steps:
+
+\begin{enumerate}
+      \item The authenticator sends a request to authenticate the peer. This request is a
+            kind of challenge;
+      \item The peer sends a reply to a valid request;
+      \item The authenticator sends an additional request packet;
+      \item The conversation continues until the authentication succeeds or fails.
+\end{enumerate}
+
+When EAP connects to other protocols, such as RADIUS or Diameter, it gives the
+full AAA. EAP relies on the master session key (MSK). The EAP server, mainly the
+AAA server, establishes it. The MSK is for key derivation. It does not protect
+data.
+
+\subsubsection{EAP methods}
+
+These authentication methods exist:
+
+\begin{itemize}
+      \item EAP-MD5: it uses the MD5 hash function for authentication. It cannot generate
+            keys;
+      \item EAP-PWD: it uses a password to derive the required keys;
+      \item EAP-TLS: it uses certificates for mutual authentication;
+      \item EAP-TTLS: tunneled TLS;
+      \item EAP-PEAP: protected EAP. It puts EAP inside a TLS channel;
+      \item EAP-SIM and EAP-AKA: they use SIM-based credentials from mobile networks. AKA is
+            Authentication and Key Agreement;
+      \item EAP-LEAP: a vendor-specific or legacy method. It is deprecated and not secure;
+      \item EAP-MSCHAPv2: the Microsoft implementation of MS-CHAPv2;
+      \item EAP-FAST: Flexible Authentication via Secure Tunneling;
+      \item EAP-TEAP: Tunnel Extensible Authentication Protocol. It aims to replace FAST and
+            PEAP. It allows several authentication methods in one TLS tunnel.
+\end{itemize}
+
+\subsection{RADIUS}
+
+The Remote Authentication Dial-In User Service (RADIUS, RFC 2865) gives
+authentication, authorization, and accounting. It works over UDP in a
+challenge/response model. It defines a series of attributes for authentication and
+authorization. It supports different service types: Login, Framed (for example
+PPP), Administrative, and others.
+
+RFC 6929 defines extensions, for example in type-length-value (TLV) format. TLV
+gives the flexibility to implement specific policies in a standard way. RADIUS
+was designed mainly for dial-up connections. For this reason, telecommunication
+operators used it and still use it.
+
+\subsection{Wi-Fi in Linux}
+
+hostapd is a user space daemon for APs and authentication servers. It supports
+these functions:
+
+\begin{itemize}
+      \item IEEE 802.11 AP management;
+      \item IEEE 802.1X, WPA, WPA2, WPA3, and EAP authenticators;
+      \item RADIUS client;
+      \item EAP server;
+      \item RADIUS authentication server.
+\end{itemize}

@@ -1,0 +1,384 @@
+\section{Containers ecosystem}
+\label{sec:04}
+
+This section explains why containers replace many Virtual Machines (VMs). It compares
+containers with VMs and with microservices. It then describes Docker images and
+registries, and the Kubernetes container manager with its main concepts and
+deployment patterns.
+
+\subsection{Why Virtual Machines are too heavy}
+
+Server consolidation puts many virtual servers on one physical machine. The classic VM
+still carries a complete Operating System (OS) for each VM. This has a cost:
+
+\begin{itemize}
+      \item License: each OS needs a license. This is a capital expense (CapEx);
+      \item Overhead: each OS uses its own compute and storage resources;
+      \item Maintenance: each OS needs updates and care. This is an operating expense
+            (OpEx).
+\end{itemize}
+
+The ``VM tax'' is the added CapEx, the added OpEx, and the additional resources for each
+VM. Modern services make the tax worse. Designers split them into a large number of
+small services called microservices, and each one would need its own VM.
+
+\subsection{Containers compared with processes and VMs}
+
+The solution is to run many applications in the same VM and to share the OS. Three
+approaches exist:
+
+\begin{itemize}
+      \item Process: has an isolated address space. It has no isolation for files and
+            networking. It is lightweight;
+      \item VM: has an isolated address space, isolated files, and isolated networking. It
+            is heavyweight;
+      \item Container: has an isolated address space, isolated files, and isolated
+            networking. It is lightweight.
+\end{itemize}
+
+Container-based applications share the OS and its overhead, but:
+
+\begin{itemize}
+      \item they cannot interfere with each other;
+      \item they cannot access the resources of each other without explicit permission;
+      \item they have their own file system, data, and networking.
+\end{itemize}
+
+In a VM stack, each application and its binaries and libraries (bins/lib) run on a guest
+OS. A hypervisor (Section~\ref{sec:03}) sits between the guest OSs and the
+infrastructure. In a container stack, the applications and their libraries run on a
+container engine. The container engine runs on one OS, which runs on the infrastructure
+(laptop, server, or cloud). The question is whether the industry moves from ``fat
+servers'' to ``thin servers'' to ``thin services''.
+
+\subsubsection{Properties that containers keep from VMs}
+
+\begin{itemize}
+      \item Completeness: a container comes with all the files and data that it needs to
+            run;
+      \item Scalability: several copies can run on the same machine or on different
+            machines;
+      \item Portability: the same image runs on a personal machine, in a private data
+            centre, or in the cloud;
+      \item Resource control: the designer restricts or does not restrict OS resources at
+            container build time;
+      \item Isolation: for example, the Linux command \texttt{ps} in a container shows only
+            the processes of that container;
+      \item Mobility: a container can stop, be saved, and move to another machine or run
+            later.
+\end{itemize}
+
+\subsubsection{Comparison}
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Criterion & VM & Container \\
+\midrule
+Image size & 3 times the size & Size \\
+Boot time & $> 10\,\mathrm{s}$ & $\approx 1\,\mathrm{s}$ \\
+Compute overhead & $> 10\,\%$ & $< 5\,\%$ \\
+Disk I/O overhead & $> 50\,\%$ & Negligible \\
+Isolation & Good & Fair \\
+OS flexibility & Excellent & Poor \\
+Management & Excellent & Improving over time \\
+Support for legacy applications & Medium & Generally poor \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The source is M. K. Weldon, ``The Future X Network: A Bell Labs Perspective'' (CRC Press,
+2016). Current values can differ, but the relative comparison is still valid.
+
+\subsection{Containers and the microservices paradigm}
+
+A microservice architecture builds one application from many small, independent services.
+Containers are an ideal partner for scalable microservice architectures:
+
+\begin{itemize}
+      \item Stateless: containers were originally intended to be stateless. This is not
+            mandatory. A stateless container keeps no local data between requests;
+      \item Ephemeral: a container can exist for a task and go away when the task ends.
+            This is not mandatory;
+      \item Few processes: a container typically has one process or a few. This is the
+            ideal design for microservices;
+      \item Dynamic scaling: orchestration engines such as Kubernetes add or remove
+            containers to scale the environment up and down. Scaling is much harder when
+            a container has local state.
+\end{itemize}
+
+\subsubsection{From monolith to microservices}
+
+The example is an image sharing application. In the monolithic design, the application
+has a web server, an application server, and a database. The application server holds
+all functions: login, photo upload, like, comment, profile, logging, photo processing,
+and friend requests.
+
+In the redesign, the web front end, an iOS app, and an Android app all call one API
+service. The API service calls the microservices. Each microservice has its own database
+(DB1 to DBn), and a separate team (Team 1 to Team n) can own each one.
+
+The advantages of the microservice approach are:
+
+\begin{itemize}
+      \item Autonomy: a team upgrades a microservice independently of other systems. A
+            microservice iterates as fast as it needs;
+      \item Polyglot stacks: the technologies can differ for each microservice. Other
+            services see a microservice as a black box;
+      \item Reusable components: other projects in the organisation can use a microservice;
+      \item Granular scalability: only the microservices that need more capacity scale.
+\end{itemize}
+
+\subsection{VMs, Linux Containers, and Docker}
+
+Linux Containers (LXC) combine two Linux kernel features. Control groups (cgroups) limit
+and account for the resources of a group of processes. Namespaces isolate what the
+processes can see. Together they give applications an isolated environment. LXC runs only
+inside Linux hosts. All LXC containers share the kernel of the Linux host OS, and each
+has its own user space.
+
+Docker is a cross-platform solution for Linux, Windows, and Mac OS. It can use LXC as one
+of its execution drivers. It adds image management and deployment services. In a Docker
+host, the Docker Engine runs on the host OS, and the containers share the host OS.
+
+Docker also provides:
+
+\begin{itemize}
+      \item Portable deployment: the same package deploys across machines;
+      \item Versioning: Docker has git-like functions. It tracks successive versions of a
+            container, shows the difference between versions, commits new versions, and
+            rolls back;
+      \item Component reuse: a user builds new images on packages that already exist. For
+            example, several machines can all need Apache and a MySQL database. The user
+            creates a base image with these two items, and then builds each new machine
+            from it;
+      \item Shared libraries: public registries hold useful containers that other users
+            upload. Examples are Docker Hub (public), Amazon Elastic Container Registry
+            (private), and the Google Cloud container registry (private).
+\end{itemize}
+
+\subsection{Images, containers, registries, and layers}
+
+\begin{itemize}
+      \item Image: a standalone, executable package. It includes everything that the
+            software needs: code, runtime libraries, and configuration files. It gives the
+            file system and the metadata for a container. Examples of metadata are
+            environment variables and the initial working directory;
+      \item Container: a process that the OS isolates from the rest of the system through
+            abstractions. The level of isolation is controllable, and a container can
+            access host resources. Its file system content comes from an image. A
+            container is the runtime instance of an image. It is what the image becomes in
+            memory when it runs.
+\end{itemize}
+
+\subsubsection{Registries}
+
+Containers are built from images, and a container can be saved as an image. A registry
+stores images. Examples are:
+
+\begin{itemize}
+      \item a local registry on the same host;
+      \item the Docker Hub registry, which is shared globally;
+      \item a private registry on Docker.com.
+\end{itemize}
+
+Docker downloads a component that is not in the local registry from the specified
+location. This makes it easier to integrate third-party components into an application.
+The user only keeps the URL of the image in a public repository. This has implications
+for supply chain risk: the user must trust the code that comes from a third party.
+
+\subsubsection{Layers}
+
+\begin{itemize}
+      \item Build: an image has several layers, and Docker builds it layer by layer;
+      \item Inspection: Docker commands show the layers of an image;
+      \item Identity: each layer has its own 256-bit hash;
+      \item Sharing: many containers share layers;
+      \item Example: first Alpine Linux is installed, then Nginx, then the static files.
+\end{itemize}
+
+The image layers are read-only. A container adds one writable (r/w) container layer on
+top of them.
+
+\subsection{Container management}
+
+The Docker command line interface (CLI) is good for a developer. It does not suit
+production. Manual management needs a login to each host and a start command on each
+host:
+
+\begin{verbatim}
+$ ssh host1
+host1# docker run container
+$ ssh host2
+host2# docker run container
+$ ssh host3
+host3# docker run container
+\end{verbatim}
+
+Each host (or VM) has a Linux kernel, a Docker Engine, and containers.
+
+Container orchestrators solve this problem. After the user builds and pushes the
+containers, the orchestrator runs them across a pool of resources. For example:
+
+\begin{verbatim}
+$ kubectl scale deployment <name> --replicas=3
+\end{verbatim}
+
+The orchestrator provides load balancing, health checks, log aggregation and access, and
+a developer API for the containers.
+
+\subsection{Kubernetes}
+
+Kubernetes (K8s) is a container manager. The architecture has a master and several
+nodes. The master runs the API server, the scheduler, the controller manager, and etcd.
+Each node has the infrastructure, an OS, a container runtime, the kubelet, the
+kube-proxy, and its containers (C1, C2, and so on). An overlay network (for example
+Flannel, OpenVSwitch, or Weave) connects the containers. A physical network connects the
+master and the nodes.
+
+\subsubsection{Example: a 3-tier e-commerce application}
+
+The application has three tiers: a web front end, an API back end, and a database. The
+database stays outside Kubernetes for now. The user builds images for the front end and
+the back end, for example with Dockerfiles and \texttt{docker build}. The application
+already runs in a local environment, for example with Docker Compose. The deployment on
+Kubernetes has these goals:
+
+\begin{enumerate}
+      \item run 5 containers with the image \texttt{atseashop/api:v1.3};
+      \item put an internal load balancer in front of these containers;
+      \item run 10 containers with the image \texttt{atseashop/webfront:v1.3};
+      \item put a public load balancer in front of these containers;
+      \item on Black Friday the traffic spikes: grow the cluster and add containers;
+      \item for a new release, replace the containers with the image
+            \texttt{atseashop/webfront:v1.4}. The application keeps processing requests
+            during the upgrade, and Kubernetes updates the containers one at a time.
+\end{enumerate}
+
+\subsubsection{Proxying and load balancing strategies}
+
+A load balancer spreads requests across several servers. The strategies are:
+
+\begin{itemize}
+      \item Round-robin: sends one request to each server in turn;
+      \item Leastconn: selects the server with the fewest established connections;
+      \item Source-based: selects the server from the client source address. The same
+            client then reaches the same server. This helps when the server keeps session
+            state for the client;
+      \item URI: selects the server from the content of the Uniform Resource Identifier
+            (URI);
+      \item Hdr: selects the server from an HTTP request header;
+      \item First: fills one server first, and then starts to fill the next.
+\end{itemize}
+
+Two questions are open for discussion. The first is the difference between L4 and L7
+load balancing and proxying. An L4 balancer decides from transport-layer data (IP
+addresses and ports). An L7 balancer decides from application-layer data (for example
+URI and headers). L7 is more flexible, but it needs more processing. The second
+question is what happens if the proxy fails. The proxy is then a single point of
+failure unless a redundant proxy exists. Section~\ref{sec:05} describes this
+solution.
+
+\subsubsection{Other functions of Kubernetes}
+
+\begin{itemize}
+      \item Autoscaling: straightforward for CPU, more complex for other metrics;
+      \item Resource management and scheduling: reserves CPU and RAM for containers and
+            applies placement constraints;
+      \item Advanced automated rollout patterns: blue/green deployment and canary
+            deployment;
+      \item Batch jobs: one-off jobs, parallel jobs, and cron-style periodic execution;
+      \item Fine-grained access control: defines what each user can do on which
+            resources;
+      \item Stateful services: databases, message queues, and similar services;
+      \item Operators: automate complex tasks, for example database replication and
+            failover.
+\end{itemize}
+
+\subsubsection{Blue/green deployment}
+
+\begin{itemize}
+      \item Environments: two separate but identical environments exist. The blue
+            environment runs the current application version. The green environment runs
+            the new version;
+      \item Test: the changes are installed on the non-live server. Tests through the
+            private network verify that the changes work as expected;
+      \item Switch: after verification, the non-live server is swapped with the live
+            server. The changes are then live;
+      \item Rollback: if anything goes wrong, traffic routes back to the previous live
+            server. This is a quick return to the previous state.
+\end{itemize}
+
+\subsubsection{Canary deployment}
+
+\begin{itemize}
+      \item Progressive rollout: traffic is split between the version already deployed and
+            the new version. The new version goes to a subset of users before it goes to
+            all users;
+      \item Purpose: the partial release shows that the new version is reliable before
+            full delivery;
+      \item Steps: the number of users sent to the new version grows gradually. For
+            example: canary-25, canary-50, canary-75, stable.
+\end{itemize}
+
+\subsubsection{Hardware abstraction}
+
+Kubernetes hides the infrastructure from the application. The application sees
+load balancers, routes, and DNS above Kubernetes. Below Kubernetes, three abstractions
+exist:
+
+\begin{itemize}
+      \item Storage: hides the storage type, for example Amazon Elastic Block Store (EBS),
+            Network File System (NFS), or Google File System (GFS);
+      \item Machine: hides whether the machine is a VM or a physical machine;
+      \item Network: hides the network layers, L2 and L3.
+\end{itemize}
+
+\subsubsection{Architecture components}
+
+\begin{itemize}
+      \item Pod: the smallest deployable unit of computing that a user creates and manages
+            in Kubernetes. A pod is a group of one or more containers. They have shared
+            storage and network resources and a specification for how to run the
+            containers;
+      \item Kubelet: the primary node agent. It runs on each node;
+      \item Kube-proxy: the Kubernetes network proxy. It runs on each node;
+      \item Kube API server: the entry point of the control plane. The master side
+            also has the scheduler, the controller manager, the cloud controller (which
+            links Kubernetes to the cloud provider), and etcd, the key-value store.
+\end{itemize}
+
+The user describes the application in a YAML (``YAML Ain't Markup Language'') application
+specification. The user sends it to the API on the master. The master then tells the
+kubelet of each node to run the pods. Each node pulls the images from a registry, and the
+container runtime (here Docker) runs the containers inside the pods.
+
+\subsubsection{Services}
+
+Pods get new IP addresses when they restart. A service gives a group of pods one stable IP
+address. In the example, the frontend service has IP \texttt{1.1.1.1}. It sends traffic
+to three pods: POD1 (\texttt{2.1.1.1}), POD2 (\texttt{2.1.1.2}), and POD3
+(\texttt{2.1.1.3}). The backend service has IP \texttt{1.1.1.2} and sends traffic to one
+pod (\texttt{2.1.1.4}).
+
+\subsubsection{Deployment controller}
+
+A deployment controller keeps the number of pods at the value in the specification. The
+example application has the label \texttt{app: televendcloud}. With
+\texttt{replicas: 1}, the controller starts one pod with one container on one node
+(NODE 1). With
+\texttt{replicas: 3}, three pods run, normally one on each of NODE 1, NODE 2, and NODE 3.
+If a node fails (NODE 3 in the example), the controller starts a new pod on a healthy
+node. NODE 2 then runs two pods, and the application keeps three replicas.
+
+\subsection{Other container managers}
+
+\begin{itemize}
+      \item Apache Mesos;
+      \item Azure Service Fabric;
+      \item Amazon Elastic Kubernetes Service (EKS);
+      \item Amazon Elastic Container Service (Amazon ECS);
+      \item Docker Swarm;
+      \item Red Hat OpenShift.
+\end{itemize}

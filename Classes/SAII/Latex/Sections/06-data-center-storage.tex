@@ -1,0 +1,561 @@
+\section{Data center storage}
+\label{sec:06}
+
+This section covers how a data center stores and protects data. It starts with
+Redundant Array of Independent Disks (RAID), which protects data against disk
+failure. It then describes intelligent storage systems and the three ways to
+connect servers to storage: Direct Attached Storage (DAS), Storage Area Network
+(SAN), and Network Attached Storage (NAS).
+
+\subsection{Protecting data with RAID}
+
+RAID combines several Hard Disk Drives
+(HDDs) into one logical unit called a RAID set. RAID gives more performance,
+more protection, or both. The main levels are RAID 0, RAID 1, nested RAID, RAID 3,
+RAID 4, RAID 5, and RAID 6. Each level uses one or more of three techniques:
+
+\begin{itemize}
+      \item Striping: the system splits data into pieces and spreads the pieces across
+            the disks. Several disks then work at the same time;
+      \item Mirroring: the system writes the same data to two or more disks;
+      \item Parity: the system stores extra information that rebuilds the data of one
+            failed disk.
+\end{itemize}
+
+\subsubsection{RAID 0: striping}
+
+RAID 0 stripes data across all the HDDs of the RAID set.
+
+\begin{itemize}
+      \item Stripe size: the size of one piece of data on one disk. For software RAID, the
+            host sets it. For hardware RAID, it depends on the vendor;
+      \item Performance: when the number of drives increases, performance improves. The
+            array reads or writes more data at the same time;
+      \item Use: applications that need high Input/Output (I/O) throughput;
+      \item Protection: none. If one drive fails, the data is lost and the array is not
+            available.
+\end{itemize}
+
+\subsubsection{RAID 1: mirroring}
+
+RAID 1 writes the stored data to different HDDs. This gives several copies of the
+data, usually two.
+
+\begin{itemize}
+      \item Redundancy: the data is fully duplicated, and recovery from a disk failure is
+            fast;
+      \item Cost: the needed storage capacity is $2\times$ the amount of stored data;
+      \item Use: mission-critical applications that cannot lose data.
+\end{itemize}
+
+\subsubsection{Nested RAID (RAID 10)}
+
+RAID 10 is also called RAID 1+0 or striped mirror. The system first mirrors the
+data. It then stripes both copies across several HDDs of the RAID set.
+
+Typical applications are high-load Online Transaction Processing (OLTP) and
+databases that need high I/O, random access, and high availability.
+
+\subsubsection{Parity}
+
+Parity is a redundancy value computed with the bitwise exclusive OR (XOR)
+operation. The XOR of two bits is 1 when the bits differ, and 0 when they are
+equal. The parity drive stores the XOR of the data drives. XOR of the parity with
+all surviving data drives gives the data of the failed drive.
+
+Example with 4+1 drives (four data drives and one parity drive). The data drives
+hold \texttt{10100}, \texttt{10110}, \texttt{00111}, and \texttt{10110}. The
+parity is the XOR of the four values:
+
+\[
+10100 \oplus 10110 \oplus 00111 \oplus 10110 = 10011
+\]
+
+Step by step: $10100 \oplus 10110 = 00010$; $00010 \oplus 00111 = 00101$;
+$00101 \oplus 10110 = 10011$.
+
+Drive 2 fails. The system XORs the surviving drives and the parity:
+
+\[
+10100 \oplus ? \oplus 00111 \oplus 10110 = 10011
+\]
+
+Step by step: $10100 \oplus 00111 = 10011$; $10011 \oplus 10110 = 00101$;
+$00101 \oplus 10011 = 10110$. So $? = 10110$, which is the lost data.
+
+\subsubsection{RAID 3}
+
+RAID 3 uses striping for performance and parity for fault tolerance.
+
+\begin{itemize}
+      \item Striping level: byte level;
+      \item Parity: stored on one dedicated drive. The system reconstructs the data if a
+            drive fails;
+      \item Synchronized disks: all disks work together on every access, which improves
+            performance;
+      \item Use: applications with large sequential data access, such as video
+            streaming.
+\end{itemize}
+
+The slide figure has four data drives and one parity drive. Data drive $i$ holds
+the pieces \texttt{A}$i$, \texttt{B}$i$, \texttt{C}$i$, and \texttt{D}$i$
+($i = 0$ to $3$), and the figure calls it stripe $i$. The parity drive holds one
+parity for each row: \texttt{A}, \texttt{B}, \texttt{C}, and \texttt{D}.
+
+\subsubsection{RAID 4}
+
+RAID 4 stripes data across all disks except the parity disk.
+
+\begin{itemize}
+      \item Striping level: block level;
+      \item Parity: stored on a dedicated disk;
+      \item Independent access: unlike RAID 3, each data disk works on its own. The system
+            can read or write one data element on one disk. It does not need to read
+            or write a whole stripe.
+\end{itemize}
+
+\subsubsection{RAID 5}
+
+RAID 5 differs from RAID 4 only in the parity location. RAID 4 uses a dedicated
+parity drive. RAID 5 distributes the parity across all disks. This removes the
+write bottleneck of the single parity drive.
+
+Typical applications are messaging, medium-performance media serving, and
+Relational Database Management System (RDBMS) implementations with optimized data
+access.
+
+\subsubsection{RAID 6}
+
+RAID 6 is RAID 5 with a second parity element, so it has two parities. It
+survives the failure of two disks in the RAID group. In the 5-disk example, each
+stripe holds three data blocks and two parity blocks (\texttt{p} and
+\texttt{q}). The parity blocks are on different disks in each stripe.
+
+\subsubsection{Usable capacity}
+
+Let $n$ be the number of drives and $C$ the capacity of one drive. The usable
+capacity depends on the RAID level.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+RAID level & Usable capacity & Failures survived \\
+\midrule
+RAID 0 & $nC$ & 0 \\
+RAID 1 (two copies) & $nC/2$ & 1 per mirror pair \\
+RAID 10 & $nC/2$ & 1 per mirror pair \\
+RAID 3, 4, 5 & $(n-1)C$ & 1 \\
+RAID 6 & $(n-2)C$ & 2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Example with $n=6$ drives of $C=4\,\mathrm{TB}$:
+
+\begin{itemize}
+      \item RAID 0: $6 \times 4 = 24\,\mathrm{TB}$;
+      \item RAID 10: $6 \times 4 / 2 = 12\,\mathrm{TB}$;
+      \item RAID 5: $(6-1) \times 4 = 20\,\mathrm{TB}$;
+      \item RAID 6: $(6-2) \times 4 = 16\,\mathrm{TB}$.
+\end{itemize}
+
+RAID 1 stores two copies, so $2\times$ the data needs $2\times$ the capacity. To
+store $10\,\mathrm{TB}$ with RAID 1, the system needs $2 \times 10 = 20\,\mathrm{TB}$
+of raw disk. The overhead of RAID 5 with
+$n=6$ is $1/6 \approx 17\%$ of the raw capacity. The overhead of RAID 6 with $n=6$
+is $2/6 \approx 33\%$.
+
+\subsubsection{Hot spare}
+
+A hot spare is an unused HDD in a RAID array. It temporarily replaces a failed
+HDD of a RAID set.
+
+\begin{itemize}
+      \item Replacement of the failed drive, option 1: the hot spare takes the place of the
+            failed drive permanently. The administrator must then configure a new hot
+            spare on the array;
+      \item Replacement of the failed drive, option 2: the system copies the data from the
+            hot spare to the new HDD. The hot spare then returns to the idle state and
+            waits for the next failed drive;
+      \item Size: a hot spare must be large enough to hold the data of the failed drive;
+      \item Number: some systems use several hot spares to improve data availability;
+      \item Activation: a hot spare can be automatic or user initiated.
+\end{itemize}
+
+A hot spare does not add to the usable capacity. For example, 7 drives of
+$4\,\mathrm{TB}$ with one hot spare and RAID 5 on the other 6 drives give
+$(6-1) \times 4 = 20\,\mathrm{TB}$.
+
+\subsection{Intelligent storage systems}
+
+An intelligent storage system is a RAID array with these properties:
+
+\begin{itemize}
+      \item Optimized I/O: it is highly optimized for I/O processing;
+      \item Cache: it has a large amount of cache to improve I/O performance;
+      \item Operating environment: it provides intelligent cache management, array
+            resource allocation, connectivity for heterogeneous hosts, and advanced
+            array-based local and remote replication.
+\end{itemize}
+
+It has four key elements: front end, cache, back end, and physical disks. Data
+flows from the host through the connectivity (for example, a Fibre Channel (FC)
+SAN) to the front end, then to the cache, then to the back end, and then to the
+disks.
+
+\subsubsection{Front end}
+
+The front end is the interface between the storage system and the host. It has
+front-end ports and front-end controllers.
+
+\begin{itemize}
+      \item Front-end ports: they connect hosts to the system. They have processing logic
+            that runs the transport protocol for the storage connection, for example
+            Small Computer System Interface (SCSI), FC, or Internet SCSI (iSCSI);
+      \item Front-end controllers: they route data to and from the cache through the
+            internal data bus. When the cache receives write data, the controller
+            sends an acknowledgement to the host;
+      \item Command queuing: the front-end controllers use command queuing
+            algorithms to optimize I/O processing. The algorithm decides the order in
+            which the controller runs the received commands. This reduces the
+            movement of the drive heads and improves disk performance.
+\end{itemize}
+
+\subsubsection{Cache}
+
+The physical disks are the slowest components of the system. The cache isolates
+the hosts from the mechanical delays of the disks.
+
+\begin{itemize}
+      \item Access time: access to a physical disk usually takes a few milliseconds. Access
+            to the cache takes less than one millisecond;
+      \item Writes: the system places write data in the cache and writes it to disk
+            later.
+\end{itemize}
+
+\paragraph{Protecting cache data.} A cache failure on a read causes no problem,
+because a replica of the data is on disk. A cache failure on a write risks data
+loss, because the data is not yet on disk. Two techniques protect the cache:
+
+\begin{itemize}
+      \item Cache mirroring: the system holds each write in two different memory locations
+            on two independent memory cards. This introduces coherency problems
+            (the two copies must stay equal);
+      \item Cache vaulting: a power failure exposes the cache to the loss of uncommitted
+            data. On power failure, battery power writes the cache content to a set of
+            physical disks.
+\end{itemize}
+
+\subsubsection{Back end}
+
+The back end has back-end ports and back-end controllers. The physical disks
+connect to the back-end ports.
+
+\begin{itemize}
+      \item Back-end controller: it communicates with the disks for reads and writes. It
+            also provides some limited temporary data storage;
+      \item Algorithms: the algorithms on the back-end controllers give error detection
+            and correction, and the RAID function;
+      \item Resilience: the system can use several controllers and dual-ported disks for
+            resilience and load balancing.
+\end{itemize}
+
+The slides repeat command queuing under the back-end title. The slide text still
+places it on the front-end controllers.
+
+\subsubsection{Physical disks}
+
+The physical disks connect to the back end. Typical interfaces are SCSI, FC, and
+Serial Advanced Technology Attachment (SATA).
+
+\subsubsection{Logical Unit Numbers}
+
+A physical drive, or a group of RAID-protected drives, can be split into logical
+volumes. A Logical Unit Number (LUN) identifies one logical unit or logical
+volume. The host sees each LUN as a disk.
+
+\subsection{Direct Attached Storage}
+
+DAS is a digital storage system attached directly to a
+server or workstation, without a storage network in between. Applications access
+the storage directly with block-level access protocols. A block-level protocol
+reads and writes fixed-size blocks of a disk, and it has no notion of files.
+
+DAS can be internal or external:
+
+\begin{itemize}
+      \item Internal DAS: the internal disk of a laptop, desktop, or server. Its capacity and
+            space are limited;
+      \item External DAS: a storage unit that servers on the same rack can share. It
+            has fewer limits on distance and device count than internal DAS. It gives
+            centralized management of the storage devices.
+\end{itemize}
+
+\subsubsection{Connectivity and management}
+
+\begin{itemize}
+      \item Internal DAS connectivity: ATA/Integrated Drive Electronics (ATA/IDE),
+            SATA, and parallel SCSI;
+      \item External DAS connectivity: serial SCSI (parallel SCSI only for short
+            distances) and FC;
+      \item Management: this covers LUN creation, file system layout, and data
+            addressing. Internal DAS uses disk partitioning (volume management) and
+            the file system layout. External DAS uses management on the disk array.
+\end{itemize}
+
+\subsubsection{Benefits and limitations}
+
+Benefits:
+
+\begin{itemize}
+      \item Local data: it is suitable for local data provisioning;
+      \item Simplicity: deployment and management are quick and simple in small
+            environments;
+      \item Cost: Capital Expenditure (CAPEX) is relatively low.
+\end{itemize}
+
+Limitations:
+
+\begin{itemize}
+      \item Scalability: it is limited by the number of connection ports to hosts, the
+            number of addressable disks, and the distance limits;
+      \item Maintenance: internal DAS needs downtime for maintenance;
+      \item Sharing: the ability to share resources, such as an array front-end port or
+            storage space, is limited. This creates islands of storage pools that are
+            over-used or under-used. Each DAS is shared across a limited number of
+            servers, at most.
+\end{itemize}
+
+\subsection{Small Computer System Interface}
+
+SCSI is the family of standards that most storage systems use to send commands to
+disks. The slides discuss it only at a high level. The family has command sets for
+each device type, for example block commands for disks and stream commands for
+tapes. It has one SCSI Architecture Model (SAM) and primary commands for all
+devices. It runs over many transports, for example parallel SCSI, FC, iSCSI, Serial
+Attached SCSI (SAS), Universal Serial Bus (USB), and Peripheral Component
+Interconnect Express (PCIe).
+
+\subsubsection{SCSI-3 architecture}
+
+The SCSI-3 architectural model has three layers and a common access method:
+
+\begin{itemize}
+      \item Command protocol: commands common to all devices. It has SCSI primary commands
+            and SCSI specific commands;
+      \item Transport layer: standard rules for device communication and information
+            sharing. Examples are the SCSI-3 protocol, the Fibre Channel protocol, the
+            serial bus protocol, and the generic packetized protocol;
+      \item Physical layer: the details of the physical interface, such as the electrical
+            and optical signaling methods and the data transfer modes. Examples are
+            the SCSI-3 parallel interface, the IEEE serial bus, and Fibre Channel;
+      \item Common access method: it applies across the layers.
+\end{itemize}
+
+\subsubsection{Initiators, targets, and addressing}
+
+\begin{itemize}
+      \item SCSI initiator device: it issues commands to target devices. Example: a SCSI
+            host adapter;
+      \item SCSI target device: it runs the commands from initiators. Example: SCSI
+            disks;
+      \item Command Descriptor Block (CDB): each device request contains a CDB. The CDB holds
+            the command to run, and the command and control parameters.
+\end{itemize}
+
+A SCSI address has three parts: the initiator ID (0 to 15), the target ID (0 to
+15), and the LUN (logical device number). In the example, a host has a Host Bus
+Adapter (HBA) as initiator controller \texttt{c0}. The storage array has a
+front-end port as target \texttt{t0}. The array shows three LUNs as storage
+volumes. The host addresses them as follows:
+
+\begin{itemize}
+      \item Storage volume 1: \texttt{c0t0d0};
+      \item Storage volume 2: \texttt{c0t0d1};
+      \item Storage volume 3: \texttt{c0t0d2}.
+\end{itemize}
+
+\subsection{Networked storage}
+
+DAS has limited scalability. The limits are the number of connection ports to
+hosts, the number of addressable disks, and the distance. Networked storage
+removes these limits. It shares storage devices with servers outside the local
+rack, and it improves the scale and efficiency of management operations. It has
+two forms: SAN and NAS. A SAN can be an FC SAN or an IP-based SAN, for example
+iSCSI or Fibre Channel over Ethernet (FCoE).
+
+\subsubsection{Storage Area Network}
+
+A SAN is a dedicated high-speed network of servers and shared storage devices.
+
+\begin{itemize}
+      \item Access: block-level data access, as in DAS;
+      \item Consolidation: it consolidates storage resources, with fewer distance
+            restrictions and more devices;
+      \item Scalability: it scales to hundreds or thousands of devices;
+      \item Technologies: the popular technologies are Fibre Channel and iSCSI.
+\end{itemize}
+
+\paragraph{Fibre Channel speeds.} The native FC variants are in the table below.
+Throughput is full duplex, so it counts both directions. The line
+rate is in gigabaud (Gbaud), the number of signal changes per second. The table
+uses MB/s, not Mbps like Ethernet.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Name & Throughput (MB/s) & Line rate (Gbaud) & Market availability \\
+\midrule
+1GFC & 200 & 1.0625 & 1997 \\
+2GFC & 400 & 2.125 & 2001 \\
+4GFC & 800 & 4.25 & 2004 \\
+8GFC & 1,600 & 8.5 & 2005 \\
+16GFC & 3,200 & 14.025 & 2011 \\
+32GFC & 6,400 & 28.05 & 2016 \\
+128GFC & 25,600 & $4 \times 28.05$ & 2016 \\
+256GFC & 51,200 & $4 \times 57.8$ & 2019 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Example: 8GFC has $1{,}600\,\mathrm{MB/s}$ full duplex, so $800\,\mathrm{MB/s}$ in
+each direction. One direction is $800 \times 8 = 6{,}400\,\mathrm{Mbit/s}$, which
+is $6.4\,\mathrm{Gbit/s}$. Each step of the 1GFC to 32GFC series doubles the
+throughput. 128GFC is 4 lanes of 32GFC ($4 \times 6{,}400 = 25{,}600$). 256GFC is
+4 lanes of 64GFC ($4 \times 12{,}800 = 51{,}200$).
+
+Fibre Channel cabling: the front end uses optical fibre. The back end uses serial
+copper cables.
+
+\paragraph{Key components of a SAN.} A SAN has servers, a network infrastructure, and
+storage. These split into the following components.
+
+\begin{itemize}
+      \item Node ports: they are on hosts (for example servers), storage, and tape
+            libraries. A server has a Host Bus Adapter (HBA). The storage has front
+            ends;
+      \item Cabling: copper cables (back end, and short-distance front end), and
+            single-mode or multi-mode optical fibre for longer front-end distances;
+      \item Interconnecting devices: see below;
+      \item Storage arrays: see below;
+      \item SAN management software.
+\end{itemize}
+
+The interconnecting devices are:
+
+\begin{itemize}
+      \item Direct connection: point-to-point communication without a device between the
+            nodes;
+      \item Hubs: they work like a token ring in an arbitrated loop, named Fibre Channel
+            Arbitrated Loop (FC-AL). The port count is low. The maximum is 127, and the
+            usual count is much lower;
+      \item Switches: they are equivalent to Ethernet switches. They have a large address
+            space of $2^{24}$ addresses (about 16.7 million). The topology is called
+            Fibre Channel Switched Fabric (FC-SW);
+      \item Directors: this is a commercial term for a switch with a modular design,
+            typically 128 or more ports.
+\end{itemize}
+
+There are two types of storage array:
+
+\begin{itemize}
+      \item High-end arrays (active-active): they have many controllers and a large cache.
+            The host performs I/O to its LUNs across any available path;
+      \item Midrange arrays (active-passive): they have a small number of controller and
+            cache units, for example two controllers. The host performs I/O to its
+            LUNs across the active paths. The passive paths are only for failover.
+\end{itemize}
+
+\subsubsection{Network Attached Storage}
+
+NAS is the file-sharing of a classic Local Area Network (LAN), taken to the next
+level. It shares storage resources over Ethernet or IP.
+
+\begin{itemize}
+      \item Access: file-level data access and sharing. This is the key difference from SAN.
+            The protocols are Network File System (NFS) or Common Internet File System
+            and Server Message Block (CIFS/SMB);
+      \item Hardware: low-cost custom-built storage servers, or specialized NAS devices;
+      \item Cost: typically lower than SAN, because of scale economies and lower-cost PC
+            and Ethernet components;
+      \item Scalability and availability: scalable and highly available when using
+            clustering, up to SAN levels;
+      \item Security: it can integrate higher-level security, such as user-based
+            Authentication, Authorization, and Accounting (AAA). The slides ask if this is
+            an advantage;
+      \item Management: centralized storage and management, up to SAN levels;
+      \item Overhead: in theory higher than SAN, because Ethernet and IP features are not
+            necessary for storage applications, and file-level access replaces
+            block-level access.
+\end{itemize}
+
+The key components of NAS are the file-sharing protocols, the IP network, and the
+NAS devices.
+
+\subsubsection{IP-based SAN}
+
+An IP-based SAN mixes the advantages of SAN and IP-based NAS. It builds a SAN on a
+lower-cost Ethernet/IP network. It uses block-level data access, like FC, in place
+of file-level access. The three technologies are iSCSI, FCoE, and Fibre Channel
+over IP (FCIP). The possible overhead, compared with FC, can be offset by the lower
+cost and higher speed of general-purpose network equipment.
+
+\paragraph{iSCSI.} iSCSI carries SCSI over IP.
+
+\begin{itemize}
+      \item Host side: IP encapsulation uses a traditional Ethernet Network Interface Card
+            (NIC) with software, or a specialized Ethernet NIC with an iSCSI initiator;
+      \item Storage side: the same applies. Professional storage arrays typically use
+            specialized hardware;
+      \item Transport: it carries block-level messages over IP, in TCP/IP packets;
+      \item Gateways: gateways to FC are possible.
+\end{itemize}
+
+The key components of iSCSI are:
+
+\begin{itemize}
+      \item iSCSI host initiators: a host computer that uses a NIC or an iSCSI HBA to
+            connect to storage. It may need iSCSI initiator software;
+      \item iSCSI targets: a storage array with an embedded iSCSI-capable network port,
+            or an FC-iSCSI bridge;
+      \item LAN for the IP storage network: interconnected Ethernet switches or routers.
+            They are general-purpose or iSCSI-optimized.
+\end{itemize}
+
+\paragraph{FCoE.} FCoE encapsulates FC frames in
+high-speed Ethernet (10 Gigabit Ethernet and above).
+
+\begin{itemize}
+      \item Principle: similar to iSCSI, it sends block commands over Ethernet. It lets
+            local network technologies and equipment converge and be shared;
+      \item Host adapters: specialized hardware called Converged Network Adapters
+            (CNAs), which combine a NIC and an HBA, or common NIC cards with HBA
+            software.
+\end{itemize}
+
+\paragraph{FCIP.} Fibre Channel over IP (FCIP) bridges or tunnels FC over IP. Both
+end points are FC. Its purpose differs from iSCSI and FCoE.
+
+\begin{itemize}
+      \item Goal: it extends the range of native FC, and it does not reduce cost;
+      \item Distance: it allows larger distances over IP links and networks;
+      \item Multi-site: it supports multi-site infrastructures, for example for failover.
+\end{itemize}
+
+\paragraph{Protocol stacks.} The slides compare the stacks. All stacks carry SCSI from
+the operating system and applications. The slides discuss this only at a high level.
+
+\begin{itemize}
+      \item Native FC: the Fibre Channel Protocol (FCP) runs on FC at 1, 2, 4, 8, and
+            $10\,\mathrm{Gbit/s}$;
+      \item iSCSI: iSCSI runs on TCP, on IP, on Ethernet at 1, 10, and above
+            $\mathrm{Gbit/s}$;
+      \item FCIP and iFCP: FCP runs over FCIP or over Internet FCP (iFCP), on TCP, on
+            IP, on Ethernet;
+      \item FCoE: FC runs on FCoE over Data Center Ethernet (DCE) at 10, 40, and
+            $100\,\mathrm{Gbit/s}$;
+      \item SRP: the SCSI Remote Direct Memory Access (RDMA) Protocol runs on InfiniBand
+            (IB) at 10 and $20\,\mathrm{Gbit/s}$.
+\end{itemize}

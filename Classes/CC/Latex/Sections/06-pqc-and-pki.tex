@@ -9,21 +9,23 @@ PKI.
 \subsection{Post-Quantum Cryptography}
 
 Quantum computers can break the public key cryptography that people use today.
-This section explains the threat, the hard problems that resist it, and the new
+This subsection explains the threat, the hard problems that resist it, and the new
 algorithms.
 
 \subsubsection{Why PQC is necessary}
 
-Quantum computers will "break" classic public key cryptography. This applies to
+Quantum computers will ``break'' classic public key cryptography. This applies to
 the systems that use the factorization of large numbers (products of primes)
-and to the systems that use elliptic curves. We need mathematical problems that
-a quantum computer cannot solve easily. Quantum computing can also affect
-symmetric key cryptography, but new symmetric algorithms are not necessary for
-the time being.
+and to the systems that use elliptic curves. We need more complex mathematical
+problems that a quantum computer cannot solve easily in the foreseeable future.
+Quantum computing can also affect symmetric key cryptography, but new symmetric
+algorithms are not necessary for the time being.
 
-NIST defines the goal of PQC. The goal is to develop cryptographic systems that
-are secure against quantum and classical computers. The systems must also work
-with the existing communications protocols and networks.
+The National Institute of Standards and Technology (NIST) defines the goal of
+Post-Quantum Cryptography (PQC), also called quantum-resistant cryptography. The
+goal is to develop cryptographic systems that are secure against quantum and
+classical computers. The systems must also work with the existing communications
+protocols and networks.
 
 \subsubsection{Quantum algorithms}
 
@@ -32,9 +34,11 @@ Two quantum algorithms affect cryptography:
 \begin{itemize}
       \item Shor's algorithm: a quantum computer can solve the order-finding problem. It
             can factor large numbers and find the period of a modular exponential function.
-            It does not need to test all the possibilities, as a classical computer does;
-      \item Grover's algorithm: It halves the effective key size: A 128-bit key gives only
-            64 bits of strength against a quantum computer.
+            It does not need to test all the possibilities, as a classical computer does.
+            This is why it breaks the factorization-based and elliptic curve systems;
+      \item Grover's algorithm: it halves the effective key size. A classical key of 128
+            bits gives only 64 bits of strength against a quantum computer. This is why
+            symmetric cryptography is affected, but less than public key cryptography.
 \end{itemize}
 
 \subsubsection{Hard problems}
@@ -45,7 +49,7 @@ These mathematical problems are hard for quantum computers:
       \item Lattice-based: security comes from hard problems on lattices (regular grids of
             points in many dimensions). These systems are fast and have small keys. ML-KEM,
             ML-DSA, and FALCON use them;
-      \item Hash-based: security comes only from the strenth of a hash function. These
+      \item Hash-based: security comes only from the strength of a hash function. These
             schemes are for signatures only, and the signatures are large. SLH-DSA and
             SPHINCS+ use them;
       \item Code-based: security comes from the problem of decoding error-correcting codes.
@@ -53,43 +57,108 @@ These mathematical problems are hard for quantum computers:
             McEliece, BIKE, and HQC use them;
       \item Multivariate: security comes from the problem of solving quadratic equations in
             many variables. The signatures are small, but the public keys are large.
-            Rainbow and GeMSS use them;
+            Rainbow and Great Multivariate Short Signature (GeMSS) use them;
       \item Isogeny-based: security comes from the problem of finding a map (an isogeny)
             between elliptic curves. The keys are very small, but these systems are slow
             and newer. A classical attack broke SIKE in 2022.
 \end{itemize}
 
+\subsubsection{Security categories}
+
+NIST SP 800-57 groups the mechanisms in five security categories. The security
+strength of a category is the number of bits of work that an attack needs. The
+tables below give the equivalent mechanisms for each category. In the tables,
+$L$ and $N$ are the sizes in bits of the two parameters of DSA and Diffie-Hellman
+(DH). The tables use these abbreviations: Triple DES with two keys (2TDEA),
+Elliptic Curve Cryptography (ECC), Elliptic Curve DSA (ECDSA), and Elliptic Curve
+DH (ECDH).
+
+\begin{center}
+\small
+\begin{tabular}{@{}clllll@{}}
+\toprule
+Category & Strength (bits) & Symmetric & RSA & DSA, DH & ECC, ECDSA, ECDH \\
+\midrule
+1 & $\leq 80$ & 2TDEA   & 1024  & $L=1024$, $N=160$  & 160 to 223 \\
+2 & 112       & AES 112 & 2048  & $L=2048$, $N=224$  & 224 to 255 \\
+3 & 128       & AES 128 & 3072  & $L=3072$, $N=256$  & 256 to 383 \\
+4 & 192       & AES 192 & 7680  & $L=7680$, $N=384$  & 384 to 511 \\
+5 & 256       & AES 256 & 15360 & $L=15360$, $N=512$ & $\geq 512$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The slides print 15630 bits for category 5. The correct value is 15360 bits, as in
+the key size table of Section~\ref{sec:05}.
+
+For hashing mechanisms, the categories are:
+
+\begin{center}
+\small
+\begin{tabular}{@{}clp{4.2cm}p{5.2cm}@{}}
+\toprule
+Category & Strength (bits) & Digital signatures & HMAC, RMAC, key derivation, random
+bit generation \\
+\midrule
+1 & $\leq 80$ & SHA-1 & \\
+2 & 112 & SHA-224, SHA-512/224, SHA3-224 & SHA-1, KMAC128 \\
+3 & 128 & SHA-256, SHA-512/256, SHA3-256 & SHA-224, SHA-512/224, SHA3-224 \\
+4 & 192 & SHA-384, SHA3-384 & SHA-224, SHA-512/224, SHA3-224 \\
+5 & 256 & SHA-512, SHA3-512 & SHA-256, SHA-512/256, SHA-384, SHA3-512, KMAC256 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
 \subsubsection{PQC algorithms}
 
-Two types of PQC algorithms exist: key encapsulation mechanisms (KEM) and
-digital signature algorithms (DSA): The status of the algorithms is:
+Two types of PQC algorithms exist: Key Encapsulation Mechanisms (KEM) and
+Digital Signature Algorithms (DSA). The status of the algorithms is:
 
 \begin{itemize}
       \item ML-KEM: KEM type, Standard (FIPS 203);
       \item ML-DSA: DSA type, Standard (FIPS 204);
       \item SLH-DSA: DSA type, Standard (FIPS 205);
       \item FALCON: DSA type, Proposal for FIPS 206;
-      \item Classic McEliece, HQC: KEM type, NIST Round 4;
-      \item BIKE: KEM type, NIST Round 4 (Backup for ML-KEM);
-      \item CRYSTALS-Kyber: KEM type, NIST Round 3 finalist. People can combine it with
-            classical methods such as ECDH;
-      \item CRYSTALS-Dilithium: DSA type, NIST Round 3 finalist. It supports hybrid
-            cryptography;
-      \item NTRU, SABER: KEM type, Round 3 finalists;
-      \item Rainbom: DSA type, NIST Round 3 finalist;
-      \item FrodoKKEM: KEM type, NIST Round 3 alternative;
+      \item Classic McEliece: KEM type, NIST Round 4 finalist;
+      \item BIKE (Bit Flipping Key Encapsulation): KEM type, NIST Round 4 finalist. It is
+            the backup for ML-KEM;
+      \item HQC (Hamming Quasi-Cyclic): KEM type, NIST Round 4 finalist;
+      \item CRYSTALS-Kyber (Cryptographic Suite for Algebraic Lattices): KEM type, NIST
+            Round 3 finalist. People can combine it with classical methods such as
+            ECDH;
+      \item CRYSTALS-Dilithium (Cryptographic Suite for Algebraic Lattices): DSA type,
+            NIST Round 3 finalist. It supports hybrid cryptography;
+      \item NTRU, SABER: KEM type, NIST Round 3 finalists;
+      \item Rainbow: DSA type, NIST Round 3 finalist;
+      \item FrodoKEM: KEM type, NIST Round 3 alternative;
       \item GeMSS, SPHINCS+: DSA type, NIST Round 3 alternatives.
+\end{itemize}
+
+\subsubsection{PQC libraries}
+
+These libraries implement PQC algorithms:
+
+\begin{itemize}
+      \item LibOQS (openquantumsafe.org): C library;
+      \item Botan (botan.randombit.net): C++ library;
+      \item BouncyCastle (bouncycastle.org): Java and C\# library;
+      \item wolfSSL (wolfssl.com): C library.
 \end{itemize}
 
 \subsection{Public Key Infrastructure}
 
 Public key cryptography needs a guarantee that a public key is correct. This
-section explains the problem, the solutions, and the structure of a PKI.
+subsection explains the problem, the solutions, and the structure of a PKI.
 
 \subsubsection{The problem and the solutions}
 
-Users share public keys openly. Without verification of the public key, a MitM
-attack can occur. Three solutions exist:
+Users share public keys openly. Without verification of the public key, a
+Man-in-the-Middle (MitM) attack can occur. In this attack, Alice sends her identity
+and public key ($ID_A$, $PU_A$) to Bob, but attacker Calvin intercepts them. Calvin
+sends Bob his own public key $PU_C$ with the identity $ID_A$. Bob encrypts a session
+key $K_S$ with $PU_C$. Calvin decrypts $K_S$ with his private key $PR_C$, encrypts it
+with $PU_A$, and sends it to Alice. Alice, Bob, and Calvin now share $K_S$. Three
+solutions exist:
 
 \begin{itemize}
       \item Out-of-band verification: users check the key by a separate channel. This does
@@ -100,15 +169,15 @@ attack can occur. Three solutions exist:
             scale. It cannot establish trust in unknown servers, or let organizations
             communicate securely;
       \item PKI: people do not need to verify each other. A Trusted Third Party (TTP) gives
-            teh trust. The TTP, also called a Certification Authority (CA), issues X.509
-            certificates. A certificate states teh user credentials (name, e-mail, public
-            key, etc). To check a certificate holder, a user verifies the signature on the
-            certificate with the public key of the TTP.
+            the trust. The TTP, also called a Certification Authority (CA), issues X.509
+            certificates. A certificate states the user credentials (name, e-mail address,
+            public key, etc.). To check a certificate holder, a user verifies the
+            signature on the certificate with the public key of the TTP.
 \end{itemize}
 
 \subsubsection{PKI in practice}
 
-The are three ways to realize a PKI:
+Three ways to realize a PKI:
 
 \begin{itemize}
       \item Universal PKI: one CA certifies the public key of every person. Each person
@@ -134,7 +203,7 @@ A PKI has several components:
             of a certificate;
       \item Archive: Database of historic information. People can use it to settle future
             disputes;
-      \item Public key certificate: Information about the user identity It includes the
+      \item Public key certificate: Information about the user identity. It includes the
             public key and the validity;
       \item Certificate Revocation List (CRL): List of certificates that the CA revoked;
       \item Users: Organizations or individuals.
@@ -163,5 +232,207 @@ certificates to end users. The verifier needs one signed delegation statement
 for each level, plus the end user certificate. This set is a certificate chain.
 Chains make certificates larger and need more computation to verify.
 
+For example, Let's Encrypt uses the root CA ISRG Root X1 and the intermediate CA
+E7. The root CA certifies E7, and E7 issues the certificates of web sites.
+
 \subsubsection{Registration, expiration, and revocation}
 
+Certificates have an expiration date. The reasons are:
+
+\begin{itemize}
+      \item Security: no cryptographic key must be in use indefinitely, and regular key
+            changes increase security;
+      \item Up-to-date information: the data in the certificate stays current.
+\end{itemize}
+
+A typical validity period is from a few months to a few years. A certificate can
+also include:
+
+\begin{itemize}
+      \item Not-valid-before date: the certificate is not valid before this date;
+      \item Date and time of issue;
+      \item Certificate serial number or numbers.
+\end{itemize}
+
+The CA and the RA can be separate entities. For example, the IT department is the
+CA and issues and maintains the certificates. The Human Resources (HR) department
+is the RA and registers or vouches for the identity of the employees. A separate
+RA needs a careful specification of the roles and of the interactions between the
+RA and the CA. Ideally, one entity has both roles.
+
+Each user needs a unique identifier at registration. A global identifier is
+impossible. This is one more reason against a universal PKI. The identifiers
+depend on the country or region:
+
+\begin{itemize}
+      \item Names are not unique;
+      \item Some countries do not have citizen identification numbers;
+      \item Not everyone has a driving license;
+      \item People generally have more than one e-mail address;
+      \item Privacy legislation prevents the use of some identifiers for other purposes
+            than the purposes they were created for.
+\end{itemize}
+
+A CA can have to withdraw (revoke) a certificate before it expires. Two examples
+are a hacked computer with a compromised private key, and a user who moves to a
+different company. These methods handle revocation:
+
+\begin{itemize}
+      \item Certificate Revocation List (CRL): a database with the list of revoked
+            certificates. It is expensive to implement and maintain;
+      \item Fast expiration: the CA issues certificates for very short periods;
+      \item Online certificate verification: the verifier asks for the status, so
+            nobody needs to distribute CRLs.
+\end{itemize}
+
+\subsection{X.509 certificates}
+
+X.509 is an International Telecommunication Union Telecommunication Standardization
+Sector (ITU-T) standard. Version 3 is defined in RFC 5280. A certificate conveys a
+wide variety of information. The digital signature of the issuer protects the
+certificate and guarantees that nobody changed the content. A certificate contains
+a set of common fields, mandatory or optional, and an optional set of extensions.
+
+\subsubsection{Fields}
+
+These fields exist in a certificate:
+
+\begin{itemize}
+      \item Version: optional field. It describes the syntax of the certificate. Version 1
+            has no unique identifiers and no extensions. Version 2 has unique
+            identifiers. Version 3 has unique identifiers and extensions;
+      \item Serial number: mandatory field. It is an integer that the certificate issuer
+            assigns;
+      \item Subject: mandatory field. It is the Distinguished Name (DN) of the holder of the
+            private key that matches the public key in the certificate. The subject can
+            be a human user, a hardware device, or another entity;
+      \item Subject public key information: mandatory field;
+      \item Extensions: optional field. It exists only in version 3.
+\end{itemize}
+
+The examples below also show the issuer, the signature algorithm, and the validity
+period (the not-valid-before and not-valid-after dates).
+
+\subsubsection{Extensions}
+
+These are examples of extensions:
+
+\begin{itemize}
+      \item Key usage: it shows the types of security services that this key can
+            implement, for example generic or specific services;
+      \item Subject alternative name: other names of the subject;
+      \item Authority key identifier: it identifies the key of the CA, because a CA can have
+            several key pairs;
+      \item Subject key identifier: it identifies the key of the subject, because a user
+            can also have several key pairs;
+      \item Certificate policy: the policy under which the CA issued the certificate.
+\end{itemize}
+
+\subsubsection{Examples}
+
+The certificate of letsencrypt.org shows these data:
+
+\begin{itemize}
+      \item Chain: ISRG Root X1, then E7, then letsencrypt.org;
+      \item Subject: common name letsencrypt.org. Issuer: country US, organization Let's
+            Encrypt, common name E7;
+      \item Version 3. Signature algorithm: ECDSA with SHA-384. Validity: from 9 September
+            2025 to 8 December 2025;
+      \item Public key: elliptic curve public key, 256 bits, for encrypt, verify, and
+            derive;
+      \item Extensions: key usage (critical, digital signature), basic constraints
+            (critical, the subject is not a CA), extended key usage (server
+            authentication and client authentication), subject and authority key
+            identifiers, subject alternative names (many DNS names of Let's Encrypt),
+            certificate policies, CRL distribution points (a URL of the CRL), and an
+            embedded signed certificate timestamp list.
+\end{itemize}
+
+The certificate of *.www.instagram.com has the DigiCert chain of
+Section~\ref{sec:05}. The subject is Meta
+Platforms, Inc., in Menlo Park, California, US. The signature algorithm is
+SHA-256 with RSA. The validity is from 30 July 2025 to 28 October 2025. The public
+key is an RSA key of 2048 bits with exponent 65537. The common name starts with an
+asterisk, so the certificate covers all names in that domain level (a wildcard
+certificate).
+
+\subsubsection{Certificate revocation lists}
+
+A CRL has these fields:
+
+\begin{itemize}
+      \item Version;
+      \item Signature algorithm identifier;
+      \item Issuer;
+      \item This update: the date of this CRL;
+      \item Next update: the date of the next CRL;
+      \item Revoked certificates;
+      \item Extensions.
+\end{itemize}
+
+\subsubsection{Online Certificate Status Protocol}
+
+The Online Certificate Status Protocol (OCSP) gives timely information about the
+status of a certificate. It can replace CRLs or complement them. RFC 6960 defines it.
+It defines requests and responses. The responder must sign all responses. The
+signing key belongs to one of these:
+
+\begin{itemize}
+      \item The CA that issued the certificate;
+      \item A trusted responder: its public key is trusted by the requester;
+      \item A CA designated responder (authorized responder).
+\end{itemize}
+
+The status of a certificate is good, revoked, or unknown. The responses include timing
+information. The specification uses the Abstract Syntax Notation One (ASN.1) format.
+OCSP normally runs over the Hypertext Transfer Protocol (HTTP), ideally over its
+secure version (HTTPS).
+
+\subsection{Automated Certificate Management Environment}
+
+The Automated Certificate Management Environment (ACME) automates the issue, renewal,
+and revocation of certificates in a PKI. RFC 8555 standardizes it. It serves the
+certificates of web servers (the web PKI). It uses JSON messages over HTTPS.
+
+ACME uses challenges to verify that the client owns a domain:
+
+\begin{itemize}
+      \item HTTP challenge: the client places given content at a specific web location;
+      \item DNS challenge: the client adds a TXT record to the Domain Name System (DNS)
+            records of the domain;
+      \item Application-Layer Protocol Negotiation (ALPN) challenge (RFC 8737): the
+            client proves control through a TLS connection that uses the ALPN extension.
+\end{itemize}
+
+In the example of an ALPN challenge, the client sends a signed JSON request:
+
+\begin{itemize}
+      \item Request: POST to \texttt{/acme/authz/1234/1} on host \texttt{example.com}. The
+            content type is \texttt{application/jose+json};
+      \item Protected header: the algorithm (\texttt{ES256}), the account key identifier
+            (\texttt{kid}), a \texttt{nonce}, and the \texttt{url};
+      \item Payload and signature: the payload is an empty JSON object, and the
+            signature follows. All values use base64url encoding.
+\end{itemize}
+
+\subsection{Practical aspects of PKI}
+
+A CA can restrict the certificates that a sub-CA issues. The restriction is in the
+certificate of the sub-CA. This needs a language that expresses the key permissions.
+
+A self-certifying certificate is the root certificate of the PKI. The root CA issues
+it to certify its own public key.
+
+\subsubsection{The life of a key}
+
+A key has these stages:
+
+\begin{enumerate}
+      \item Creation: the user creates a public and private key pair;
+      \item Certification: the user asks a CA to certify the public key;
+      \item Distribution: depending on the application, the user can have to make the key
+            available;
+      \item Active use: the user actively uses the key for transactions;
+      \item Passive use: the user does not use the key anymore, but others still accept it;
+      \item Expired: the key is not valid anymore.
+\end{enumerate}

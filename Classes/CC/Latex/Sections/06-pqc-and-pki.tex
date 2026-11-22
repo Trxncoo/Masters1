@@ -1,0 +1,167 @@
+\section{PQC and PKI}
+\label{sec:06}
+
+This section starts with Post-Quantum Cryptography (PQC). Then it explains
+Public Key Infrastructure (PKI), X.509 certificates, and the Automated
+Certificate Management Environment (ACME). It ends with practical aspects of
+PKI.
+
+\subsection{Post-Quantum Cryptography}
+
+Quantum computers can break the public key cryptography that people use today.
+This section explains the threat, the hard problems that resist it, and the new
+algorithms.
+
+\subsubsection{Why PQC is necessary}
+
+Quantum computers will "break" classic public key cryptography. This applies to
+the systems that use the factorization of large numbers (products of primes)
+and to the systems that use elliptic curves. We need mathematical problems that
+a quantum computer cannot solve easily. Quantum computing can also affect
+symmetric key cryptography, but new symmetric algorithms are not necessary for
+the time being.
+
+NIST defines the goal of PQC. The goal is to develop cryptographic systems that
+are secure against quantum and classical computers. The systems must also work
+with the existing communications protocols and networks.
+
+\subsubsection{Quantum algorithms}
+
+Two quantum algorithms affect cryptography:
+
+\begin{itemize}
+      \item Shor's algorithm: a quantum computer can solve the order-finding problem. It
+            can factor large numbers and find the period of a modular exponential function.
+            It does not need to test all the possibilities, as a classical computer does;
+      \item Grover's algorithm: It halves the effective key size: A 128-bit key gives only
+            64 bits of strength against a quantum computer.
+\end{itemize}
+
+\subsubsection{Hard problems}
+
+These mathematical problems are hard for quantum computers:
+
+\begin{itemize}
+      \item Lattice-based: security comes from hard problems on lattices (regular grids of
+            points in many dimensions). These systems are fast and have small keys. ML-KEM,
+            ML-DSA, and FALCON use them;
+      \item Hash-based: security comes only from the strenth of a hash function. These
+            schemes are for signatures only, and the signatures are large. SLH-DSA and
+            SPHINCS+ use them;
+      \item Code-based: security comes from the problem of decoding error-correcting codes.
+            These systems are old and well studied, but the public keys are large. Classic
+            McEliece, BIKE, and HQC use them;
+      \item Multivariate: security comes from the problem of solving quadratic equations in
+            many variables. The signatures are small, but the public keys are large.
+            Rainbow and GeMSS use them;
+      \item Isogeny-based: security comes from the problem of finding a map (an isogeny)
+            between elliptic curves. The keys are very small, but these systems are slow
+            and newer. A classical attack broke SIKE in 2022.
+\end{itemize}
+
+\subsubsection{PQC algorithms}
+
+Two types of PQC algorithms exist: key encapsulation mechanisms (KEM) and
+digital signature algorithms (DSA): The status of the algorithms is:
+
+\begin{itemize}
+      \item ML-KEM: KEM type, Standard (FIPS 203);
+      \item ML-DSA: DSA type, Standard (FIPS 204);
+      \item SLH-DSA: DSA type, Standard (FIPS 205);
+      \item FALCON: DSA type, Proposal for FIPS 206;
+      \item Classic McEliece, HQC: KEM type, NIST Round 4;
+      \item BIKE: KEM type, NIST Round 4 (Backup for ML-KEM);
+      \item CRYSTALS-Kyber: KEM type, NIST Round 3 finalist. People can combine it with
+            classical methods such as ECDH;
+      \item CRYSTALS-Dilithium: DSA type, NIST Round 3 finalist. It supports hybrid
+            cryptography;
+      \item NTRU, SABER: KEM type, Round 3 finalists;
+      \item Rainbom: DSA type, NIST Round 3 finalist;
+      \item FrodoKKEM: KEM type, NIST Round 3 alternative;
+      \item GeMSS, SPHINCS+: DSA type, NIST Round 3 alternatives.
+\end{itemize}
+
+\subsection{Public Key Infrastructure}
+
+Public key cryptography needs a guarantee that a public key is correct. This
+section explains the problem, the solutions, and the structure of a PKI.
+
+\subsubsection{The problem and the solutions}
+
+Users share public keys openly. Without verification of the public key, a MitM
+attack can occur. Three solutions exist:
+
+\begin{itemize}
+      \item Out-of-band verification: users check the key by a separate channel. This does
+            not scale. It works only for pairs of users or small communities that know each
+            other;
+      \item Web of trust: some users vouch for other users. For example, Bob trusts Carol,
+            Carol trusts David, and David trusts Alice, so Bob trusts Alice. This does not
+            scale. It cannot establish trust in unknown servers, or let organizations
+            communicate securely;
+      \item PKI: people do not need to verify each other. A Trusted Third Party (TTP) gives
+            teh trust. The TTP, also called a Certification Authority (CA), issues X.509
+            certificates. A certificate states teh user credentials (name, e-mail, public
+            key, etc). To check a certificate holder, a user verifies the signature on the
+            certificate with the public key of the TTP.
+\end{itemize}
+
+\subsubsection{PKI in practice}
+
+The are three ways to realize a PKI:
+
+\begin{itemize}
+      \item Universal PKI: one CA certifies the public key of every person. Each person
+            certifies one key for all applications. This is a utopia and can never happen;
+      \item Enterprise PKI for VPN: the IT department of a company acts as the CA and gives
+            a certificate to each employee. The VPN controller uses the certificate to
+            recognize users and to give the correct level of access;
+      \item Bank PKI: the bank acts as the CA and certifies the public keys of its
+            customers. The system must identify each customer. It must also produce proof
+            that a court accepts.
+\end{itemize}
+
+\subsubsection{PKI components}
+
+A PKI has several components:
+
+\begin{itemize}
+      \item Certification Authority (CA): Trusted central authority. It issues and
+            maintains user certificates;
+      \item Registration Authority (RA): An entity that the CA trusts to register users or
+            to vouch for their identity;
+      \item Repository: Database of active certificates. It lets users confirm the status
+            of a certificate;
+      \item Archive: Database of historic information. People can use it to settle future
+            disputes;
+      \item Public key certificate: Information about the user identity It includes the
+            public key and the validity;
+      \item Certificate Revocation List (CRL): List of certificates that the CA revoked;
+      \item Users: Organizations or individuals.
+\end{itemize}
+
+\subsubsection{PKI architectures}
+
+Three architectures connect CAs:
+
+\begin{itemize}
+      \item Hierarchical: a root CA is at the top, and CAs below it receive trust from the
+            root;
+      \item Mesh: CAs have trust relations with each other;
+      \item Bridge: a bridge CA does not issue certificates and is not a trust point. It
+            only establishes peer-to-peer relations with different PKIs.
+\end{itemize}
+
+The physical topology of a PKI can include a border directory. The border
+directory contains only non-sensitive data, for example public keys.
+
+\subsubsection{Multilevel certificates}
+
+Hierarchical PKIs use multilevel certificates. They split the CA function into
+levels. The root CA trusts an intermediate CA, and the intermediate CA issues
+certificates to end users. The verifier needs one signed delegation statement
+for each level, plus the end user certificate. This set is a certificate chain.
+Chains make certificates larger and need more computation to verify.
+
+\subsubsection{Registration, expiration, and revocation}
+

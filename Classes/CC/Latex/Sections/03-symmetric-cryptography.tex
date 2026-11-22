@@ -1,0 +1,128 @@
+\section{Symmetric Cryptography}
+\label{sec:03}
+
+Symmetric (private-key) cryptography uses the same key to encrypt and decrypt.
+The parties must share the key out-of-band. Security depends on the quality of
+the algorithm and the secrecy of the key.
+
+There are two variants:
+
+\begin{itemize}
+      \item Block ciphers: operate on fixed-size blocks;
+      \item Stream ciphers: operate on a bit stream.
+\end{itemize}
+
+\subsection{Classical Techniques}
+
+All encryption techniques combine two operations:
+
+\begin{itemize}
+      \item Substitution: maps elements to other elements;
+      \item Transposition: rearranges elements without changing them.
+\end{itemize}
+
+\subsection{Stream Ciphers}
+
+A stream cipher processes data of unknown length as a stream. It suits
+real-time applications and constrained environments. A key stream is XORed with
+the data. The security depends on the quality of the pseudo-random generator.
+
+\subsection{Block Ciphers}
+
+A block cipher needs the data padded to a multiple of the block size. Its
+security depends on an output that looks like random data.
+
+\subsubsection{Diffusion and Confusion}
+
+There's two principals to prevent statistical cryptanalysis:
+
+\begin{itemize}
+      \item Diffusion: each plaintext element affects many ciphertext elements, so the
+            plaintext statistics spread over the ciphertext. Diffusion protects the
+            plaintext;
+      \item Confusion: the relationship between the ciphertext and the key is as complex as
+            possible. Confusion protects the key.
+\end{itemize}
+
+\subsubsection{Feistel Structure}
+
+Most block ciphers alternate between substitutions and permutations. In each
+round the round function $F$ is applied to one half of the data (substitution),
+and then the two halves are swapped (permutation). The same process encrypts
+and decrypts.
+
+The parameters are:
+
+\begin{itemize}
+      \item Block size: larger gives more security, and lower speed;
+      \item Key size: larger gives more security, and can lower speed;
+      \item Number of rounds: more rounds give more security;
+      \item Subkey generation: A more complex algorithm makes cryptanalysis more difficult;
+      \item Ease of analysis: A simple, clear algorithm is easier to analyze for
+            weaknesses.
+\end{itemize}
+
+\subsubsection{Modes of Operation}
+
+A mode of operation adapts a block cipher to an application. Some modes use an
+Initialization Vector (IV) to make the same plaintext give different
+ciphertexts. The IV does not need to be secret, but it must not be reused with
+the same key.
+
+The modes are:
+
+\begin{itemize}
+      \item ECB: each block is encrypted with the key. Identical plaintext blocks give
+            identical ciphertext blocks. Use only for messages shorter than one block.
+            Needs padding;
+      \item CBC: each plaintext block is XORed with the previous ciphertext block before
+            encryption. The same plaintext block gives different ciphertext blocks.
+            Encryption is sequential, decryption can run in parallel. A one-bit change in
+            the plaintext or IV affects all the following blocks. Needs padding;
+      \item CFB: the previous ciphertext is encrypted, and the output is XORed with the
+            plaintext. Like CBC, but does not need padding;
+      \item OFB: like CFB, but the feedback is the encryption output. It makes a block
+            cipher into a stream cipher. It needs a unique IV.
+      \item CTR: each plaintext block is XORed with an encrypted counter. The counter
+            increases for each block. The initial counter must be a nonce. It can run in
+            parallel and needs only the encryption function.
+\end{itemize}
+
+\subsection{Block Cipher Algorithms}
+
+DES and 3DES are the older standards. AES is teh current standard. Other
+algorithms exist as alternatives.
+
+\subsubsection{DES and 3DES}
+
+DES encrypts 64-bit blocks with a 56-bit key. It has an Initial Permutation
+(IP), 16 Feistel rounds with a different subkey for each round, and a final
+inverse IP. The 56-bit key is vulnerable to brute-force attacks.
+
+3DES applies DES three times with different keys. It keeps the existing investment
+in DES software and hardware.
+
+\subsubsection{AES}
+
+AES is a substitution-permutation network, not a Feister cipher. The block size
+is 128 bits. The key size sets the number of rounds:
+
+\begin{itemize}
+      \item 128 bits: 10 rounds;
+      \item 192 bits: 12 rounds;
+      \item 256 bits: 14 rounds.
+\end{itemize}
+
+The 16-byte input blocks goes into a $4x4$ byte state matrix. The key expands
+to N+1 round keys of $4x4$ bytes.
+
+The first step is AddRoundKey. Each round then applies these transformations:
+
+\begin{itemize}
+      \item SubBytes: Non-linear substitution. An S-box replaces each byte. The first 4
+            bits select the row and the last 4 bits select the column;
+      \item ShiftRows: Cyclic left shit: row 1 by 1 place, row 2 by 2 places, row 3 by 3
+            places, Row 0 does not move;
+      \item MixColumns: Multiplies each column with a fixed matrix;
+      \item AddRoundKey: XOR of the round key with the state.
+\end{itemize}

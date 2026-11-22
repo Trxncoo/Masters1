@@ -1,0 +1,160 @@
+\section{Hash Functions, MACs, and Authenticated Encryption}
+\label{sec:04}
+
+Hash functions give data integrity. MACs add a secret key to give message
+authentication. Authenticated encryption combines a cipher and a MAC.
+
+\subsection{Hash Functions}
+
+A hash function $H$ accepts a variable-lenght input $M$ and produces a
+fixed-size hash value $h = H(M)$. The outputs are evenly distributed and look
+random. A change in $M$ changes $h$ with high probability.
+
+\subsubsection{Cryptographic Properties}
+
+A cryptographic hash function has these properties:
+
+\begin{itemize}
+      \item One-way: it is computationally infeasible to find an input that maps to a given
+            hash value;
+      \item Collision-free: it is computationally infeasible to find two inputs that map to
+            the same hash value.
+\end{itemize}
+
+\subsubsection{Uses}
+
+Hash functions have these uses:
+
+\begin{itemize}
+      \item Data integrity and message authentication;
+      \item Digital signatures;
+      \item One-way password files: the operation system stores the hash of the password,
+            not the password;
+      \item Intrusion detection and virus detection: a changed hash shows that a file
+            changed;
+      \item Pseudo-random generator: they generate symmetric keys.
+\end{itemize}
+
+\subsubsection{Integrity and Digital Signatures}
+
+A message digest checks that the received data is the same as the sent data. An
+attacker can change both the message and the hash. For this reason, the hash
+value must be protected against modification, and message authentication must
+be used with user authentication.
+
+A digital signature protects the hash:
+
+\begin{itemize}
+      \item Signature: the source encrypts $H(M)$ with its private key and sends: \[ M \mathbin{\|} E(\mathrm{PR}_a, H(M)) \] The destination decrypts the signature with the public key, hashes $M$, and
+            compares the two values;
+      \item Signature with confidentiality: the source also encrypts the whole message with
+            a symmetric key $K$: \[ E(K, [M \mathbin{\|} E(\mathrm{PR}_a, H(M))]) \]
+\end{itemize}
+
+\subsubsection{Security Requirements}
+
+For $h = H(x)$, $x$ is the preimage of $h$. A collision occurs if $x \neq y$
+and $H(x) = H(y)$. A message of $b$ bits and a hash of $n$ bits give $2^{b}$
+messages and $2^{n}$ values. On average, each hash value has $2^{b-n}$
+preimages.
+
+A weak hash funtion has these requirements:
+
+\begin{itemize}
+      \item Variable input size: $H$ accepts a block of any size;
+      \item Fixed output size: $H$ produces a fixed-length output;
+      \item Efficiency: $H(x)$ is practical to compute in hardware and software.
+\end{itemize}
+
+A strong hash function also has these requirements:
+
+\begin{itemize}
+      \item Preimage resistance (one-way): given $h$, it is infeasible to find $y$ with
+            $H(y) = h$;
+      \item Second preimage resistance (weak collision resistance): given $x$, it is
+            infeasible to find $y \neq x$ with $H(y) = H(x)$;
+      \item Collision resistance (strong collision resistance): it is infeasible to find
+            any pair $(x, y)$ with $H(x) = H(y)$;
+      \item Pseudorandomness: the output passes the standard tests for pseudorandomness.
+\end{itemize}
+
+\subsubsection{Attacks}
+
+There are two types of attack:
+
+\begin{itemize}
+      \item Brute force (generic): it does not depend on the algorithm. For an m-bit hash,
+            a preimage or second preimage attack needs $2^{m-1}$ tries on average. A
+            collision attack needs only $2^{m/2}$ tries on average;
+      \item Cryptanalytic (non-generic): it uses a property of the algorithm. It normally
+            targets the internal structure of the compression function $f$, which has a
+            series of rounds, and analyzes the pattern of bit changes from round to round.
+\end{itemize}
+
+\subsection{Hash Alrgorithms}
+
+This section describes the early constructions and the SHA family.
+
+\subsubsection{CBC-Based Hashes}
+
+The idea is to use cipher block chaining without a secret key. The message is
+split into fixed-size blocks $M = m_1 \| m_2 \| \dots \| m_N$. The initial
+value is $h_0$, each step is $h_i = E(m_i, h_{i-1})$ and the hash is $G = h_N$.
+
+\subsubsection{MD5}
+
+Ron Rivest developed MD5 as a further development of MD4. MD4 was very fast but
+broken.
+
+\begin{itemize}
+      \item Output: 128 bits;
+      \item Structure: 512-bit blocks, a 128-bit state of four 32-bit words, and a
+            compression function $f$ with 4 rounds;
+      \item Security: broken. Collisions can be found with much fewer than $2^{64}$
+            computations.
+\end{itemize}
+
+\subsubsection{SHA}
+
+NIST standardized the Secure Hash Algorithm in three families: SHA-1, SHA-2,
+and SHA-3. The SHA-1 and SHA-2 parameters are:
+
+\begin{itemize}
+      \item SHA-1: 160 bits digest, 512 bits blocks, 32 bits words, 80 rounds, message size
+            < $2^{64}$;
+      \item SHA-224: 224 bits digest, 512 bits blocks, 32 bits words, 64 rounds, message
+            size < $2^{64}$;
+      \item SHA-256: 256 bits digest, 512 bits blocks, 32 bits words, 64 rounds, message
+            size < $2^{64}$;
+      \item SHA-384: 384 bits digest, 1024 bits blocks, 64 bits words, 80 rounds, message
+            size < $2^{128}$;
+      \item SHA-512: 512 bits digest, 1024 bits blocks, 64 bits words, 80 rounds, message
+            size < $2^{128}$.
+\end{itemize}
+
+\subsection{Message Authentication Codes}
+
+An authenticator is a value that authenticates a message. Three functions can
+produce one:
+
+\begin{itemize}
+      \item Hash function: the hash value is the authenticator;
+      \item Message encryption: the ciphertext of the whole message is the authenticator;
+      \item Message authentication code (MAC): a secret-key function that produces the
+            authenticator.
+\end{itemize}
+
+Encryption prevents access to the content, but it does not prevent an attacker
+from changing a message. A MAC detects such changes. It takes a fixed-size key
+$K$ and a message $m$ of any size, and it produces a fixed-size value (tag or
+authentication tag). A MAC gives message integrity and message authentication,
+like a digital signature. It does not give non-repudiation, and it is faster
+than a digital signature.
+
+\subsubsection{Requirements and Security}
+
+A MAC function has these requirements:
+
+\begin{itemize}
+      \item
+\end{itemize}

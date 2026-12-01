@@ -12,7 +12,12 @@ that they store (secure storage).
 
 Cryptography is part of the solution, not the solution itself. A complete
 security system needs many different elements. If people use cryptography in
-the wrong way, it gives a false sense of security.
+the wrong way, it gives a false sense of security. In practice, systems rarely fail
+because someone broke AES. They fail because a key was stored next to the data, a
+certificate warning was ignored, a random number generator was predictable, or the
+endpoint was compromised. The applications below are best read as examples of where
+the primitives of the previous sections fit, and what each one does and does not
+protect.
 
 \subsection{System-related applications}
 
@@ -46,8 +51,9 @@ Many methods exist:
       \item combinations of the above.
 \end{itemize}
 
-\paragraph{Multi-factor authentication.} This method combines different
-factors, so that one stolen factor is not enough. There are three categories:
+\paragraph{Multi-factor authentication.} Passwords alone are weak because users
+choose guessable ones, reuse them, and give them away to phishing sites. This method
+combines different factors, so that one stolen factor is not enough. There are three categories:
 
 \begin{itemize}
       \item Something the user has: for example a token;
@@ -56,17 +62,29 @@ factors, so that one stolen factor is not enough. There are three categories:
             the iris.
 \end{itemize}
 
-The advice is to combine at least two categories. Another category is
+The advice is to combine at least two categories. Two items of the same category
+(two passwords) are not two factors. Another category is
 behavioural characteristics, for example the way a user types or walks.
 
 \paragraph{Multi-channel authentication.} The system uses separate channels to
 send the user one-time codes. The user needs the codes to sign in or to
 validate actions. These codes are One-Time Passwords (OTP). This is more secure
-than a single channel, because an attacker must control all channels.
+than a single channel, because an attacker must control all channels. A typical case
+is a code sent by SMS after a password. It is better than a password alone, but SMS can
+be intercepted or redirected (SIM swapping), and users can be tricked into typing the
+code into a fake site.
 
 \paragraph{Cryptographically secured authentication.} The values do not depend
 on user input or user characteristics. The method can use public key
-mechanisms, for example passkeys. Several measures secure this method:
+mechanisms, for example passkeys. The idea is a
+challenge-response protocol with a key pair. When the user registers on a site, the
+device creates a key pair for that site and gives the site the public key. To log in,
+the site sends a random challenge, and the device signs it (after unlocking it with a
+PIN or biometric). The site verifies the signature with the stored public key. No
+secret is sent, so there is nothing to steal from the server, and the signature is
+bound to the site's domain, so a phishing site cannot obtain a usable response. This
+is why passkeys (FIDO2/WebAuthn) resist phishing, where one-time codes do not.
+Several measures secure this method:
 
 \begin{itemize}
       \item Public key: the private key never leaves the device;
@@ -90,15 +108,23 @@ challenge-response protocol.
       \item The user enters the OTP on the web page of the service.
 \end{enumerate}
 
+The server does the same computation with its copy of the secret and the current
+time, and compares. This is essentially a MAC (HMAC) of the time, as in
+Section~\ref{sec:04}. The code is valid for about 30 seconds, so a stolen code is
+useless later, but it can still be relayed in real time by a phishing site.
+
 \paragraph{Challenge-response tokens.} The user must type a key into the token
 to access it. The token then lets the user run a challenge-response protocol
 with a verifying entity:
 
 \begin{enumerate}
       \item The user requests access to a service on a web page;
-      \item The token generates a code;
+      \item The service sends a random challenge, and the token computes the code from
+            the challenge and its secret;
       \item The user inserts the code on the page.
 \end{enumerate}
+
+Because the challenge is different each time, a recorded response cannot be replayed.
 
 Some applications need several rounds of this protocol.
 
@@ -125,17 +151,15 @@ There are two approaches:
             data on the device. The user does not need to decide which files to encrypt.
 \end{itemize}
 
-Many commercial and open-source solutions exist:
-
-\begin{itemize}
-      \item Microsoft: BitLocker;
-      \item Apple: FileVault;
-      \item Linux: Linux Unified Key Setup (LUKS);
-      \item third parties: SafeNet, CheckPoint, PGP, McAfee;
-      \item USB flash encryption: several products;
-      \item mobile device encryption: CheckPoint, McAfee;
-      \item open source: TrueCrypt, Qryptix, CryptoFS.
-\end{itemize}
+Common examples are BitLocker, FileVault, and LUKS. Full device encryption uses a
+two-level key design. A random data encryption key encrypts the disk, with a
+symmetric mode designed for storage (XTS, a tweakable mode so that each disk sector
+encrypts differently, unlike ECB). The data key is itself encrypted with a key derived
+from the user's password or stored in a hardware module such as a TPM. Changing the
+password then means re-encrypting one small key, not the whole disk. Device
+encryption protects a lost or stolen device that is switched off. It gives no
+protection against malware on a running, unlocked machine, because the data is
+decrypted for use.
 
 \subsubsection{Digital signatures}
 
@@ -157,9 +181,10 @@ sides: signing and validation.
 \end{itemize}
 
 \paragraph{Generation and verification.} Section~\ref{sec:04} shows the mechanism:
-the signer encrypts a secure hash of the document with its private key, and the
-verifier decrypts the signature with the public key and compares the hashes. In
-practice, these points apply:
+the signer signs a secure hash of the document with its private key, and the
+verifier checks the signature with the public key and compares the hashes. Because the
+hash covers the whole document, changing one character invalidates the signature.
+In practice, these points apply:
 
 \begin{itemize}
       \item Generation: the document, the signature, and optionally the certificate of
@@ -169,11 +194,16 @@ practice, these points apply:
             from this certificate. If the two hashes match, the signature is valid.
 \end{itemize}
 
-\paragraph{EU signature directive.} The directive makes digital signatures
-legally binding. It defines a Community framework for electronic signatures.
-It states that advanced electronic signatures satisfy the legal requirements
-of a signature for electronic data in the same way as a handwritten signature
-does for paper data. Member states interpret it differently.
+A valid signature only says that the holder of that key signed this exact content. It
+means something only if the certificate chain is valid and not revoked, and a
+timestamp is useful to show that the signature was made while the certificate was
+valid.
+
+\paragraph{Legal value.} In the European Union, electronic signature law gives
+advanced electronic signatures the same legal standing as handwritten ones for
+electronic data. Such a signature must be uniquely linked to the signer, capable of
+identifying them, created with data the signer controls, and linked to the data so
+that any later change is detectable. Member states apply the rules differently.
 
 \paragraph{Applications.}
 
@@ -183,7 +213,8 @@ does for paper data. Member states interpret it differently.
       \item Document signing: Adobe Acrobat PDF signing, Microsoft Office embedded
             signatures, and Open Office digital signatures;
       \item Code signing: it guarantees that nobody tampered with the software, so the
-            software is authentic. It does not guarantee the quality of the software.
+            software is authentic. It does not guarantee the quality of the software. Operating systems and app stores
+use it to decide what to run and to reject modified updates.
 \end{itemize}
 
 \subsubsection{Content encryption}
@@ -201,18 +232,14 @@ encryption or replaces it.
 
 \subsubsection{Physical access}
 
-Contactless cards use cryptography in these ways:
-
-\begin{itemize}
-      \item The device encrypts its data with a secret that the reader and the device
-            share;
-      \item Cryptography secures the wireless transmissions;
-      \item All early proprietary systems have weaknesses;
-      \item Modern systems use AES with 128 or 256 bits, or Triple-DES.
-\end{itemize}
-
-Other examples are electronic passports, which typically use PKI and
-biometrics, and contactless payment cards with Near Field Communication (NFC).
+Contactless cards and badges must prove that they are genuine without letting the
+reader, or an eavesdropper, copy them. A simple card that just sends a fixed number
+can be cloned and replayed. Better cards use challenge-response with a secret key
+stored in the card: the reader sends a random value and the card answers with a value
+only the key can produce. Early proprietary systems relied on secret, weak
+algorithms and were broken. Modern systems use standard ciphers such as AES.
+Electronic passports and payment cards with Near Field Communication (NFC) combine
+this with PKI and, for passports, biometrics.
 
 \subsubsection{Identity federations}
 
@@ -229,6 +256,13 @@ identity providers in the federation.
             solution. A federation therefore enables strong cryptographic
             authentication.
 \end{itemize}
+
+The flow is the same in both protocols below. The user tries to open a service, which
+redirects the browser to the identity provider. The user authenticates there, and the
+identity provider returns a signed assertion (a statement such as ``this is user X,
+authenticated at this time''). The service verifies the signature, using the
+identity provider's public key, and trusts the content. The service never sees the
+user's password, so it cannot leak it.
 
 Two protocols are common:
 
@@ -261,7 +295,9 @@ The main network applications are:
 
 \subsubsection{IPsec}
 
-IP security (IPsec) secures all types of applications. Examples are:
+IP security (IPsec) protects traffic at the network layer, below TCP and UDP. Because
+it works on IP packets, it secures all applications at once without changing them.
+Examples are:
 
 \begin{itemize}
       \item secure branch office connectivity over the Internet;
@@ -300,7 +336,12 @@ insecure network such as the Internet.
 The elements work together in this way. On each side, the SPD gives the policy to
 IKEv2 (version 2 of IKE) and to IPsec. The two IKEv2 entities exchange keys and
 set up an IKE SA. IKEv2 then creates a pair of IPsec SAs and stores them in the
-SAD. IPsec (version 3) uses these SAs to send ESP-protected data.
+SAD. IPsec (version 3) uses these SAs to send ESP-protected data. In short, IKE does the
+negotiation and authentication (using certificates or pre-shared keys, with a
+Diffie-Hellman exchange for fresh keys), and ESP does the bulk protection with the
+agreed keys. An SA is one-way, so a two-way connection needs a pair of them, each with
+its own keys. The SPD decides, for each packet, whether to protect it, discard it, or
+let it through unprotected.
 
 \paragraph{Modes.} In both modes, ESP adds an ESP header before the protected part
 and an ESP trailer and an ESP authentication field after it. The encryption covers
@@ -317,13 +358,18 @@ header.
             are all encrypted.
 \end{itemize}
 
+Transport mode suits communication between two hosts. Tunnel mode is what gateways and
+VPNs use: the whole original packet, including its addresses, becomes the payload of a
+new packet addressed gateway to gateway, so the internal addresses and the real
+endpoints are hidden from the network in between.
+
 \subsubsection{SSL/TLS}
 
 Many networked applications use Secure Sockets Layer (SSL) or Transport Layer
 Security (TLS) for secure communications. Section~\ref{sec:02} describes the TLS
 protocols. Netscape developed SSL. Its initial
-versions had security flaws. Its newer name is TLS. RFC 5246 defines TLS, and
-TLS supports AES and other encryption algorithms.
+versions had security flaws. Its newer name is TLS. TLS supports AES and other
+encryption algorithms.
 
 TLS has two phases:
 
@@ -334,9 +380,12 @@ TLS has two phases:
                   \item The server authenticates itself with an X.509 certificate;
                   \item Optionally, the client also authenticates with an X.509
                         certificate. This is mutual authentication;
-                  \item The client sends an encrypted random number to the server;
-                  \item The client and the server derive a secret key from the random
-                        number;
+                  \item The client and the server establish a shared secret. In older versions the
+                        client sends an encrypted random number. In current versions
+                        both sides run an ephemeral Diffie-Hellman exchange
+                        (Section~\ref{sec:05});
+                  \item The client and the server derive the session keys from the
+                        shared secret;
             \end{enumerate}
       \item Application phase: the secret (session) key encrypts the data.
 \end{itemize}
@@ -358,7 +407,9 @@ layers.
 \end{itemize}
 
 TLS secures data only in transit, not in the end points. This allows
-man-in-the-browser attacks.
+man-in-the-browser attacks, where malware on the user's machine alters what is shown
+or sent after TLS has decrypted it. TLS also does not hide who you talk to: the
+server name and the size and timing of traffic are still visible to an observer.
 
 \paragraph{Pitfalls and weaknesses.}
 
@@ -371,37 +422,30 @@ man-in-the-browser attacks.
       \item Frequent X.509 errors: users learn to ignore the resulting warnings. The
             errors are expired certificates, invalid host names, and untrusted
             certification authorities. The typical user reaction is ``I understand the
-            risks''.
+            risks''. This defeats the purpose of the certificate, because an attacker
+            performing a man-in-the-middle attack gets exactly these warnings.
 \end{itemize}
 
-\paragraph{Good practice.}
-
-\begin{itemize}
-      \item Configure web servers not to support older, flawed SSL implementations;
-      \item Configure web servers to reject weak cryptographic algorithms;
-      \item Use a test service to test the configured web servers, for example Qualys
-            SSL Labs or Networking4all;
-      \item Use a test service to test the configured client applications;
-      \item Select well-known SSL/TLS implementations. Be careful with home-made
-            solutions.
-\end{itemize}
+\paragraph{Good practice.} Configure servers to refuse old protocol versions and weak
+algorithms, test them with an external scanner, and use well-known libraries instead
+of home-made implementations.
 
 \subsubsection{Secure Shell}
 
 Secure Shell (SSH) gives remote access to server systems. It is a secure
-replacement for Telnet and rsh. It appeared in 1995. OpenSSH is the open
-version of the proprietary SSH. It is part of most UNIX-like and BSD-like
-systems, for example Linux and Mac OS X.
+replacement for Telnet and rsh, which sent everything including passwords in clear
+text. OpenSSH is the open implementation and is part of most UNIX-like systems.
+Section~\ref{sec:09} describes SSH in detail.
 
 \paragraph{Security.}
 
 \begin{itemize}
-      \item SSH-1 had serious flaws (1998). The patch led to an even more serious flaw.
-            It let attackers execute arbitrary code on the target system;
-      \item SSH-2 had a flaw (2008). It affected only certain cipher modes;
+      \item SSH-1 had serious flaws, and a patch for one introduced a more serious flaw. It
+            was replaced by SSH-2;
+      \item SSH-2 had a flaw that affected only certain cipher modes;
       \item SSH is vulnerable to keystroke timing attacks. They reveal information about
-            the way a user types. This can speed up brute force attacks by a factor of
-            50.
+            the way a user types. This can speed up brute force attacks considerably. It shows that
+            encryption does not hide metadata such as message sizes and timing.
 \end{itemize}
 
 \paragraph{Authentication mechanisms.}
@@ -411,6 +455,10 @@ systems, for example Linux and Mac OS X.
       \item one-time password tokens;
       \item public key authentication.
 \end{itemize}
+
+Public key authentication is the better choice. The server stores only the user's
+public key, so a compromise of the server does not reveal a password, and no secret
+crosses the network.
 
 \paragraph{Other applications.}
 
@@ -435,6 +483,9 @@ link, for example the line between two switches.
       \item It does not give end-to-end encryption in multi-hop connections. Other
             technologies must do this, for example TLS or a VPN.
 \end{itemize}
+
+Link encryption protects each hop separately. Every intermediate device decrypts and
+re-encrypts the traffic, so each one must be trusted.
 
 \subsubsection{Virtual Private Networks}
 
@@ -482,28 +533,14 @@ and to mobile users (road warriors).
             X.509-based PKI.
 \end{itemize}
 
-\paragraph{Selecting VPN products.}
-
-\begin{itemize}
-      \item Select a product that integrates well with the existing network
-            infrastructure;
-      \item Use a hardware-accelerated solution (an appliance) for high traffic
-            volumes;
-      \item Use a software-based solution for medium or low traffic volumes;
-      \item Choose a solution with flexible authentication mechanisms: username and
-            password, X.509, and strong authentication.
-\end{itemize}
-
-\paragraph{Products.}
-
-\begin{itemize}
-      \item Open source: Openswan (IPsec-based, for Linux), OpenVPN (SSL-based), and
-            WireGuard (supports modern cryptographic solutions);
-      \item Commercial, IPsec-based: Cisco, Juniper, CheckPoint, Fortinet, SonicWALL,
-            Stonesoft, NETASQ, Watchguard, phion, Astaro, and Microsoft;
-      \item Commercial, SSL-based: AEP Networks, Microsoft, CheckPoint, Array Networks,
-            SonicWALL, F5, Cisco, Juniper, Citrix, NeoAccel, Appgate, and PortWise.
-\end{itemize}
+\paragraph{Choosing a VPN.} The practical criteria are integration with the existing
+network, throughput (dedicated hardware for large volumes, software for smaller
+ones), and flexible authentication. Open source options include OpenVPN (SSL-based)
+and WireGuard, a modern design with a deliberately small code base and a fixed set of
+current algorithms, which leaves little room for misconfiguration. A commercial
+``VPN service'' sold to consumers is a different thing: it moves the point of trust
+from the local network to the provider, and does not by itself make the browsing
+private.
 
 \subsubsection{Wireless communication}
 
@@ -514,12 +551,16 @@ communication must be encrypted. The common technologies are Wi-Fi (IEEE
 \paragraph{Wi-Fi secure data transmission.}
 
 \begin{itemize}
-      \item Wired Equivalent Privacy (WEP): it uses RC4 with a 40-bit or 104-bit key. It
-            has serious security issues. People must not use it any more;
+      \item Wired Equivalent Privacy (WEP): it uses RC4 with a short key. The
+            per-packet IV is too short and repeats, so the keystream is reused (see
+            Section~\ref{sec:03}). Keys can be recovered in minutes. People must not use
+            it any more;
       \item Wi-Fi Protected Access with the Temporal Key Integrity Protocol (WPA-TKIP):
             it extends WEP. It has vulnerabilities. People must not use it any more;
       \item WPA2: it uses AES;
-      \item WPA3: it is the current standard for wireless security.
+      \item WPA3: it is the current standard for wireless security. It replaces the
+            pre-shared key handshake by one that resists offline guessing of the
+            password.
 \end{itemize}
 
 \paragraph{Wi-Fi end-point authentication.} It controls who can access the
@@ -540,7 +581,10 @@ not authenticate itself to the subscribers.
 
 \begin{itemize}
       \item The Global System for Mobile Communications (GSM) kept its cryptographic
-            algorithms secret. This is security by obscurity;
+            algorithms secret. This is security by obscurity, and it violates
+            Kerckhoffs's principle;
+      \item Because only the phone is authenticated, a fake base station can attract
+            phones and eavesdrop or downgrade them;
       \item All GSM algorithms (A3, A5, A8) have serious flaws;
       \item Cracking A5/2, the confidentiality algorithm, is trivial. An attacker can do
             it in real time;
@@ -555,8 +599,8 @@ not authenticate itself to the subscribers.
             seconds;
       \item Device authentication, secure simple pairing: it uses public key
             cryptography. No attacks are known;
-      \item Confidentiality: it uses the symmetric E0 algorithm. The encryption keys are
-            very short (for example 8 bits). The algorithm has severe flaws.
+      \item Confidentiality: the legacy E0 algorithm has severe flaws, and the negotiated
+            key can be made very short.
 \end{itemize}
 
 \subsubsection{DNSSEC}
@@ -564,7 +608,8 @@ not authenticate itself to the subscribers.
 Section~\ref{sec:01} introduces the Domain Name System (DNS) and the DNS Security
 Extensions (DNSSEC). Attacks on DNS can compromise the whole Internet. DNSSEC
 appeared in 2010. Its goal is to stop attackers from falsifying data. With public
-key cryptography, it digitally signs all DNS records in each zone.
+key cryptography, it digitally signs all DNS records in each zone. It does not
+encrypt anything: DNS data is public, and the goal is to make forgery detectable.
 
 DNSSEC uses two key types:
 
@@ -577,7 +622,10 @@ DNSSEC uses two key types:
             period, for example one year or more.
 \end{itemize}
 
-The keys form a trust chain, for example for the record of \texttt{www} in the
+Two keys are used so that the key that is hard to replace can stay stable. The KSK
+is published in the parent zone, so changing it needs the parent's cooperation, while
+the ZSK is replaced often without involving anyone else. The keys form a trust chain
+that follows the DNS hierarchy, for example for the record of \texttt{www} in the
 zone \texttt{surfdnssec} under \texttt{.org}:
 
 \begin{enumerate}
@@ -595,11 +643,21 @@ zone \texttt{surfdnssec} under \texttt{.org}:
             signed record for \texttt{www}.
 \end{enumerate}
 
+The resolver only needs to trust the root key. Each parent vouches for the key of its
+child by signing a hash of it (the DS record), which is like a certificate chain
+whose names follow the DNS tree. DNSSEC also signs proof that a name does not exist,
+so an attacker cannot forge a negative answer either. Its limits are that it only
+protects data origin, not privacy, and that it is deployed unevenly.
+
 \subsection{Cloud computing}
 
 In general, the security controls of cloud computing are similar to the
 controls of any IT system. The cloud also has specific risks. Cloud users lose
-substantial control over resources, services, and applications.
+substantial control over resources, services, and applications. Security
+responsibility is shared. The provider secures the infrastructure, and the customer
+is responsible for what it puts there: its data, its configuration, and its
+accounts. Many cloud breaches come from misconfiguration on the customer side, such as
+a publicly readable storage bucket.
 
 \subsubsection{Cloud model}
 
@@ -617,22 +675,12 @@ The NIST model of cloud computing has these parts:
 An enterprise cloud user can connect over a network or the Internet to the
 server farms of one or more cloud providers.
 
-\paragraph{NIST reference architecture.} It has five actors:
-
-\begin{itemize}
-      \item Cloud consumer;
-      \item Cloud provider: it has a service orchestration part, a cloud service
-            management part, and security and privacy functions. The orchestration part
-            has the service layer (SaaS, PaaS, IaaS), the resource abstraction and control
-            layer, and the physical resource layer (hardware and facility). The management
-            part has business support, provisioning and configuration, and portability and
-            interoperability;
-      \item Cloud auditor: it performs security audits, privacy impact audits, and
-            performance audits;
-      \item Cloud broker: it offers service intermediation, service aggregation, and
-            service arbitrage;
-      \item Cloud carrier: it provides the connectivity.
-\end{itemize}
+\paragraph{NIST reference architecture.} It names five actors: the cloud consumer,
+the cloud provider (which runs the services, the resource management, and the
+security functions), the cloud auditor (who checks security, privacy, and
+performance), the cloud broker (who intermediates and combines services), and the
+cloud carrier (who provides connectivity). Its use is to say who is responsible
+for what.
 
 \subsubsection{Cloud computing risks}
 
@@ -661,7 +709,13 @@ client keeps the metadata. A query runs in four steps:
       \item The client decrypts the result and gives the plaintext result to the user.
 \end{enumerate}
 
-The cloud server never sees the plaintext data.
+The cloud server never sees the plaintext data. The difficulty is that encryption
+normally prevents the server from searching or computing on the data. Special
+techniques allow limited queries over encrypted data. Searchable encryption lets
+the server match keywords, and homomorphic encryption lets it compute on encrypted
+values. They cost much more than normal processing, so their use is limited. The
+simpler solution is to encrypt the data on the client before upload and keep the keys
+away from the provider.
 
 \subsubsection{Cloud security as a service}
 
@@ -686,7 +740,7 @@ The applications above give these lessons:
 
 \begin{itemize}
       \item Data needs protection in transit and in the end systems;
-      \item Many examples confirm Kerckhoffs' principle: the security of a system must
+      \item Many examples confirm Kerckhoffs's principle: the security of a system must
             depend only on the secrecy of the key, not on the secrecy of the algorithm.
             For example, the secret GSM algorithms all have serious flaws;
       \item People must choose and configure cryptography products with care.

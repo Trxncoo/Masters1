@@ -9,6 +9,13 @@ Akamai and Netflix deliver content. A CDN is also called a Content Distribution 
 
 \subsection{How to scale content delivery}
 
+A popular service faces three separate problems. One server cannot handle the load
+(capacity). Users far from the server see a slow service, because the speed of light and
+the number of hops set a minimum delay (latency). And if the one server or its data
+center fails, nobody can reach the service (availability). A faster server helps only
+with the first. The real answer is to have many copies, placed close to users. The
+techniques below are different ways to get there.
+
 Three techniques improve scalability and performance:
 
 \begin{itemize}
@@ -20,9 +27,8 @@ Three techniques improve scalability and performance:
 
 \subsubsection{Server farms}
 
-Earlier lectures covered server farms in the topics of high availability and
-front-end load balancers (Sections~\ref{sec:04} and~\ref{sec:05}). The main points
-are:
+Server farms were described with high availability and load balancing
+(Sections~\ref{sec:04} and~\ref{sec:05}). The main points are:
 
 \begin{itemize}
       \item Multi-level design: a service has several levels, for example
@@ -37,6 +43,13 @@ are:
 \end{itemize}
 
 \subsection{Caching}
+
+The idea of caching rests on two facts. The same object is requested many times, and
+the first request is much more expensive than the following ones, because it crosses
+the whole Internet to the origin. If a copy is kept near the client, the following
+requests are served at once, with a short delay and without using the long path. The
+fraction of requests that find the object in the cache is the hit ratio, and it is
+the main measure of how useful a cache is.
 
 For some types of content, for example web content, caching reduces the load on
 the network and improves performance. A cache keeps a copy of an object close to
@@ -63,6 +76,13 @@ In a cache, the browser sends all HTTP requests to the cache:
 
 \subsubsection{Browser caching: conditional GET}
 
+A cache has a problem: the copy can become stale if the original changes. The cache
+needs a way to decide whether it can reuse its copy. The server helps with two
+mechanisms. First, it can state how long a copy is fresh, with a lifetime in the
+response header (for example \texttt{Cache-Control: max-age}). Within that time the
+cache does not even ask. Second, once the copy may be stale, the cache can ask
+cheaply whether it has changed, which is the conditional request described next.
+
 The goal is to not send an object when the browser already has an up-to-date
 copy. This removes the transmission delay and the use of network resources. The
 method is the conditional GET:
@@ -87,7 +107,11 @@ client:
 \end{itemize}
 
 The origin server tells the cache which caching is allowed for an object. It
-does this in the header of the response.
+does this in the header of the response. A page that is personal (an account page)
+must not be shared in a cache between users, while a logo may be kept for a year.
+Besides the date, a server can identify the version of an object with an opaque tag
+(\texttt{ETag}), and the cache sends it back (\texttt{If-None-Match}) with the same
+effect as the date.
 
 Web caching has two benefits:
 
@@ -125,7 +149,10 @@ The performance without improvement is:
             $2\,\mathrm{s}$ + minutes + microseconds.
 \end{itemize}
 
-There are two options to improve the performance.
+There are two options to improve the performance. The delay is so high because the
+access link is nearly full. When a link works close to its capacity, packets queue,
+and the queueing delay grows without bound as the utilization approaches 100\%. A small
+reduction of the load therefore gives a large reduction of the delay.
 
 \paragraph{Option 1: faster access link.} The institution buys a link of
 $154\,\mathrm{Mbps}$. The access link utilization becomes $0.0097$. The access
@@ -149,7 +176,9 @@ The cost is low. Assume a cache hit rate of $0.4$:
 \end{itemize}
 
 The average delay is lower than with the $154\,\mathrm{Mbps}$ link, and the cost
-is lower.
+is lower. The cache gives two gains at once: it removes a part of the traffic from the
+access link, and it answers the cached part immediately. The numbers are an
+illustration of the reasoning, not values to remember.
 
 \subsubsection{Privacy and HTTPS}
 
@@ -157,7 +186,9 @@ Client-side and ISP-side web proxies break end-to-end security, because they
 intercept the traffic of the users. HTTPS is now widely used, and users have
 more broadband links. For these reasons, such proxies lose relevance.
 
-A possible alternative is to move the cache to the server side. CDNs do this.
+A possible alternative is to move the cache to the server side. CDNs do this. In this
+model the content owner chooses to put the cache there and gives it the keys needed
+for HTTPS, so there is no interception of the user.
 
 \subsection{Content delivery networks}
 
@@ -167,8 +198,11 @@ how it improves performance.
 
 \subsubsection{CDN architecture}
 
-A CDN proactively replicates data. It caches static pages. The architecture has
-four parts:
+A CDN is a network of caches that is run by a specialized company, for many content
+providers. It replicates data to servers near the users, serves them from there, and
+keeps the origin out of the path of most requests. It caches static pages and files,
+and it is the main way that videos, software updates, and images are delivered. The
+architecture has four parts:
 
 \begin{itemize}
       \item Backend servers: they hold the original content of each web site, for
@@ -187,21 +221,39 @@ There are two redirector mechanisms:
       \item Server-based redirection: it uses the redirect feature of HTTP.
 \end{itemize}
 
+There are two ways to fill the caches. In a pull CDN the surrogate starts empty. The
+first request for an object misses, the surrogate fetches it from the origin and keeps
+it, and later requests hit. This needs no work from the content owner but the first
+user of each object pays a delay. In a push CDN the owner uploads the content in
+advance, which suits large files released on a known date. Large CDNs also arrange
+the caches in tiers: a surrogate that misses asks a larger regional cache first and
+not the origin, so the origin sees a small number of requests even when there are
+thousands of edge servers. When the content changes before it expires, the owner can
+send a purge request to remove it, or can give a new name (for example a version
+number in the URL) to the new version, which avoids the problem.
+
 \subsubsection{Why a CDN is necessary}
 
 Section~\ref{sec:08} explains why one mega-server does not scale. It also describes
-the two CDN design philosophies, enter deep and bring home. This lecture adds one
-problem of the mega-server: the long path to distant clients can also be congested.
-It also gives these numbers:
+the two CDN design philosophies, enter deep and bring home. A mega-server has a further
+problem: the long path to distant clients can be congested, and the server cannot
+fix it.
 
 \begin{itemize}
-      \item Enter deep: Akamai had $240{,}000$ servers in more than 120 countries in
-            2015. In 2025, it had $360{,}000$ servers in more than $1{,}400$ networks
-            in 135 countries;
-      \item Bring home: the clusters are in Points of Presence (PoPs) near the
-            access networks. Limelight had more than 130 PoPs in 2020. It had more
-            than 300 PoPs in 2023, after it bought EdgeCast.
+      \item Enter deep: the CDN places servers inside many access networks, very close
+            to the users. A very large CDN such as Akamai follows this approach, with
+            hundreds of thousands of servers in thousands of locations. It gives the
+            shortest paths, but it is costly to maintain so many places;
+      \item Bring home: the CDN builds fewer, larger clusters in Points of Presence
+            (PoPs) near the access networks. It is easier to manage, but the paths are a
+            little longer.
 \end{itemize}
+
+Beyond performance, a CDN has other benefits. It absorbs traffic peaks (a flash crowd
+or a major release) that would break a single origin. It also absorbs a Distributed
+Denial of Service attack, because the attack traffic is spread over thousands of
+servers. And since the CDN terminates the connections of the users, it can offer
+HTTPS, compression, and image optimization at the edge.
 
 \subsubsection{Inside a CDN}
 
@@ -216,8 +268,9 @@ philosophy. The open question is how to make users connect to the best location.
 A CDN must send each client to the best server. The best server changes over
 time. It depends on the client location, the network conditions, and the server
 load. Section~\ref{sec:08} lists the cluster selection strategies of the CDN DNS:
-closest node, shortest delay, IP anycast, and client decision. Four methods send
-the client to the chosen server.
+closest node, shortest delay, IP anycast, and client decision. Those strategies decide
+which server is best. The methods below are the technical ways to send the client to
+the chosen server.
 
 \paragraph{URL rewriting.} The CDN modifies the URL of specific content. For
 example, this URL changes:
@@ -260,7 +313,10 @@ returns a chain of records:
       \item Advantage: the TTLs control the freshness of the answers;
       \item Limit: the DNS server sees only the IP address of the DNS client, not
             of the user. The method assumes that the client and its DNS server are
-            close. This is not always true;
+            close. This is not always true. A user who configures a public resolver
+            far away looks, to the CDN, as if he were near the resolver. An extension
+            (EDNS client subnet) lets the resolver pass a part of the client address to
+            solve this, with a cost in privacy;
       \item Limit: the content owner must give up control;
       \item Limit: unicast addresses can limit reliability, because the client
             connects to one IP address.
@@ -268,10 +324,12 @@ returns a chain of records:
 
 \paragraph{Anycast.} An anycast address is an IP address in a prefix that is
 announced from multiple locations. Each router uses the Border Gateway Protocol
-(BGP) and goes to the best BGP path. In the slide example, two servers announce the
-prefix \texttt{120.10.0.0/16}, one near Autonomous System (AS) 1 and one near AS 41.
-The traffic from AS 2 and from AS 3 goes to one of the two servers, along the best
-BGP path.
+(BGP) and goes to the best BGP path. For example, two servers in different
+places both announce the prefix \texttt{120.10.0.0/16}. Traffic from each network goes
+to whichever server is closer along the BGP path. The routing system does the
+selection and no DNS trick is needed, and when a server fails and stops announcing
+the prefix, the traffic automatically moves to the other one. Root DNS servers
+(Section~\ref{sec:02}) and many CDNs use this technique.
 
 \begin{itemize}
       \item Advantage: it simplifies network management, because the replica
@@ -295,17 +353,22 @@ performance. The performance depends on three factors:
 \end{itemize}
 
 \paragraph{Caching: where to cache content.} The popularity of web objects is
-Zipf-like. This is also called heavy-tailed or power law. The number of requests
-of the object with rank $r$ is:
+Zipf-like. This is also called heavy-tailed or power law. In words, the most popular
+object gets many times more requests than the tenth most popular, and so on down a long
+tail. The number of requests of the object with rank $r$ is:
 
 \[
       N_r \sim r^{-1}
 \]
 
 \begin{itemize}
-      \item A small number of sites covers a large fraction of the requests. The
-            slide graph shows visitors of sites against the rank of the site on
-            logarithmic axes. The data follow a straight line with $\alpha = 1$;
+      \item A small number of sites covers a large fraction of the requests. On a graph
+            with logarithmic axes, the number of visitors against the rank of the site
+            is close to a straight line with slope $\alpha = 1$. The practical
+            consequence is that a cache of modest size already gives a high hit ratio,
+            because the few popular objects are the ones that matter. The long tail of
+            rare objects is expensive to cache, and a CDN usually gets them from the
+            origin or from a higher tier;
       \item The popularity depends on the location. It has a temporal and a spatial
             part;
       \item It is not easy to predict.
@@ -327,11 +390,10 @@ Three strategies approximate the network performance:
 \begin{itemize}
       \item Geographic mapping: it uses the physical location. Internet paths do
             not follow the shortest distance;
-      \item Active measurement: all replicas ping all routable prefixes. The slide
-            gives more than $500\,\mathrm{MB}$ of traffic per round for
-            $56\,\mathrm{B} \times 100$ servers $\times\ 500{,}000$ prefixes. The
-            product is $2.8 \times 10^{9}\,\mathrm{B}$, about $2.8\,\mathrm{GB}$, so
-            the real value is even larger;
+      \item Active measurement: all replicas ping all routable prefixes. This does not
+            scale. With $56\,\mathrm{B}$ probes, 100 servers, and $500{,}000$ prefixes,
+            one round is $56 \times 100 \times 500{,}000 = 2.8 \times 10^{9}\,\mathrm{B}$,
+            about $2.8\,\mathrm{GB}$ of traffic;
       \item Passive measurement: the CDN sends a fraction of the clients to
             different servers and observes the performance. The downside is that
             some clients get bad performance.
@@ -339,28 +401,24 @@ Three strategies approximate the network performance:
 
 \subsection{Examples}
 
-This subsection gives real examples of content delivery. It describes the Akamai
-network and the way Netflix delivers video today.
+This subsection gives real examples of content delivery. It describes the scale of a
+large CDN and the way Netflix delivers video today.
 
-\subsubsection{Akamai today}
+\subsubsection{A large CDN today}
 
-The Akamai edge has these numbers:
-
-\begin{itemize}
-      \item Servers: 360K;
-      \item Requests: more than 100 million hits per second;
-      \item Deliveries: more than 7 trillion per day;
-      \item Traffic: more than 175 terabits per second, with a peak above 250;
-      \item Locations: more than $4{,}200$;
-      \item Networks: more than $1{,}350$;
-      \item Cities: more than 840;
-      \item Countries: 135.
-\end{itemize}
+A CDN such as Akamai runs hundreds of thousands of servers in thousands of locations,
+inside more than a thousand networks and more than a hundred countries. It serves
+many millions of requests per second and a large fraction of the Internet traffic.
+The size matters because it is the point of the design: to be close to almost every
+user, in almost every network.
 
 \subsubsection{How Netflix works}
 
-Netflix stores copies of its content, for example the series Mad Men, at its
-worldwide Open Connect CDN nodes. Netflix is an Over The Top (OTT) service. OTT
+Netflix stores copies of its content at its worldwide Open Connect CDN nodes. These
+are servers that Netflix gives to ISPs or places in exchange points, and each one
+holds the part of the catalog that is popular in that region. Netflix fills them
+during the quiet hours, so the peak demand is served from inside the access network
+and does not cross the ISP links to the outside. Netflix is an Over The Top (OTT) service. OTT
 means that the service runs over the Internet, which gives host-to-host
 communication as a service. The steps are:
 

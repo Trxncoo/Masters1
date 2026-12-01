@@ -27,6 +27,14 @@ goal is to develop cryptographic systems that are secure against quantum and
 classical computers. The systems must also work with the existing communications
 protocols and networks.
 
+The threat is real before such computers exist, for two reasons. First, the
+Harvest Now, Decrypt Later attack (Section~\ref{sec:01}) means that traffic recorded
+today is exposed once a quantum computer arrives. Second, replacing cryptography
+across protocols, hardware, and certificates takes many years. Data that must stay
+confidential for 20 years, and systems that will be deployed for 20 years, need to
+move now. An important design principle is crypto agility: build protocols so that
+an algorithm can be replaced without redesigning the system.
+
 \subsubsection{Quantum algorithms}
 
 Two quantum algorithms affect cryptography:
@@ -35,23 +43,37 @@ Two quantum algorithms affect cryptography:
       \item Shor's algorithm: a quantum computer can solve the order-finding problem. It
             can factor large numbers and find the period of a modular exponential function.
             It does not need to test all the possibilities, as a classical computer does.
-            This is why it breaks the factorization-based and elliptic curve systems;
+            This is why it breaks the factorization-based and elliptic curve systems.
+            The intuition is that factoring and discrete logarithms reduce to finding
+            the period of a repeating function, and a quantum computer can put many
+            inputs in superposition and use interference to reveal the period. It
+            turns a problem that takes exponential time classically into one that
+            takes polynomial time, so enlarging the keys does not rescue RSA or ECC;
       \item Grover's algorithm: it halves the effective key size. A classical key of 128
-            bits gives only 64 bits of strength against a quantum computer. This is why
-            symmetric cryptography is affected, but less than public key cryptography.
+            bits gives only 64 bits of strength against a quantum computer. Grover searches an
+            unstructured space of $N$ items in about $\sqrt{N}$ steps instead of $N$.
+            This is why symmetric cryptography is affected, but less than public key
+            cryptography. The fix is simple: use larger keys and hashes. AES-256 still
+            leaves 128 bits of strength, which is why it is the usual recommendation;
 \end{itemize}
 
 \subsubsection{Hard problems}
 
-These mathematical problems are hard for quantum computers:
+These mathematical problems are hard for quantum computers. No quantum algorithm
+is known that solves them efficiently, but this is a belief based on years of study,
+not a proof, so confidence in each family differs:
 
 \begin{itemize}
       \item Lattice-based: security comes from hard problems on lattices (regular grids of
             points in many dimensions). These systems are fast and have small keys. ML-KEM,
-            ML-DSA, and FALCON use them;
+            ML-DSA, and FALCON use them. The typical problem is Learning With Errors:
+            solving a system of linear equations is easy, but when each equation has
+            a small random error added the system looks random and recovering the secret
+            is believed to be hard, even with a quantum computer;
       \item Hash-based: security comes only from the strength of a hash function. These
             schemes are for signatures only, and the signatures are large. SLH-DSA and
-            SPHINCS+ use them;
+            SPHINCS+ use them. Their security assumption is the weakest, and therefore the
+            most conservative one: if the hash function is secure, so is the signature;
       \item Code-based: security comes from the problem of decoding error-correcting codes.
             These systems are old and well studied, but the public keys are large. Classic
             McEliece, BIKE, and HQC use them;
@@ -65,85 +87,57 @@ These mathematical problems are hard for quantum computers:
 
 \subsubsection{Security categories}
 
-NIST SP 800-57 groups the mechanisms in five security categories. The security
-strength of a category is the number of bits of work that an attack needs. The
-tables below give the equivalent mechanisms for each category. In the tables,
-$L$ and $N$ are the sizes in bits of the two parameters of DSA and Diffie-Hellman
-(DH). The tables use these abbreviations: Triple DES with two keys (2TDEA),
-Elliptic Curve Cryptography (ECC), Elliptic Curve DSA (ECDSA), and Elliptic Curve
-DH (ECDH).
-
-\begin{center}
-\small
-\begin{tabular}{@{}clllll@{}}
-\toprule
-Category & Strength (bits) & Symmetric & RSA & DSA, DH & ECC, ECDSA, ECDH \\
-\midrule
-1 & $\leq 80$ & 2TDEA   & 1024  & $L=1024$, $N=160$  & 160 to 223 \\
-2 & 112       & AES 112 & 2048  & $L=2048$, $N=224$  & 224 to 255 \\
-3 & 128       & AES 128 & 3072  & $L=3072$, $N=256$  & 256 to 383 \\
-4 & 192       & AES 192 & 7680  & $L=7680$, $N=384$  & 384 to 511 \\
-5 & 256       & AES 256 & 15360 & $L=15360$, $N=512$ & $\geq 512$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The slides print 15630 bits for category 5. The correct value is 15360 bits, as in
-the key size table of Section~\ref{sec:05}.
-
-For hashing mechanisms, the categories are:
-
-\begin{center}
-\small
-\begin{tabular}{@{}clp{4.2cm}p{5.2cm}@{}}
-\toprule
-Category & Strength (bits) & Digital signatures & HMAC, RMAC, key derivation, random
-bit generation \\
-\midrule
-1 & $\leq 80$ & SHA-1 & \\
-2 & 112 & SHA-224, SHA-512/224, SHA3-224 & SHA-1, KMAC128 \\
-3 & 128 & SHA-256, SHA-512/256, SHA3-256 & SHA-224, SHA-512/224, SHA3-224 \\
-4 & 192 & SHA-384, SHA3-384 & SHA-224, SHA-512/224, SHA3-224 \\
-5 & 256 & SHA-512, SHA3-512 & SHA-256, SHA-512/256, SHA-384, SHA3-512, KMAC256 \\
-\bottomrule
-\end{tabular}
-\end{center}
+NIST SP 800-57 groups the mechanisms in five security categories by the number of
+bits of work an attack needs. The aim is to compare very different algorithms on one
+scale and to pick parameters that match. For example, about 128 bits of strength
+correspond to AES-128, to RSA or Diffie-Hellman with 3072-bit parameters, to an elliptic
+curve of 256 bits, and to SHA-256 (for a collision resistance of 128 bits). Doubling
+the strength to 256 bits needs AES-256, but RSA grows to 15360 bits (see
+Section~\ref{sec:05}). This shows why RSA scales badly with the security level and
+why elliptic curves are attractive. The same categories apply to PQC parameter sets,
+which NIST labels by category (for example ML-KEM-768 targets category 3).
 
 \subsubsection{PQC algorithms}
 
 Two types of PQC algorithms exist: Key Encapsulation Mechanisms (KEM) and
-Digital Signature Algorithms (DSA). The status of the algorithms is:
+Digital Signature Algorithms (DSA).
+
+A KEM replaces Diffie-Hellman for key establishment. The sender uses the public key
+of the receiver to produce two things at once: a random shared secret and a
+ciphertext (the encapsulation) that holds it. The receiver decapsulates the
+ciphertext with the private key and gets the same secret. The secret then becomes
+the symmetric key. Unlike Diffie-Hellman, the two sides do not each contribute a
+half, and the exchange is one message in each direction. PQC KEMs are not used for
+bulk data.
+
+The standards that exist today are:
 
 \begin{itemize}
-      \item ML-KEM: KEM type, Standard (FIPS 203);
-      \item ML-DSA: DSA type, Standard (FIPS 204);
-      \item SLH-DSA: DSA type, Standard (FIPS 205);
-      \item FALCON: DSA type, Proposal for FIPS 206;
-      \item Classic McEliece: KEM type, NIST Round 4 finalist;
-      \item BIKE (Bit Flipping Key Encapsulation): KEM type, NIST Round 4 finalist. It is
-            the backup for ML-KEM;
-      \item HQC (Hamming Quasi-Cyclic): KEM type, NIST Round 4 finalist;
-      \item CRYSTALS-Kyber (Cryptographic Suite for Algebraic Lattices): KEM type, NIST
-            Round 3 finalist. People can combine it with classical methods such as
-            ECDH;
-      \item CRYSTALS-Dilithium (Cryptographic Suite for Algebraic Lattices): DSA type,
-            NIST Round 3 finalist. It supports hybrid cryptography;
-      \item NTRU, SABER: KEM type, NIST Round 3 finalists;
-      \item Rainbow: DSA type, NIST Round 3 finalist;
-      \item FrodoKEM: KEM type, NIST Round 3 alternative;
-      \item GeMSS, SPHINCS+: DSA type, NIST Round 3 alternatives.
+      \item ML-KEM (FIPS 203, derived from CRYSTALS-Kyber): the main key establishment
+            standard. It is lattice-based, fast, and has keys of around a kilobyte;
+      \item ML-DSA (FIPS 204, derived from CRYSTALS-Dilithium): the main lattice-based
+            signature;
+      \item SLH-DSA (FIPS 205, derived from SPHINCS+): a hash-based signature that is
+            a conservative backup, with larger and slower signatures;
+      \item FALCON: a compact lattice-based signature in the process of being
+            standardized;
+      \item HQC, BIKE, and Classic McEliece: code-based KEMs that provide diversity in
+            case lattices turn out to be weaker than expected. HQC was selected for
+            standardization.
 \end{itemize}
 
-\subsubsection{PQC libraries}
+Other candidates (NTRU, SABER, FrodoKEM, Rainbow, GeMSS) were not chosen. Rainbow was
+broken during the competition, which is a reminder that new schemes need years of
+scrutiny. PQC algorithms are larger than RSA and ECC: keys, ciphertexts, and
+signatures take from hundreds of bytes to tens of kilobytes, which affects protocols
+such as TLS and certificate chains.
 
-These libraries implement PQC algorithms:
-
-\begin{itemize}
-      \item LibOQS (openquantumsafe.org): C library;
-      \item Botan (botan.randombit.net): C++ library;
-      \item BouncyCastle (bouncycastle.org): Java and C\# library;
-      \item wolfSSL (wolfssl.com): C library.
-\end{itemize}
+In the transition period, systems use hybrid mode. A TLS handshake runs both a
+classical exchange and a PQC KEM, and combines the two secrets, so an attacker has
+to break both. This is what the \texttt{X25519MLKEM768} group in
+Section~\ref{sec:01} means: X25519 (elliptic curve Diffie-Hellman) together with
+ML-KEM-768. Open source libraries such as LibOQS, Botan, BouncyCastle, and wolfSSL
+implement these algorithms.
 
 \subsection{Public Key Infrastructure}
 
@@ -152,13 +146,18 @@ subsection explains the problem, the solutions, and the structure of a PKI.
 
 \subsubsection{The problem and the solutions}
 
+Section~\ref{sec:05} left one question open: how does Bob know that a public key
+belongs to Alice? A key is only a number. Nothing in it says who owns it. If an
+attacker can insert himself into the key distribution, encryption does not help
+because he holds the secret.
+
 Users share public keys openly. Without verification of the public key, a
 Man-in-the-Middle (MitM) attack can occur. In this attack, Alice sends her identity
 and public key ($ID_A$, $PU_A$) to Bob, but attacker Calvin intercepts them. Calvin
 sends Bob his own public key $PU_C$ with the identity $ID_A$. Bob encrypts a session
 key $K_S$ with $PU_C$. Calvin decrypts $K_S$ with his private key $PR_C$, encrypts it
-with $PU_A$, and sends it to Alice. Alice, Bob, and Calvin now share $K_S$. Three
-solutions exist:
+with $PU_A$, and sends it to Alice. Alice, Bob, and Calvin now share $K_S$. This is
+the same man-in-the-middle idea as in Diffie-Hellman. Three solutions exist:
 
 \begin{itemize}
       \item Out-of-band verification: users check the key by a separate channel. This does
@@ -174,6 +173,13 @@ solutions exist:
             public key, etc.). To check a certificate holder, a user verifies the
             signature on the certificate with the public key of the TTP.
 \end{itemize}
+
+A certificate is the answer in digital form. It is a statement ``this public key
+belongs to this name'', signed by someone that the verifier already trusts. It is
+similar to a passport: a government you trust states that this photo and this
+name go together. The trust problem moves to one question, which authorities do you
+trust. A browser or operating system ships a store of root certificates for this
+purpose.
 
 \subsubsection{PKI in practice}
 
@@ -230,7 +236,16 @@ Hierarchical PKIs use multilevel certificates. They split the CA function into
 levels. The root CA trusts an intermediate CA, and the intermediate CA issues
 certificates to end users. The verifier needs one signed delegation statement
 for each level, plus the end user certificate. This set is a certificate chain.
-Chains make certificates larger and need more computation to verify.
+Chains make certificates larger and need more computation to verify. Verification
+of a server certificate works from the bottom up. The client checks the server
+certificate: the name matches the site it asked for, the dates are valid, and the
+signature verifies with the public key in the intermediate certificate. Then it does
+the same for the intermediate against the root. The root is not verified by a
+signature but is trusted because it is already in the local trust store. The point of
+intermediates is protection of the root key. The root private key can be kept
+offline in a vault and used rarely, while the intermediate does the daily signing. If
+an intermediate is compromised, it can be revoked without replacing the root in every
+device.
 
 For example, Let's Encrypt uses the root CA ISRG Root X1 and the intermediate CA
 E7. The root CA certifies E7, and E7 issues the certificates of web sites.
@@ -285,6 +300,14 @@ different company. These methods handle revocation:
             nobody needs to distribute CRLs.
 \end{itemize}
 
+Revocation is difficult in practice. A CRL grows and has to be downloaded, so it is
+slow and is often cached. An online check adds a delay and tells the CA which sites
+the user visits. If the check fails, the client must choose between blocking the
+connection (breaking sites) and continuing (making the check useless for an
+attacker who blocks it). These problems are why short-lived certificates are
+increasingly attractive: a certificate that expires in days does not need revocation
+as much.
+
 \subsection{X.509 certificates}
 
 X.509 is an International Telecommunication Union Telecommunication Standardization
@@ -292,6 +315,10 @@ Sector (ITU-T) standard. Version 3 is defined in RFC 5280. A certificate conveys
 wide variety of information. The digital signature of the issuer protects the
 certificate and guarantees that nobody changed the content. A certificate contains
 a set of common fields, mandatory or optional, and an optional set of extensions.
+
+The certificate is the central object that links the earlier ideas. It contains a
+name, a public key, and a validity period, plus the signature of the issuer over all
+of this. Anybody can check the signature, and any change to the content breaks it.
 
 \subsubsection{Fields}
 
@@ -310,8 +337,8 @@ These fields exist in a certificate:
       \item Extensions: optional field. It exists only in version 3.
 \end{itemize}
 
-The examples below also show the issuer, the signature algorithm, and the validity
-period (the not-valid-before and not-valid-after dates).
+The issuer, the signature algorithm, and the validity period (the not-valid-before and
+not-valid-after dates) are also fields of every certificate.
 
 \subsubsection{Extensions}
 
@@ -328,36 +355,39 @@ These are examples of extensions:
       \item Certificate policy: the policy under which the CA issued the certificate.
 \end{itemize}
 
+The extension that matters most for security is basic constraints, which says
+whether the subject is a CA. Without it, the owner of any ordinary certificate could
+sign certificates for other names and the whole system would collapse. Extensions
+can be marked critical: a client that does not understand a critical extension must
+reject the certificate. Modern browsers use the subject alternative name, not the
+common name, to match the host name.
+
 \subsubsection{Examples}
 
-The certificate of letsencrypt.org shows these data:
-
-\begin{itemize}
-      \item Chain: ISRG Root X1, then E7, then letsencrypt.org;
-      \item Subject: common name letsencrypt.org. Issuer: country US, organization Let's
-            Encrypt, common name E7;
-      \item Version 3. Signature algorithm: ECDSA with SHA-384. Validity: from 9 September
-            2025 to 8 December 2025;
-      \item Public key: elliptic curve public key, 256 bits, for encrypt, verify, and
-            derive;
-      \item Extensions: key usage (critical, digital signature), basic constraints
-            (critical, the subject is not a CA), extended key usage (server
-            authentication and client authentication), subject and authority key
-            identifiers, subject alternative names (many DNS names of Let's Encrypt),
-            certificate policies, CRL distribution points (a URL of the CRL), and an
-            embedded signed certificate timestamp list.
-\end{itemize}
+A real certificate shows how the fields fit together. The certificate of
+letsencrypt.org is an example. Its chain is ISRG Root X1, then the intermediate E7,
+then the site certificate. The subject is the common name letsencrypt.org, and the
+issuer is E7. It is a version 3 certificate signed with ECDSA and SHA-384, with a
+256-bit elliptic curve public key, and a validity of only about three months.
+The extensions state that the key is for digital signatures, that the subject is not
+a CA (critical), that it can be used for server and client authentication, the
+subject alternative names, the policies, the address of the CRL, and an embedded list
+of signed certificate timestamps. The timestamps come from Certificate Transparency,
+a set of public append-only logs where CAs record every certificate they issue. Domain
+owners can watch the logs and notice a certificate that was issued for their name
+without their request, which makes a mis-issuing CA detectable.
 
 The certificate of *.www.instagram.com has the DigiCert chain of
-Section~\ref{sec:05}. The subject is Meta
-Platforms, Inc., in Menlo Park, California, US. The signature algorithm is
-SHA-256 with RSA. The validity is from 30 July 2025 to 28 October 2025. The public
-key is an RSA key of 2048 bits with exponent 65537. The common name starts with an
-asterisk, so the certificate covers all names in that domain level (a wildcard
-certificate).
+Section~\ref{sec:05}. The subject is Meta Platforms, Inc. It is signed with SHA-256
+and RSA, and the public key is an RSA key of 2048 bits. The common name starts with an
+asterisk, so the certificate covers all names at that domain level (a wildcard
+certificate). The difference with the Let's Encrypt certificate is the kind of
+validation: a CA can check only that the applicant controls the domain, or can check
+the identity of the organization too.
 
 \subsubsection{Certificate revocation lists}
 
+A CRL is a signed list that the CA publishes at an address named in the certificate.
 A CRL has these fields:
 
 \begin{itemize}
@@ -383,7 +413,10 @@ signing key belongs to one of these:
       \item A CA designated responder (authorized responder).
 \end{itemize}
 
-The status of a certificate is good, revoked, or unknown. The responses include timing
+A server can also fetch its own signed OCSP response and attach it to the TLS
+handshake (OCSP stapling). The client then does not contact the CA, which saves a
+round trip and avoids telling the CA which sites the user visits. The status of a
+certificate is good, revoked, or unknown. The responses include timing
 information. The specification uses the Abstract Syntax Notation One (ASN.1) format.
 OCSP normally runs over the Hypertext Transfer Protocol (HTTP), ideally over its
 secure version (HTTPS).
@@ -394,7 +427,13 @@ The Automated Certificate Management Environment (ACME) automates the issue, ren
 and revocation of certificates in a PKI. RFC 8555 standardizes it. It serves the
 certificates of web servers (the web PKI). It uses JSON messages over HTTPS.
 
-ACME uses challenges to verify that the client owns a domain:
+Before ACME, getting a certificate meant paperwork or manual steps, and certificates
+were valid for years. ACME lets software do it: the client creates an account key,
+asks for a certificate for a name, and the CA answers with a challenge that only the
+real controller of the domain can solve. The client then submits a certificate
+request and receives the certificate. Because the whole process is automatic, it is
+practical to renew every few weeks, and short validity limits the damage of a stolen
+key. ACME uses challenges to verify that the client owns a domain:
 
 \begin{itemize}
       \item HTTP challenge: the client places given content at a specific web location;
@@ -404,24 +443,23 @@ ACME uses challenges to verify that the client owns a domain:
             client proves control through a TLS connection that uses the ALPN extension.
 \end{itemize}
 
-In the example of an ALPN challenge, the client sends a signed JSON request:
-
-\begin{itemize}
-      \item Request: POST to \texttt{/acme/authz/1234/1} on host \texttt{example.com}. The
-            content type is \texttt{application/jose+json};
-      \item Protected header: the algorithm (\texttt{ES256}), the account key identifier
-            (\texttt{kid}), a \texttt{nonce}, and the \texttt{url};
-      \item Payload and signature: the payload is an empty JSON object, and the
-            signature follows. All values use base64url encoding.
-\end{itemize}
+Each ACME message is signed with the account key and carries a nonce from the server,
+which prevents replay of a captured request. The CA never needs to know the
+identity of the applicant, only that the applicant controls the domain at that
+moment. The HTTP challenge is the simplest, but it cannot give wildcard certificates.
+The DNS challenge can, and it works for servers that are not reachable from the
+Internet.
 
 \subsection{Practical aspects of PKI}
 
 A CA can restrict the certificates that a sub-CA issues. The restriction is in the
 certificate of the sub-CA. This needs a language that expresses the key permissions.
 
-A self-certifying certificate is the root certificate of the PKI. The root CA issues
-it to certify its own public key.
+A self-certifying (self-signed) certificate is the root certificate of the PKI. The
+root CA issues it to certify its own public key. Its signature proves nothing by
+itself, because anyone can sign a certificate with their own key. It is trusted only
+because it was delivered through a trusted channel, such as the operating system or
+browser installation.
 
 \subsubsection{The life of a key}
 
@@ -436,3 +474,9 @@ A key has these stages:
       \item Passive use: the user does not use the key anymore, but others still accept it;
       \item Expired: the key is not valid anymore.
 \end{enumerate}
+
+The stages show why key management is hard. The private key must be protected for its
+whole life, and also afterwards. A signing key is retired when it is no longer used
+to sign, but verifiers still need its public key to check old signatures. A
+decryption key must be kept even after it stops being used to encrypt, otherwise
+old data cannot be read.

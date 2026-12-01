@@ -11,6 +11,17 @@ connection.
 Pretty Good Privacy (PGP) is an e-mail security protocol. It has essentially the
 same functions as S/MIME, but it does not use certificates from CAs.
 
+PGP combines the primitives of the previous sections in a hybrid design. To send a
+confidential and signed message, the sender (1) hashes the message and signs the hash
+with her private key, (2) generates a random one-time session key and encrypts the
+message and signature with it using a symmetric cipher, and (3) encrypts the session
+key with the recipient's public key. The recipient reverses the steps: he decrypts
+the session key with his private key, decrypts the message, and verifies the
+signature with the sender's public key. Public key encryption is used only on the
+small session key, because it is slow, and the symmetric cipher handles the data.
+A message sent to several recipients carries one copy of the session key for each
+recipient.
+
 \subsubsection{History and standards}
 
 Phil Zimmermann created PGP, and the first product appeared in 1991. It was free
@@ -26,16 +37,25 @@ define it:
             decryption, signing, and key management. It updates RFC 4880. It does not
             recommend RSA, DSA, or ElGamal;
       \item RFC 3156: MIME security with OpenPGP;
-      \item RFC 6091: OpenPGP keys for TLS;
       \item RFC 9980: support for PQC in OpenPGP.
 \end{itemize}
+
+GnuPG is the common free implementation.
 
 \subsubsection{Web of trust}
 
 Section~\ref{sec:06} introduces the web of trust. In PGP, each user decides whom to
 trust and whom not to trust. The trust model is cumulative. When a user signs the key
 of another user, the first user becomes an introducer of that key. As this process
-continues, it builds a web of trust.
+continues, it builds a web of trust. The idea is that there is no authority that
+everyone must trust. You trust your friends to verify keys, and your friends' friends
+by degree. If you have personally checked that a key belongs to Alice, and signed it,
+others who trust you can accept it. You also set how much you trust each introducer
+(fully, marginally, or not at all), and a key is accepted when enough trusted
+signatures cover it. Comparing the key fingerprint, a short hash of the key, in person
+or by phone is the reliable way to check a key. The web of trust works well in small
+communities that know each other, but it does not scale to strangers, and it is hard
+for non-expert users to use correctly.
 
 \subsubsection{Comparison with S/MIME}
 
@@ -48,7 +68,14 @@ OpenPGP and S/MIME differ in two significant ways:
 \end{itemize}
 
 NIST SP 800-177 recommends S/MIME instead of PGP. The reason is the greater
-confidence in the CA system for the verification of public keys.
+confidence in the CA system for the verification of public keys. The trade-off is
+real: a CA can be trusted blindly by every user, but it is also a central point
+of failure and control, while PGP puts the burden on the users. Both protect the
+message end to end, but neither gives forward secrecy for stored messages: if the
+recipient's private key leaks later, every recorded old message can be decrypted.
+Key revocation is also a problem for PGP, because there is no central place that
+tells everybody that a key was compromised. The owner prepares a revocation
+certificate in advance and publishes it, and others have to find it.
 
 \subsubsection{Obtaining public keys}
 
@@ -56,13 +83,16 @@ A user can also get a public key from DNS. The OPENPGPKEY DNS resource record
 (RFC 7929) holds it. An OpenPGP key server is a web service. A user searches for
 a key with a word from the user ID (name or e-mail address) or with the key ID
 in hexadecimal format. A user submits a key by pasting its ASCII-armored
-version. The SKS key server software uses an efficient reconciliation algorithm
-to keep the key servers synchronized.
+version. Key servers do not verify that
+a key belongs to the person named in it, so anyone can upload a key in someone else's
+name. A key obtained from a server is therefore not trusted until the fingerprint is
+checked or trusted signatures are present.
 
 \subsection{Secure Shell}
 
 Secure Shell (SSH) is a protocol for secure network communications. Its design
-is relatively simple and inexpensive to implement.
+is relatively simple and inexpensive to implement. In practice SSH is the standard way
+to administer servers, so its security is a high-value target.
 
 \subsubsection{Overview}
 
@@ -80,6 +110,13 @@ SSH has these properties:
       \item General use: SSH also gives a more general client/server capability. It
             supports network functions such as file transfer and e-mail.
 \end{itemize}
+
+The need is the same as for TLS: two machines that do not already share a secret must
+set up an encrypted and authenticated channel across a network that anyone can read.
+SSH solves it with the same recipe, public key cryptography to agree on keys and
+authenticate the server, and symmetric ciphers and MACs to protect the traffic.
+The difference is that SSH also authenticates the user, and it has no CA infrastructure
+by default.
 
 \subsubsection{Protocol stack}
 
@@ -113,7 +150,18 @@ The Transport Layer Protocol (RFC 4253) has these responsibilities:
 \end{itemize}
 
 Several hosts can share the same host key. The key exchange uses the server host
-key to authenticate the identity of the host. RFC 4251 defines two alternative
+key to authenticate the identity of the host. The steps are the same as in TLS with Diffie-Hellman (Section~\ref{sec:05}). The
+two sides agree on algorithms, run a Diffie-Hellman exchange, and derive the session
+keys. The server signs the exchange hash with its host key, which proves to the client
+that it is talking to the holder of that key and defeats a man-in-the-middle attack.
+Fresh values are used for each session, so old sessions stay secret if the host key is
+stolen later. The client must check that the host key is the right one, and this is
+where SSH is weakest. On the first connection the client usually shows the key
+fingerprint and asks the user to accept it, and then stores it (the
+\texttt{known\_hosts} file). This is trust on first use. If the key later changes, the
+client warns of a possible attack. A user who accepts the first key without checking
+it is exposed to a man-in-the-middle attack at that moment, and a user who clicks
+through a changed-key warning loses all protection. RFC 4251 defines two alternative
 trust models:
 
 \begin{itemize}
@@ -140,13 +188,20 @@ The sender builds an SSH packet in these steps:
 \end{enumerate}
 
 The sequence number is not sent. It is only an input of the message
-authentication code.
+authentication code. Because the MAC covers it, a packet that is replayed, dropped,
+or reordered by an attacker fails the check. This packet format applies the MAC to
+the plaintext, which is the encrypt-and-MAC order of Section~\ref{sec:04}. It has
+known weaknesses, and newer modes use encrypt-then-MAC or authenticated encryption
+such as ChaCha20-Poly1305 and AES-GCM. The length field is also a target, since it
+must be read before the packet can be authenticated, and modern modes protect it.
 
 \subsubsection{Cryptographic algorithms}
 
 Updates to the protocol add support for quantum-safe algorithms (RFC 10042). They
 are ML-KEM, NTRU for key exchange, and Classic McEliece. SSH also supports
-ChaCha20-Poly1305. The IETF SSH Maintenance working group standardizes these
+ChaCha20-Poly1305. The quantum-safe exchanges are used in hybrid form alongside a
+classical exchange, so that an attacker has to break both, and so that recorded
+traffic cannot be decrypted later. The IETF SSH Maintenance working group standardizes these
 updates.
 
 \subsection{SSH authentication methods}
@@ -156,9 +211,14 @@ The User Authentication Protocol supports these methods:
 \begin{itemize}
       \item Public key: the client sends a message that contains its public key. The client
             signs the message with its private key. The server checks that the key is
-            acceptable for authentication. If it is, the server checks the signature;
+            acceptable for authentication. If it is, the server checks the signature.
+            The server holds a list of authorized public keys for each user and never
+            sees the private key, so there is no password to guess or steal from the
+            server. The private key should be protected by a passphrase;
       \item Password: the client sends a message with a plaintext password. The Transport
-            Layer Protocol encrypts this message;
+            Layer Protocol encrypts this message. This is safe against eavesdroppers only
+            because the server was authenticated first. A fake server would receive the
+            password in clear text, and passwords can also be guessed by brute force;
       \item Keyboard-interactive (RFC 4256): the server asks the user for specific
             information. This method enables multi-factor authentication;
       \item Host-based: the authentication is for the client host, not for the client user.
@@ -171,7 +231,10 @@ The User Authentication Protocol supports these methods:
 
 The Connection Protocol runs on top of the Transport Layer Protocol. It assumes
 that a secure authenticated connection exists. This connection is the tunnel. The
-Connection Protocol multiplexes several logical channels in the tunnel.
+Connection Protocol multiplexes several logical channels in the tunnel. This means
+that one authenticated TCP connection can carry a login shell, a file transfer, and
+several forwarded connections at the same time, each as its own channel, without
+repeating the expensive key exchange and authentication.
 
 The channel mechanism works in this way:
 
@@ -226,7 +289,12 @@ displays the application.
 
 \paragraph{Local port forwarding}
 
-Port forwarding sends the traffic of a TCP port through the SSH tunnel. In local
+Port forwarding sends the traffic of a TCP port through the SSH tunnel. This is
+useful for protecting an older protocol that has no encryption of its own, and for
+reaching a service that a firewall blocks, since to the firewall only the SSH
+connection is visible. Note that the encrypted part is only between the two ends of
+the SSH tunnel. The last hop, from the SSH server to the target, is in clear text
+unless the target is on the same host or a trusted network. In local
 port forwarding, a user on the local computer wants to connect securely to a POP3
 server. The POP3 server is insecure. A secure SSH server is on the path, and a
 firewall is between the client and the SSH server. The command is:
@@ -240,7 +308,8 @@ the port on the target host, and \texttt{secure} is the SSH server. The client
 listens on \texttt{p1}. The SSH client sends the traffic through the secure
 tunnel to \texttt{secure}. Then \texttt{secure} forwards it to port \texttt{p2}
 of \texttt{pop3}. For example, \texttt{ssh -L 222:pop3:110 secure} uses local
-port 222 and POP3 port 110.
+port 222 and POP3 port 110. The e-mail client is then configured to talk to
+\texttt{localhost:222}.
 
 \paragraph{Remote port forwarding}
 
@@ -255,7 +324,9 @@ command. It opens a tunnel through the firewall to the work server
 
 Here \texttt{p2} is the port on the work server, \texttt{local} is the home host,
 and \texttt{p1} is the port on the home host. The work server listens on
-\texttt{p2}. The tunnel carries the traffic to the home network. For example,
+\texttt{p2}. The tunnel carries the traffic to the home network. The direction is the reverse of
+local forwarding: the listening port is on the remote server, and the connection is
+started from inside the firewall, which is why it passes through it. For example,
 \texttt{ssh -R 22:local:222 server} connects port 22 of the work server to port
 222 of the home host.
 
@@ -272,3 +343,9 @@ internal host \texttt{10.0.0.4} opens an SSH connection to the public SSH server
 
 After this command, a user who connects to \texttt{44.11.22.33:8888} reaches the
 internal resource through the tunnel.
+
+Remote forwarding is powerful and therefore dangerous. It lets someone expose an
+internal service to the outside world through a connection that the firewall sees as
+a normal outgoing SSH session, so attackers also use it to open a way into a network.
+Administrators can restrict forwarding in the server configuration.
+

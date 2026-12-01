@@ -5,9 +5,8 @@ This section explains how digital video is coded and how networks stream it. It
 covers buffering at the client, streaming over the User Datagram Protocol (UDP)
 and over the Hypertext Transfer Protocol (HTTP), the header of the Real-time
 Transport Protocol (RTP), and the RTP Control Protocol (RTCP). It ends with
-Dynamic Adaptive Streaming over HTTP (DASH), Content Distribution Networks (CDNs), and the Netflix case study.
-The slides come from Kurose and Ross, \emph{Computer Networking: A Top Down
-Approach}, 6th edition, Chapter 7.
+Dynamic Adaptive Streaming over HTTP (DASH), Content Distribution Networks (CDNs),
+and the Netflix case study.
 
 \subsection{Video coding}
 
@@ -29,6 +28,19 @@ Redundancy is repeated information. There are two types:
             coder does not send the complete frame $i+1$. It sends only the differences
             from frame $i$.
 \end{itemize}
+
+\paragraph{How real codecs do it.} Standards such as MPEG and H.264 combine both ideas
+on blocks of pixels. The encoder sends some frames in full (I-frames, coded like a
+still image) and the frames between them as differences. A P-frame is predicted from
+a previous frame, and a B-frame from both a previous and a following frame. Instead of
+sending the difference pixel by pixel, the encoder searches where each block of the
+image moved (motion compensation) and sends only the motion vector and the small
+remaining error. For lossy compression, it also converts blocks to frequencies and
+throws away the detail that the eye does not notice. A group of pictures (GOP) is an
+I-frame together with the dependent frames that follow it. This structure has
+consequences for streaming: a player can start (or switch quality) only at an
+I-frame, because other frames cannot be decoded alone, and one lost packet in an
+I-frame damages every frame that depends on it.
 
 \subsubsection{Why compression is necessary}
 
@@ -56,17 +68,12 @@ modes exist:
             and temporal coding changes. A scene with little change needs fewer bits.
 \end{itemize}
 
-These Moving Picture Experts Group (MPEG) standards are examples:
-
-\begin{itemize}
-      \item MPEG-1 (CD-ROM): $1.5\,\mathrm{Mbit/s}$;
-      \item MPEG-2 (DVD): $3$ to $6\,\mathrm{Mbit/s}$;
-      \item MPEG-4 (often used on the Internet): less than $1\,\mathrm{Mbit/s}$.
-\end{itemize}
-
-The bit rate gives the file size. One hour of MPEG-1 video is
-$1.5 \times 10^{6} \times 3600 / 8 = 675 \times 10^{6}$ bytes, that is,
-$675\,\mathrm{MB}$.
+Newer standards (MPEG-1, MPEG-2, MPEG-4 with H.264, then H.265 and AV1) each reach
+about the same quality at a lower rate than their predecessors, at the cost of more
+processing. The bit rate also fixes the amount of data: at $1.5\,\mathrm{Mbit/s}$, one
+hour of video is $1.5 \times 10^{6} \times 3600 / 8 = 675\,\mathrm{MB}$. With VBR, a
+quiet scene uses few bits and an action scene uses many, and the network must handle
+the bursts.
 
 \subsection{Streaming stored video}
 
@@ -74,9 +81,10 @@ Section~\ref{sec:07} lists the three types of multimedia networking application.
 This part treats the streaming of stored video. The process has three steps. First, the source
 records the video, for example at
 30 frames per second. Second, the server sends the video through the network,
-which adds a delay (fixed in the slide example). Third, the client receives the
-video and plays it out at 30 frames per second. A graph of cumulative data against
-time shows the three curves. Streaming means that the client plays the early part
+which adds a delay. Third, the client receives the
+video and plays it out at 30 frames per second. Plotting the cumulative amount of
+data against time gives three curves, one for each step, and the horizontal
+distance between them is the delay. Streaming means that the client plays the early part
 of the video while the server still sends the later part.
 
 \subsubsection{Challenges}
@@ -91,13 +99,18 @@ of the video while the server still sends the later part.
       \item Packet loss: video packets can be lost and then retransmitted.
 \end{itemize}
 
+Stored video is different from a phone call in an important way. There is no
+conversation, so a delay of several seconds at the start is acceptable. This allows a
+large buffer, and a large buffer makes it possible to use retransmission and even
+TCP, which would be impossible for voice.
+
 \subsubsection{Client-side buffering and playout delay}
 
 The client buffers the video and waits before playout. This playout delay
-compensates for the delay that the network adds and for the delay jitter. In the
-graph of cumulative data, the transmission curve is constant bit rate and the
-reception curve varies because the network delay varies. The playout curve is
-constant bit rate again, shifted by the playout delay.
+compensates for the delay that the network adds and for the delay jitter. In terms of
+the cumulative data, the transmission is constant bit rate and the reception varies
+because the network delay varies. The playout is constant bit rate again, shifted by
+the playout delay.
 
 The model has these parts:
 
@@ -148,10 +161,15 @@ and the other uses HTTP.
             and it can take bandwidth from other flows and cause loss;
       \item Playout delay: it is short (2 to 5 seconds), to remove network jitter;
       \item Error recovery: it is done at application level, if time permits;
-      \item RTP: provides the multimedia payload types. The slide cites RFC 2326, but
-            that RFC defines RTSP. RTP is RFC 3550;
+      \item RTP: provides the multimedia payload types and the timing information. The
+            session is controlled with RTSP, which gives the user commands such as play,
+            pause, and seek;
       \item Firewalls: UDP may not pass through firewalls.
 \end{itemize}
+
+UDP streaming needs a dedicated streaming server that keeps state for each client
+(position, rate, commands) and a separate control channel. It was the classic
+solution, but it is hard to scale and to cache.
 
 \subsubsection{Streaming multimedia over HTTP}
 
@@ -167,12 +185,21 @@ receive buffer at the client, and the application playout buffer.
       \item Firewalls: HTTP over TCP passes through firewalls more easily.
 \end{itemize}
 
+The surprise is that TCP works well for stored video, in spite of the retransmissions
+that make it unsuitable for calls. The reason is the buffer: as long as the average
+rate is above the playout rate, the extra delay of an occasional retransmission is
+absorbed by the buffer. TCP also brings congestion control, which is fair to other
+users, and reliable delivery without any work from the application. And because the
+video is just a web file, the existing web infrastructure (ordinary web servers,
+proxies, and caches, and CDNs) can serve it. This is the reason why HTTP streaming
+replaced the dedicated protocols.
+
 \subsection{RTP header and overhead}
 
-Section~\ref{sec:07} introduces RTP and RTCP: the protocol families, the design
-goals, the data functions, the use over UDP, and the example of
-$64\,\mathrm{kbit/s}$ Pulse Code Modulation (PCM) voice in chunks of 160 bytes. This
-subsection adds the Quality of Service (QoS) limits, the overhead, and the header.
+Section~\ref{sec:07} introduced RTP and RTCP with voice. The same protocol carries
+video, and this subsection gives the Quality of Service (QoS) limits, the overhead,
+and the header in detail. For video, a frame is usually larger than one packet, so one
+frame is split into several RTP packets that share the same time stamp.
 
 \subsubsection{RTP and QoS}
 
@@ -210,28 +237,9 @@ The fixed header is 12 bytes ($96$ bits). It has these fields:
             combined into the stream. It is optional.
 \end{itemize}
 
-The bit positions in RFC 3550 are: V 0 to 1, P 2, X 3, CC 4 to 7, M 8, PT 9 to
-15, and sequence number 16 to 31. The second header figure on the slides labels some
-of these positions wrongly (for example CC 4 to 8 and M 9). The first figure agrees
-with RFC 3550.
-
-These payload types are examples:
-
-\begin{center}
-\small
-\begin{tabular}{@{}rll@{}}
-\toprule
-Payload type & Encoding & Rate \\
-\midrule
-0 & PCM mu-law & $64\,\mathrm{kbit/s}$ \\
-3 & Global System for Mobile Communications (GSM) & $13\,\mathrm{kbit/s}$ \\
-7 & Linear Predictive Coding (LPC) & $2.4\,\mathrm{kbit/s}$ \\
-26 & Motion JPEG & not given \\
-31 & H.261 & not given \\
-33 & MPEG-2 video & not given \\
-\bottomrule
-\end{tabular}
-\end{center}
+The payload type is a small number that the sender and the receiver agree on, for
+example during the SIP and SDP exchange, so that the receiver knows which decoder to
+use. Standard numbers exist for common audio and video codecs.
 
 The timestamp rules for audio are:
 
@@ -322,9 +330,7 @@ $800/5000 = 0.16\,\mathrm{s}$.
 
 The timestamp (TS) puts the packets in the correct timing order. The sequence number
 (SN) detects packet loss. A video frame can span several packets. These packets have
-the same TS and different SNs. The slides also list multicasting and delivery
-monitoring as RTP features, and the handling of retransmission requests as an RTCP
-function.
+the same TS and different SNs. RTP also supports multicast distribution and the monitoring of delivery quality.
 
 \subsection{Dynamic Adaptive Streaming over HTTP}
 
@@ -332,6 +338,10 @@ This subsection describes DASH. It gives the goals of the design and the operati
 the protocol. It also shows its use for live television.
 
 \subsubsection{Design goals}
+
+DASH is the standard form of the idea that HTTP streaming applies: move the logic to
+the client and use plain web servers. Apple's HTTP Live Streaming (HLS) is a closely
+related technique with the same structure.
 
 \begin{itemize}
       \item Simpler streaming servers: the server does not keep the status of each client.
@@ -368,10 +378,14 @@ Example: the server has chunks at 1, 3, and $5\,\mathrm{Mbit/s}$. The client mea
 $4\,\mathrm{Mbit/s}$ and requests the $3\,\mathrm{Mbit/s}$ chunk. Later the bandwidth
 drops to $2\,\mathrm{Mbit/s}$, and the client requests the $1\,\mathrm{Mbit/s}$ chunk.
 
-The diagram shows an HTTP server and a DASH client. The server holds the segments of
-each version and the MPD. The MPD goes to the client first. In the client, an MPD
-parser and a segment parser feed the media player. Control heuristics decide the
-requests. The HTTP client fetches the segments over HTTP/1.1.
+In practice the client first downloads the MPD. A parser reads it, and the control
+logic decides which segment to request next. An ordinary HTTP client fetches the
+segment and passes it to the media player. All the segments are normal files, so
+any web server or cache can deliver them, which is why DASH works well with CDNs.
+
+Each segment is short (a few seconds) and starts with an I-frame, so the client can
+change the quality at any segment boundary without a visible glitch. The set of
+versions of the video, from low to high rate, is sometimes called a bitrate ladder.
 
 The intelligence is at the client. The client decides:
 
@@ -382,6 +396,15 @@ The intelligence is at the client. The client decides:
       \item Where to request a chunk: from a URL of a server that is close to the client
             or has high available bandwidth.
 \end{itemize}
+
+The rate selection is a control problem with two competing goals. If the client picks
+a rate that is too high, the buffer drains and the video stalls, which is the worst
+experience. If it picks a rate that is too low, the picture is poor. Simple
+algorithms follow the measured throughput. Others look at the buffer level: with
+a full buffer they can try a higher rate, and with an almost empty buffer they drop
+to the lowest. Good players also avoid changing the rate too often, because constant
+switching is noticeable. In the end the user sees an automatic quality that follows
+the network, which is the origin of the word adaptive.
 
 \subsubsection{DASH for live television}
 
@@ -404,7 +427,8 @@ Two techniques give low latency for live content:
 \subsection{Content distribution networks}
 
 The challenge is to stream content, selected from millions of videos, to hundreds of
-thousands of simultaneous users. There are two options.
+thousands of simultaneous users. There are two options. Section~\ref{sec:09} treats
+CDNs in more depth; this part gives the video-specific view.
 
 \subsubsection{Option 1: one mega-server}
 
@@ -437,7 +461,9 @@ distributed sites. There are two design philosophies:
 \subsubsection{Simple content access scenario}
 
 Bob (the client) requests the video \texttt{http://netcinema.com/6Y7B23V}. The CDN
-stores the video at \texttt{http://KingCDN.com/NetC6y\&B23V}.
+stores the video at \texttt{http://KingCDN.com/NetC6y\&B23V}. The key point is that
+the content owner delegates part of its name to the CDN, and the DNS is the
+mechanism that connects the user to the right server.
 
 \begin{enumerate}
       \item Bob gets the URL of the video from the web page of \texttt{netcinema.com};
@@ -471,8 +497,9 @@ uses this approach.
 
 \subsection{Case study: Netflix}
 
-Netflix had 30\% of the downstream US traffic in 2011. It owns very little
-infrastructure and uses third-party services:
+Netflix is a large user of the ideas above. In 2011 it accounted for about 30\% of
+the downstream traffic in the US, and it owned very little infrastructure. It used
+third-party services:
 
 \begin{itemize}
       \item Own servers: registration and payment;
@@ -485,7 +512,10 @@ infrastructure and uses third-party services:
 \end{itemize}
 
 This was the original architecture. Netflix later built its own CDN, called Open
-Connect. The steps for a viewer in the original architecture are:
+Connect, where it places its own servers inside the networks of ISPs. Since a video
+catalog is stable and popularity is predictable, the servers can be filled with the
+popular titles at night, when the network is quiet, and serve users from inside their
+own ISP during the day. The steps for a viewer in the original architecture are:
 
 \begin{enumerate}
       \item Bob manages his Netflix account on the Netflix registration and accounting

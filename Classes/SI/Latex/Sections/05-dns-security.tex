@@ -3,8 +3,8 @@
 
 This section reviews how the Domain Name System (DNS) works. Then it describes the
 attacks that use or target DNS, the basic defences, and the DNS Security Extensions
-(DNSSEC). It ends with encrypted DNS transport and a case study on Distributed
-Reflection Denial of Service (DrDoS) attacks.
+(DNSSEC). It continues with encrypted DNS transport and ends with a case study on
+Distributed Reflection Denial of Service (DrDoS) attacks.
 
 \subsection{DNS fundamentals}
 
@@ -16,7 +16,10 @@ resolution.
 
 DNS is one of the core pillars of internet services. It translates names (for
 example \texttt{careers.github.com}) into addresses, and addresses into names. It
-also stores some other data. The original design did not consider security.
+also stores some other data, for example where to deliver the mail of a domain.
+Almost every connection starts with a DNS query, so whoever controls the answers
+controls where users go. The original design, from the 1980s, did not consider
+security: it assumed that all participants are honest.
 
 \begin{itemize}
       \item Zone: DNS is a hierarchic database of domains. Each domain, also called a
@@ -25,12 +28,16 @@ also stores some other data. The original design did not consider security.
       \item Recursive nameserver: a client asks a recursive nameserver to find the
             answer. The recursive nameserver asks other servers and returns the final
             result to the client;
-      \item Resolver: a nameserver is also called a resolver;
+      \item Resolver: a nameserver is also called a resolver. The program on the client
+            that asks the recursive nameserver is the stub resolver;
       \item Resource Record (RR): each entry of the DNS database is a Resource Record;
-      \item Cache: a recursive nameserver keeps the answers that it receives in a cache.
-            Without caching, DNS becomes too slow and uses too many resources;
+      \item Cache: a recursive nameserver keeps the answers that it receives in a cache,
+            for the time that the record allows (its Time To Live). Without caching, DNS
+            becomes too slow and uses too many resources. Caching also means that one
+            false answer can reach many users, which is why attackers target it;
       \item Transport: client-server transactions use User Datagram Protocol (UDP)
-            messages. These messages are not authenticated.
+            messages. These messages are not authenticated. A UDP message has no
+            handshake, so the source address can be forged by anyone.
 \end{itemize}
 
 \subsubsection{Resolution example}
@@ -50,6 +57,12 @@ A client PC asks its local DNS server (\texttt{corp.com}) for
             sends it to the client and keeps it in its cache.
 \end{enumerate}
 
+The important security observation is that the local server accepts an answer if it
+looks like a reply to its query. The only things that tie a reply to a query are the
+query name, a 16-bit transaction ID, and the UDP source port used by the query. Nothing
+proves that the reply came from the real authoritative server. The attacks in the next
+subsection exploit this.
+
 \subsection{Typical attacks using or targeting DNS}
 
 Attacks on DNS have three goals:
@@ -67,9 +80,15 @@ Attacks on DNS have three goals:
 
 \subsubsection{DNS-based DrDoS attacks}
 
-This attack combines reflection and amplification. It uses the UDP transport and the
-semantics of the DNS protocol. The amplification factor is up to $70{:}1$: the
-response is up to 70 times larger than the query.
+This attack combines reflection and amplification. Reflection means that the attacker
+does not send the attack traffic to the victim directly: the attacker sends requests to
+third-party servers with the victim's address as the source, and the servers send their
+replies to the victim. This hides the attacker and uses the bandwidth of others.
+Amplification means that the reply is much larger than the request, so a small amount
+of traffic from the attacker becomes a large amount of traffic at the victim. DNS is
+a good fit because it uses UDP (the source can be forged) and because some answers
+are large (for example a request for many record types). The amplification factor is
+up to $70{:}1$: the response is up to 70 times larger than the query.
 
 \begin{itemize}
       \item Vectors: the attack uses third-party resolvers. Both open recursive servers
@@ -78,12 +97,17 @@ response is up to 70 times larger than the query.
       \item Spoofed queries: the attacker sends queries to the open servers with the
             victim's address as source address. The servers send the large answers to the
             victim. This is the reflection;
-      \item Defence limit: an administrator can configure some servers to deny such
-            queries. This is impossible for authoritative servers, because DNS must
-            answer queries from anyone;
+      \item Defence limit: an administrator can configure recursive servers to deny
+            queries from outside. This is impossible for authoritative servers, because
+            DNS must answer queries from anyone;
       \item Result: the victim receives amplified, reflected packets from many servers.
-            This causes a Distributed Denial of Service (DDoS).
+            This causes a Distributed Denial of Service (DDoS). The victim cannot block
+            the sources, because they are legitimate servers.
 \end{itemize}
+
+A worked example: an attacker with a 10 Mbit/s connection sends small queries
+with a forged source. With a 50:1 amplification, the victim receives about 500
+Mbit/s, from thousands of different servers, none of which is malicious in itself.
 
 \subsubsection{DNS server cache poisoning}
 
@@ -101,8 +125,39 @@ Cache poisoning puts false records in the cache of a recursive nameserver.
       \item The user goes to a fake replica of the legitimate site.
 \end{enumerate}
 
-HTTPS and security certificates generate warnings in this case. Most users do not
-pay attention to them.
+HTTPS and security certificates generate warnings in this case, because the fake site
+cannot present a valid certificate for the real name. Most users do not pay attention
+to them. The defence against this variant is bailiwick checking, which is also called
+answer filtering: the server discards records that are not related to the question it
+asked.
+
+\paragraph{Off-path poisoning (the Kaminsky attack)}
+The previous attack needs the attacker to run a server that the victim asks. A stronger
+attack works without it, from outside the path. The attacker must make the victim accept
+a forged reply, and for this the forged reply has to match the 16-bit transaction ID of
+the query and arrive before the real answer:
+
+\begin{enumerate}
+      \item The attacker makes the recursive nameserver ask for a name that is not in its
+            cache, for example \texttt{random123.bank.com};
+      \item The attacker immediately floods the server with forged replies that look like
+            the answer from the authoritative server of \texttt{bank.com}, each with a
+            different guess of the transaction ID. The forged replies contain an
+            extra record that says that the nameserver of \texttt{bank.com} is a machine
+            of the attacker;
+      \item If one guess is right before the real answer arrives, the server accepts it
+            and caches the false delegation;
+      \item From then on, every query for any name in \texttt{bank.com} goes to the
+            attacker.
+\end{enumerate}
+
+With only 65\,536 possible IDs, the attacker succeeds quickly. The trick of Kaminsky
+was to use a different random name in each attempt: because the random name is never in
+the cache, the attacker can try again immediately, instead of waiting for a record to
+expire. The practical fix was source port randomization: the server uses a random UDP
+source port for every query, so the attacker must guess about 32 bits (ID and port)
+instead of 16. This made the attack much harder but not impossible. Only DNSSEC removes
+it completely, because a forged reply cannot carry a valid signature.
 
 \subsubsection{Master-slave cache poisoning}
 
@@ -112,34 +167,50 @@ authenticated, a malicious user can do two things:
 
 \begin{itemize}
       \item Eavesdrop: the user reads the zone transfers and gets sensitive data about the
-            target domains;
+            target domains. A full zone is a map of the hosts of an organization;
       \item Man-in-the-Middle (MitM): the user sits between the servers and poisons the
-            authoritative domain database stored in the slave nameservers.
+            authoritative domain database stored in the slave nameservers. This is
+            worse than poisoning a cache, because the slave serves the false data as
+            authoritative.
 \end{itemize}
 
 \subsubsection{Client-side cache poisoning}
 
 Clients also cache resource records. An attacker needs only to send a query for the
-``right'' domain to poison the DNS cache of a computer. The slides ask why someone would
-poison his or her own computer. The slides leave this as an open question.
-Researchers still discover this type of attack, for example in 2019.
+``right'' domain to poison the DNS cache of a computer. It is not obvious why someone
+would poison his or her own computer. The attack makes sense when the attacker can run
+code on a shared or restricted machine (for example a browser script on a victim's
+computer, or a program with few privileges), and the poisoned cache then influences
+other, more privileged programs of the same machine, or other users. Researchers still
+discover this type of attack, for example in 2019.
 
 \subsubsection{DNS exfiltration and tunneling}
 
-Firewalls usually treat DNS queries as legitimate traffic and do not block them.
-Attackers use this fact.
+Firewalls usually treat DNS queries as legitimate traffic and do not block them,
+because without DNS nothing works. Attackers use this fact. DNS can carry data in two
+directions: the data goes out in the name that is queried, and comes back in the
+answer.
 
 \begin{itemize}
       \item Tunnel: an attacker already inside the target network encapsulates other
             protocols in DNS communications. The goal is to covertly exfiltrate stolen
-            data or to talk with the Command and Control (C\&C) servers of a botnet;
+            data or to talk with the Command and Control (C\&C) servers of a botnet. For
+            example, malware that wants to send the file ``secret'' encodes it in a
+            name such as \texttt{c2VjcmV0.attacker.com} and queries it;
       \item Outside server: the attacker owns a DNS server outside the target network. It
-            receives traffic that looks like normal DNS but is in fact a tunnel;
+            is the authoritative server of \texttt{attacker.com}. The normal DNS chain
+            delivers the query to it, so the attacker needs no direct connection to the
+            victim. The server decodes the name, and replies with encoded commands;
       \item Transport: DNS uses UDP, but it can also use the Transmission Control Protocol
             (TCP). The tunnel needs only to carry data in names and answers;
       \item Captive portals: some Wi-Fi services use a captive portal for authentication.
             The same technique can bypass it if DNS traffic is not blocked.
 \end{itemize}
+
+The signs of a tunnel are many long, random-looking names under one domain, a high
+volume of queries, and unusual record types (for example TXT). Detection uses these
+statistics, and prevention forces internal clients to use the controlled internal
+resolver.
 
 \subsubsection{DNS hijacking}
 
@@ -148,8 +219,12 @@ authoritative. The real authoritative nameservers are no longer queried.
 
 \begin{itemize}
       \item Typical attack point: the domain registrar. The registrar holds the records
-            that point to the authoritative servers of the (sub)domain;
-      \item Impact: it is similar to the impact of cache poisoning.
+            that point to the authoritative servers of the (sub)domain. An attacker who
+            steals the account of the domain owner (or compromises the registrar)
+            changes the nameservers, and the whole world follows;
+      \item Impact: it is similar to the impact of cache poisoning, but it is persistent
+            and affects every resolver, not only one cache. Defences are registry locks,
+            strong authentication on the registrar account, and DNSSEC monitoring.
 \end{itemize}
 
 \subsubsection{DoS on the DNS infrastructure with NXDOMAIN}
@@ -168,17 +243,20 @@ NXDOMAIN is the DNS result that means ``no such domain''.
 \end{enumerate}
 
 A variation uses ``phantom'' domains. These domains exist, but their servers answer
-slowly.
+slowly, so the recursive server keeps many requests waiting.
 
 \subsubsection{Random botnet DoS attack}
 
 A large botnet of infected clients sends queries for random subdomains of the target
-domain. These subdomains do not exist.
+domain (for example \texttt{x7f3k.victim.com}). These subdomains do not exist, so no
+cache can answer, and every query goes to the authoritative server of the victim.
 
 \begin{itemize}
       \item Low rate: each bot sends a small number of queries. Bots often use different
-            recursive servers, to avoid detection;
-      \item Target: the authoritative nameserver of the target suffers the DoS attack;
+            recursive servers, to avoid detection. No single source looks abusive;
+      \item Target: the authoritative nameserver of the target suffers the DoS attack.
+            When it fails, the whole domain disappears from the Internet, even if the
+            web servers are fine;
       \item Side effect: the intermediate recursive nameservers can also lose
             performance.
 \end{itemize}
@@ -190,8 +268,11 @@ caching-only nameservers. They are typically forwarding servers (they send queri
 another server) and sometimes recursive servers. A set of compromised home routers can:
 
 \begin{itemize}
-      \item Poison clients: send malicious RRs to DNS clients, as in cache poisoning;
-      \item Attack others: generate DDoS attacks on other servers.
+      \item Poison clients: send malicious RRs to DNS clients, as in cache poisoning.
+            Typically the attacker changes the DNS setting of the router itself, so that
+            every device at home uses the attacker's resolver;
+      \item Attack others: generate DDoS attacks on other servers, as reflectors or as
+            bots.
 \end{itemize}
 
 \subsubsection{Conclusion and basic measures}
@@ -208,11 +289,13 @@ Some measures are possible:
       \item Rate limiting: limit incoming and outgoing requests, to avoid DDoS;
       \item Answer filtering: remove from incoming answers the RRs that are not related to
             the query;
+      \item Randomization of the transaction ID and of the source port;
       \item Access Control Lists (ACLs): allow only legitimate clients to use the
-            recursive servers.
+            recursive servers (no open resolvers).
 \end{itemize}
 
-These measures are not enough. A more secure DNS protocol is necessary.
+These measures are not enough. They make attacks harder but do not let a resolver
+verify that an answer is true. A more secure DNS protocol is necessary.
 
 \subsection{DNSSEC}
 
@@ -222,13 +305,13 @@ record types, and the validation of keys.
 
 \subsubsection{Motivation}
 
-Secure chains make the whole DNS infrastructure safer, but some vulnerabilities remain.
-The chains are:
+There are three communication chains in DNS:
 
 \begin{itemize}
       \item Master-slave zone transfers: classic DNS already secures them with Transaction
             Signature (TSIG). TSIG uses shared secrets, so it is not practical for
-            client-server communications;
+            client-server communications, where a secret would have to be shared with
+            every client;
       \item Client to nameserver queries;
       \item Recursive to authoritative nameserver queries.
 \end{itemize}
@@ -237,15 +320,16 @@ Every server must be authenticated. All communications must be encrypted and
 authenticated. The authentication of the client is the possible exception.
 
 A new problem follows: how to manage public keys across thousands or millions of DNS
-servers. The solution is to use DNS itself.
-
-DNSSEC is the set of DNS Security Extensions. The slide diagram shows the attack
-points that it addresses: a MitM attack between the registry and the primary server,
-a MitM attack between the primary server and the secondary servers, a vulnerability in
-a secondary authoritative server, and spoofing or MitM between the recursive
-nameserver and the authoritative servers or the client.
+servers. The solution is to use DNS itself, which is already a hierarchical, delegated
+database. DNSSEC is the set of DNS Security Extensions. It addresses the attack points
+along the whole path: a MitM attack between the registry and the primary server, a MitM
+attack between the primary server and the secondary servers, a vulnerability in a
+secondary authoritative server, and spoofing or MitM between the recursive nameserver
+and the authoritative servers or the client.
 
 \subsubsection{What DNSSEC provides}
+
+DNSSEC protects the data, not the channel:
 
 \begin{itemize}
       \item Provides: message authentication and integrity verification with
@@ -255,9 +339,13 @@ nameserver and the authoritative servers or the client.
             DrDoS.
 \end{itemize}
 
-The slides ask if DNSSEC is better or worse than plain DNS for DrDoS. The slides do
-not give the answer. The usual answer is ``worse'': signatures and keys make the
-answers larger, so the amplification factor increases.
+The data is public anyway, so DNSSEC does not encrypt it. It only lets the resolver
+check that the answer is the one that the owner of the zone published. A forged reply
+(cache poisoning, hijacking, or a MitM) fails the signature check and is rejected.
+
+DNSSEC is worse than plain DNS for DrDoS. Signatures and keys make the
+answers larger, so the amplification factor increases: a small query for the
+DNSKEY records can produce a very large response.
 
 \subsubsection{Key components}
 
@@ -268,8 +356,12 @@ answers larger, so the amplification factor increases.
 \end{itemize}
 
 A zone does the signing. Each zone has one or more key pairs. The public keys of a zone
-validate the signatures that the corresponding private keys make. However, signing a
-complete zone does not scale. For this reason, DNSSEC signs sets of records.
+validate the signatures that the corresponding private keys make. However, signing every
+record individually does not scale. For this reason, DNSSEC signs sets of records.
+In practice a zone has two kinds of keys: a Zone Signing Key (ZSK) signs the data and is
+changed often, and a Key Signing Key (KSK) signs the DNSKEY set and is the one that
+the parent vouches for. Splitting them lets the zone replace its frequently used key
+without having to involve the parent each time.
 
 \subsubsection{Resource records and RR sets}
 
@@ -291,21 +383,15 @@ set is the group of RRs with the same name, class, and type. Example:
 \end{tabular}
 \end{center}
 
-DNSSEC creates one signature for each RR set.
+DNSSEC creates one signature for each RR set. The set is the unit because a resolver
+always receives the whole set, so it can check the whole set at once.
 
 \subsubsection{DNSKEY record}
 
-The DNSKEY record holds a public key. Its fields are:
-
-\begin{itemize}
-      \item Flags: 16 bits;
-      \item Protocol: 8 bits;
-      \item Algorithm: 8 bits;
-      \item Public key: $n \times 32$ bits.
-\end{itemize}
-
-Example, with flags \texttt{256}, protocol \texttt{3}, algorithm \texttt{5}, then the
-key in base 64:
+The DNSKEY record holds a public key, together with a flags field (it tells if the key
+is a zone key or a key-signing key), a protocol field, and an algorithm field that names
+the signature algorithm. Example, with flags \texttt{256}, protocol \texttt{3},
+algorithm \texttt{5}, then the key in base 64:
 
 \begin{center}
 \small
@@ -314,48 +400,57 @@ key in base 64:
 
 \subsubsection{RRSIG record}
 
-The RRSIG record holds the signature of an RR set. The slide names it ``RSIG'', a typing
-error. Its fields are:
-
-\begin{itemize}
-      \item Type covered: 16 bits, the type of the signed RR set;
-      \item Algorithm: 8 bits;
-      \item Number of labels: 8 bits, the number of labels in the signed name;
-      \item Original TTL: 32 bits;
-      \item Signature expiration: 32 bits;
-      \item Signature inception: 32 bits;
-      \item Key tag: 16 bits, it identifies the DNSKEY that validates the signature;
-      \item Signer's name: the zone that signed;
-      \item Signature: the signature value.
-\end{itemize}
-
-Example, for an RR set of type \texttt{A}, algorithm \texttt{5}, original TTL
-\texttt{3600}, expiration \texttt{20050611144523}, inception \texttt{20050511144523}
-and key tag \texttt{3112}:
+The RRSIG record holds the signature of an RR set. Besides the signature value, it
+says which type of record it covers, which algorithm was used, the original TTL, the
+time window in which the signature is valid (inception and expiration), the key tag
+that identifies which DNSKEY validates it, and the name of the signer. The validity
+window limits replay: an attacker cannot reuse an old signed answer forever. Example,
+for an RR set of type \texttt{A}, algorithm \texttt{5}, original TTL \texttt{3600},
+expiration \texttt{20050611144523}, inception \texttt{20050511144523} and key tag
+\texttt{3112}:
 
 \begin{center}
 \small
-\texttt{dei.uc.pt. 3600 IN RRSIG A 5 2 3600 (20050611144523 20050511144523 3112}\\
+\texttt{dei.uc.pt. 3600 IN RRSIG A 5 3 3600 (20050611144523 20050511144523 3112}\\
 \texttt{nlnetlabs.nl. VJ+8ijXvbrTLeoAiEk/qMrdudRnYZM1V...)}
 \end{center}
 
-The name \texttt{dei.uc.pt.} has three labels, but the slide shows the value 2. The
-correct value for this name is 3.
+The number after the algorithm is the number of labels in the signed name. For
+\texttt{dei.uc.pt.} it is 3 (``dei'', ``uc'', ``pt''). A resolver uses it to detect
+answers that were synthesized from a wildcard.
 
 \subsubsection{Validation of the keys}
 
 A validator needs one trusted key to establish the authenticity of other keys. DNSSEC
 builds chains of trust that start at the root. Parents sign the keys of their children.
-In the slide diagram, the root signs the keys of \texttt{net.} and \texttt{com.}.
-The zone \texttt{net.} signs the keys of \texttt{money.net.}, \texttt{kids.net.}, and
-\texttt{os.net.}, and so on down the tree. The slide calls the root ``TLD''. This is
-incorrect: the root is above the Top-Level Domains (TLDs, such as \texttt{.com}).
+For example, the root signs the keys of \texttt{net.} and \texttt{com.}. The zone
+\texttt{net.} signs the keys of \texttt{money.net.}, \texttt{kids.net.}, and
+\texttt{os.net.}, and so on down the tree. The root is above the Top-Level Domains
+(TLDs, such as \texttt{.com}). The only key that a resolver must be given in advance is
+the one of the root (the trust anchor).
+
+To validate \texttt{www.dei.uc.pt}, a validator does this:
+
+\begin{enumerate}
+      \item It gets the answer and its RRSIG, and checks the signature with the
+            public key of the zone \texttt{dei.uc.pt.};
+      \item It checks that this key is itself the one approved by the parent: the
+            \texttt{uc.pt.} zone holds a record (the DS record, see below) that fixes
+            the key of \texttt{dei.uc.pt.};
+      \item It repeats the same for \texttt{uc.pt.} (approved by \texttt{pt.}) and for
+            \texttt{pt.} (approved by the root);
+      \item It stops at the root, whose key it already trusts.
+\end{enumerate}
+
+If any link fails, the answer is rejected. An attacker would have to forge a signature
+at some level, or steal a private key.
 
 The chain breaks if one domain in the path does not support DNSSEC. The validator
 cannot then verify the zones below it. A part of the tree can be a secure entry point
-that has a trusted key configured directly. The adoption of DNSSEC is not complete.
-Deployment maps and statistics of the proportion of users that use DNSSEC-validating
-resolvers, per country, show large differences.
+that has a trusted key configured directly. The adoption of DNSSEC is not complete, and
+the proportion of users behind validating resolvers differs a lot between countries.
+The reasons are operational: it is more complex to run, key management mistakes can make
+a whole domain unreachable, and the larger answers cost bandwidth.
 
 \subsubsection{Delegation Signer (DS) record}
 
@@ -363,12 +458,13 @@ The DS record links the parent zone to the key of a child zone.
 
 \begin{itemize}
       \item Meaning: it indicates that the delegated zone is digitally signed, and which
-            key the delegated zone uses;
+            key the delegated zone uses. It contains a hash (digest) of the child's key;
       \item Location: the parent is authoritative for the DS of the child zone. The DS is
             not in the child zone. The parent is not authoritative for the NS record that
             delegates the child zone;
-      \item Fields: key tag, algorithm, digest type, and digest. The digest in the slide
-            is a SHA-1 hash of the child key.
+      \item Why in the parent: the child cannot vouch for itself. If the child's own
+            key proved the child's key, an attacker with a fake zone would have a fake
+            proof. The trust has to come from above.
 \end{itemize}
 
 Example, in the zone \texttt{uc.pt.}. The first record delegates the child, and the
@@ -381,9 +477,22 @@ second record is its DS (key tag \texttt{3112}, algorithm \texttt{5}, digest typ
 \texttt{dei.uc.pt. 3600 IN DS 3112 5 1 (239af98b923c023371b521g23b92da12f42162b1a9)}
 \end{center}
 
+\subsubsection{Authenticated denial of existence}
+
+There is one more problem. If a name does not exist, the server answers
+``NXDOMAIN'', but there is no record to sign. Without a solution, an attacker could
+forge a ``does not exist'' answer for a real name and block it (a targeted DoS).
+DNSSEC solves it with the NSEC (and NSEC3) records. They sign the statement ``there is no
+name between this name and the next name in the zone, in sorted order''. A signed gap
+proves that the name asked for does not exist. NSEC has a side effect: by following the
+chain of gaps, anyone can list all names of the zone (zone walking). NSEC3 uses hashed
+names to make this harder.
+
 \subsection{Encrypted DNS transport}
 
-Two protocols encrypt the client-server DNS channel:
+DNSSEC proves that the data is authentic, but the query and the answer still travel in
+clear text, so anyone on the path can see which names a user looks up. Two protocols
+encrypt the client-server DNS channel:
 
 \begin{itemize}
       \item DNS over TLS (DoT): it uses Transport Layer Security (TLS) on TCP port
@@ -391,32 +500,122 @@ Two protocols encrypt the client-server DNS channel:
       \item DNS over HTTPS (DoH): it sends DNS in HTTPS on TCP port $443$.
 \end{itemize}
 
-The slides ask for the pros and cons, but do not give them. The points below are
-general background:
+Both protect confidentiality and the integrity of the channel between the client and its
+resolver, which DNSSEC does not (and DNSSEC protects the data end to end, which the
+encryption does not). They are complementary. The trade-offs are:
 
 \begin{itemize}
       \item DoT: a dedicated port lets network administrators see and control the DNS
             traffic. The same dedicated port makes it easy to block;
       \item DoH: it is hard to tell from other HTTPS traffic, so it is hard to block and
             gives privacy. For the same reason, it removes the control of the network
-            administrator and can hide tunnels and malware.
+            administrator and can hide tunnels and malware. In a company network this
+            breaks the policy and the monitoring that rely on seeing DNS;
+      \item In both cases the resolver itself sees all queries, so the trust moves from
+            the network to the resolver operator.
 \end{itemize}
 
 \subsection{Case study: DRDoS}
+\label{subsec:drdos}
 
 The case study asks the student to research the DrDoS services that third parties offer
 today. The suggested start is a presentation by Aiko Pras. Recommended reading is the
 US-CERT alert TA14-017A, an Ars Technica article on DDoS records, and a list of famous
-DDoS attacks. The student must find other sources. The topics for discussion are:
+DDoS attacks. The student must find other sources. This part gives the background
+needed for each topic of the discussion.
+
+\subsubsection{DrDoS as a service}
+
+DrDoS attacks are sold as a service. So-called booter or stresser websites let anyone
+pay a small fee to point a large attack at a chosen target. The customer needs no
+technical skill. The service operator keeps lists of misconfigured servers on the
+Internet and sends spoofed requests to them. This changes the threat model: the group of
+possible attackers is no longer limited to experts.
+
+\subsubsection{Comparison with Stuxnet}
+
+Both are cyber attacks that cause harm, but they are almost opposite:
 
 \begin{itemize}
-      \item Stuxnet: how do DrDoS attacks compare with the Stuxnet incident
-            (Section~\ref{subsec:stuxnet-case})?
-      \item Other services: describe 2 or 3 internet services, besides DNS, that
-            distributed reflection or amplification attacks use. Explain how these services
-            are used and what their typical amplification factors are;
-      \item Common denominator: find what these services have in common;
-      \item Mitigation: identify strategies for two target categories. The categories are
-            small businesses, and large internet-based services such as banking and
-            e-commerce.
+      \item Target: Stuxnet had one very specific target and was built to affect only it.
+            DrDoS is indiscriminate and can be aimed at any host;
+      \item Effort and skill: Stuxnet needed a large budget, many unknown vulnerabilities,
+            and deep knowledge of the target process (Section~\ref{subsec:stuxnet-case}).
+            DrDoS needs a few spoofed packets and can be bought;
+      \item Stealth: Stuxnet tried to stay hidden for as long as possible. A DrDoS attack
+            is loud, and its effect is visible at once;
+      \item Effect: Stuxnet caused physical damage and attacked integrity. DrDoS attacks
+            availability and leaves no permanent damage;
+      \item Exploited weakness: Stuxnet used software vulnerabilities and trust in
+            suppliers. DrDoS uses a design weakness of protocols (UDP with spoofable
+            source addresses) and a network that does not check source addresses.
 \end{itemize}
+
+\subsubsection{Other services used for reflection and amplification}
+
+Any service that answers a small request with a large response over UDP can be abused.
+Some well-known examples, with typical amplification factors (they vary with the
+implementation and configuration):
+
+\begin{itemize}
+      \item NTP: the Network Time Protocol. An old administration command (\texttt{monlist})
+            returned the list of the last clients that used the server, up to hundreds of
+            addresses, in response to a tiny request. The factor was several hundred.
+            The 2014 alert (TA14-017A) is about this abuse. Updating the servers
+            removed the command;
+      \item Memcached: a caching service for web applications. If its UDP port is exposed,
+            a small request that asks for a large stored value gives a factor of tens of
+            thousands. It produced record attacks in 2018;
+      \item SSDP: the Simple Service Discovery Protocol, used by home devices for
+            automatic discovery (UPnP). Home routers and devices answer a discovery
+            request with a long description. The factor is of the order of tens;
+      \item CLDAP: the connectionless version of LDAP directory queries. A small query
+            returns a large directory entry, with a factor of tens;
+      \item SNMP, and the character-generator protocol: older services that answer
+            requests with more data than they received.
+\end{itemize}
+
+The common denominator among these services is a combination of three properties.
+First, they use UDP, which has no handshake, so a request with a forged source address
+is accepted as real. Second, the response is much larger than the request, so the
+attacker gains bandwidth. Third, there are many servers on the Internet that are
+reachable from anywhere and answer anyone, often because they were configured
+by default or forgotten, and the networks that host the attacker do not block packets
+with a forged source address. All defenses address one of these properties.
+
+\subsubsection{Mitigation strategies}
+
+Mitigation depends on who is attacked, because the options and the resources are
+different. A basic fact: a victim cannot stop a volumetric attack alone, since the
+link into its network is already full when the packets arrive. The defense must
+happen upstream.
+
+\begin{itemize}
+      \item At the source of the problem (all categories): networks should filter outgoing
+            packets whose source address does not belong to them (source address
+            validation, BCP 38). This stops spoofing at the origin. It is a collective
+            action problem, since the operator that does it protects others and not
+            itself. Operators of services should also close or restrict
+            the amplifying services: no open recursive resolvers, disable
+            \texttt{monlist}, do not expose memcached or SSDP to the Internet, and use
+            response rate limiting on DNS servers;
+      \item Small businesses: they cannot absorb a large attack and have no experts.
+            Practical measures are to host the services behind a content delivery or
+            DDoS protection provider that has far more capacity (the attacker then
+            hits the provider, not the company), to agree with the Internet service
+            provider how it can help (blackholing the targeted address, which stops the
+            attack but also the service), to avoid exposing unneeded services, and to
+            have a plan so that critical business can continue (for example a backup
+            connection);
+      \item Large Internet services (banking, e-commerce): they can invest in capacity
+            and architecture. Measures are over-provisioned bandwidth, anycast (the
+            same address announced from many places, so that the attack is spread over
+            many sites), traffic scrubbing centers that filter attack traffic and
+            return clean traffic, rate limiting and filtering at the edge, redundancy of
+            DNS (several providers), monitoring with automatic detection, and
+            contracts with the upstream providers. They also need a response plan, since
+            a DDoS attack can be a distraction for another intrusion.
+\end{itemize}
+
+SDN, from Section~\ref{sec:04}, is one way to implement the detection and diversion
+parts of this defense inside a network.

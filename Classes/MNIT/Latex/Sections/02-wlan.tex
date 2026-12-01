@@ -14,6 +14,11 @@ factories, storage areas, homes, and public areas such as schools, shopping cent
 and shops. Wi-Fi (or WiFi) is the name for WLAN products based on the IEEE 802.11
 standards.
 
+The two goals of a WLAN are to give wired-like access (the same IP and Ethernet
+world) without cables, and to allow stations to move inside the area. Because the radio
+medium is shared and unreliable, 802.11 differs from Ethernet in its medium access and
+in its recovery from errors, which are the main topics of this section.
+
 Wi-Fi uses two main frequency bands:
 
 \begin{itemize}
@@ -27,10 +32,21 @@ Wi-Fi uses two main frequency bands:
             $1000\,\mathrm{mW}$, with special power control.
 \end{itemize}
 
+The two bands are a trade-off of the type seen in the fundamentals: 2.4 GHz travels
+farther and passes walls better, but it has only a few channels and is shared with many
+other devices, while 5 GHz has more room and less interference, but the signal is
+weaker behind obstacles.
+
 Beamforming and other multiple antenna technologies, such as Multiple Input Multiple
 Output (MIMO), increase the data rate and the Quality of Service (QoS). Beamforming
-focuses the radio energy towards the receiver. MIMO uses several antennas to send
-several data streams at the same time.
+focuses the radio energy towards the receiver: several antennas transmit the same
+signal with small delays chosen so that the waves add up in the direction of the
+receiver and cancel elsewhere. MIMO uses several antennas to send several data streams
+at the same time. It works because, in a room full of reflections, the paths from each
+transmit antenna to the receive antennas are different. The receiver can solve these
+differences like a set of equations and separate the streams. Multipath, a problem
+for single-antenna links, becomes a resource here. The rate grows roughly with the
+number of streams, without more spectrum.
 
 \subsubsection{ISM bands and interference}
 
@@ -48,11 +64,16 @@ has interference from other products in the same band. These products work in th
       \item amateur radio equipment.
 \end{itemize}
 
+Since nobody owns the band, the devices cannot negotiate with each other. A Wi-Fi
+network must live with the neighbours' networks and with non-Wi-Fi sources such as the
+microwave oven, which radiates noise in the same range. This is why the access method
+of 802.11 listens before sending, and why the channel plan matters.
+
 \subsubsection{Dual band}
 
 Ordinary Wi-Fi equipment supports only one band. A dual band device can transmit in
-both bands. It uses the 5 GHz band of 802.11a, 802.11n, and 802.11ac. It also uses
-the 2.4 GHz band of 802.11b, 802.11g, and 802.11n.
+both bands. It can then use 5 GHz where it has good signal and fall back to 2.4 GHz
+for range, and older devices that only know 2.4 GHz can still connect.
 
 \subsection{IEEE 802.11 principles}
 
@@ -67,6 +88,11 @@ IEEE 802.11 has these design goals:
       \item access to the medium with Carrier Sense Multiple Access with Collision
             Avoidance (CSMA/CA).
 \end{itemize}
+
+The compatibility with Ethernet has a price. Ethernet frames were designed for a
+reliable wire, so 802.11 adds a layer of its own that hides the radio problems:
+acknowledgments, retransmissions, fragmentation, and power saving. From the point of
+view of IP, the WLAN still looks like an Ethernet segment.
 
 IEEE 802 standards cover only the two lowest layers of the Open Systems
 Interconnection (OSI) model. The data link layer has two sublayers: the Logical Link
@@ -89,6 +115,10 @@ A topology of IEEE 802.11 is also called a service set:
       \item other sets: the Mesh Basic Service Set (MBSS) and the QoS Basic Service Set (QBSS).
 \end{itemize}
 
+Each service set is identified by a name (SSID) that the AP announces in periodic
+beacon frames. Several APs of an ESS share the same SSID, so that the user sees one
+network.
+
 \subsubsection{ESS roaming}
 
 Inside an ESS area, a Mobile Station (MS) can roam from one BSS to another:
@@ -106,6 +136,13 @@ Inside an ESS area, a Mobile Station (MS) can roam from one BSS to another:
             improved this.
 \end{itemize}
 
+The sequence of a move is: the station notices that the signal of its AP is falling,
+scans the channels for other APs with the same SSID, authenticates and associates with
+the best one, and the new AP updates the distribution system so that frames for the
+station go to the new AP. During this scan and join, traffic is interrupted for a
+short time. This is a hard handoff: the old association is released and the new one
+created. Fast-roaming extensions exist to shorten this gap for voice calls.
+
 \subsection{MAC sublayer}
 
 The MAC sublayer has two coordination functions. Both sit above the physical layer
@@ -119,6 +156,13 @@ and below the LLC:
 \end{itemize}
 
 \subsubsection{Distributed Coordination Function}
+
+Why not simply use Ethernet's CSMA/CD? Ethernet stations listen while they transmit and
+stop when they detect a collision. A radio cannot do this, because its own signal is
+millions of times stronger than the one it would try to hear, so it is deaf while
+transmitting. Also, a collision at the receiver cannot be seen at the transmitter (the
+hidden terminal problem below). So 802.11 tries to avoid collisions in advance
+(CA, collision avoidance), and discovers failures by the absence of an acknowledgment.
 
 The DCF uses CSMA/CA with a binary exponential backoff algorithm. There is no central
 coordination. The DCF works as follows:
@@ -136,6 +180,21 @@ coordination. The DCF works as follows:
 
 In the binary exponential backoff, the range of the random time doubles after each
 failed transmission. This reduces the chance that two stations choose the same time.
+
+The random backoff is the core of collision avoidance. After each busy period, many
+stations may be waiting. If all of them started when the channel became free, they
+would all collide. Drawing a random number of idle slots spreads their starts, and
+the one with the smallest number wins. The others freeze their counters and so have
+priority in the next round. The window starts small to keep the delay low when the
+network is lightly loaded. Each failure (no ACK) is interpreted as a sign of
+congestion, so the window doubles to thin out the attempts, like people who hesitate
+longer after interrupting each other.
+
+The DCF also needs acknowledgments, because a sender cannot otherwise know whether
+the frame arrived. The receiver answers with an ACK after a SIFS, shorter than DIFS, so
+that no other station can grab the channel between the data and its ACK. The
+different interframe spaces are a priority mechanism: the shorter the wait, the
+earlier a frame can go.
 
 \subsubsection{Hidden terminal problem}
 
@@ -155,6 +214,11 @@ Terminal A is hidden from C and C is hidden from A. IEEE 802.11 uses the Request
 (RTS) and Clear To Send (CTS) handshake together with acknowledgments. This partly
 solves the hidden node problem.
 
+The problem is that carrier sense measures what the sender hears, whereas a collision
+happens at the receiver. A short RTS/CTS exchange moves the information about the
+receiver's situation to the sender's neighbours: C does not hear A's RTS, but it hears
+B's CTS and learns that B is about to receive.
+
 \subsubsection{Exposed terminal problem}
 
 An exposed terminal problem occurs when a station waits without a need:
@@ -168,6 +232,9 @@ An exposed terminal problem occurs when a station waits without a need:
 \end{enumerate}
 
 C is exposed to B. Hidden terminals cause collisions. Exposed terminals cause delay.
+They are two sides of the same limitation: a sender's carrier sensing says nothing
+reliable about the receiver. The basic 802.11 gives priority to safety and accepts the
+lost opportunity of exposed terminals.
 
 \subsubsection{DCF with RTS/CTS and NAV}
 
@@ -187,14 +254,21 @@ The RTS/CTS exchange works as follows:
 \end{enumerate}
 
 The use of RTS/CTS is optional. A station can send application data directly after the
-channel check, without the RTS/CTS exchange.
+channel check, without the RTS/CTS exchange. It is a trade-off. RTS and CTS are short
+frames, so a collision between two RTS frames wastes little time, while a collision
+between two long data frames wastes a lot. On the other hand, the handshake costs
+time on every transmission. It pays only for long frames or when hidden terminals are
+common, and is usually applied above a configurable frame-size threshold.
 
 The Network Allocation Vector (NAV) is a virtual carrier-sense mechanism. It limits the
 need for physical carrier sensing at the air interface. A third node that hears an RTS
 or a CTS knows in advance how long the network is busy. It sets its NAV and does not
 need to listen to the network during this time. A node in the range of the sender hears
 the RTS. A node in the range of the receiver hears the CTS and the later frames. The NAV
-covers the time of the CTS, the data, and the ACK.
+covers the time of the CTS, the data, and the ACK. This is why the Duration field in
+the header exists. ``Virtual'' means that the station does not sense the medium: it
+trusts the announced duration, like a bookshop sign that says the shop is closed
+for the next hour.
 
 \subsubsection{Point Coordination Function}
 
@@ -208,6 +282,15 @@ The PCF has these properties:
       \item it has a higher priority than the DCF, because the PCF Interframe Space (PIFS) is
             shorter than the DIFS. The SIFS is the shortest of the three.
 \end{itemize}
+
+The DCF cannot promise a delay, since a station may lose the contention again and
+again. For voice and video, the PCF replaces random access with a schedule: the AP
+asks each station in turn whether it has something to send. This is like a teacher
+calling on students instead of letting them shout. The AP can start polling at the
+end of the PIFS, before ordinary stations, because the PIFS is shorter than the DIFS.
+In practice PCF is rarely implemented. Later QoS extensions (802.11e) keep the
+distributed approach but give the voice and video traffic shorter waits and smaller
+backoff windows.
 
 The time is divided in superframes, which repeat at the Contention Free Repetition
 Interval:
@@ -228,40 +311,40 @@ Interval:
 \subsection{Frame format}
 
 Fragmentation is recommended. A radio channel has more errors than a wire, so a short
-fragment costs less to send again than a long frame. The frame has these fields:
+fragment costs less to send again than a long frame. With a bit error rate of
+$10^{-4}$, a $1500$-byte frame ($12000$ bits) has a probability of about $70\%$ of at
+least one error, whereas a $300$-byte fragment has about $22\%$, and only the damaged
+fragment has to be repeated. Each fragment has its own ACK.
 
-\begin{center}
-\small
-\begin{tabular}{@{}lrp{8.6cm}@{}}
-\toprule
-Field & Size (bytes) & Content \\
-\midrule
-Frame control & 2 & Type of frame and control information \\
-Duration & 2 & Duration of the transmission, to set the NAV, or a frame identifier \\
-Address 1 & 6 & Next device \\
-Address 2 & 6 & Previous device \\
-Address 3 & 6 & Final destination, if it is not address 1 \\
-Sequence & 2 & Sequence number, for flow control \\
-Address 4 & 6 & Original source, if it is not address 2 \\
-Data & 0 to 2312 & Payload \\
-Checksum & 4 & Frame Check Sequence (FCS), with a Cyclic Redundancy Check CRC-32 \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The frame control field has these subfields (size in bits):
+The frame has the following fields. The point of the layout is that the MAC must
+describe, besides source and destination, who is the next hop in the radio link and
+what the frame is for:
 
 \begin{itemize}
-      \item Version (2);
-      \item Type (2) and Subtype (4): they give the kind of frame;
-      \item To DS (1) and From DS (1): they tell if the frame goes to or comes from the
-            Distribution System (DS);
-      \item More Fragments, MF (1): more fragments of the same frame follow;
-      \item Retry (1): the frame is a retransmission;
-      \item Power, Pwr (1): the sender goes to power-save mode after this frame;
-      \item More data, More (1): the AP has more frames for the station;
-      \item Wired Equivalent Privacy, W (1): the frame body is encrypted;
-      \item Order, O (1): the frames must be processed in order.
+      \item Frame control (2 bytes): type of frame and control flags;
+      \item Duration (2 bytes): the time the medium is needed, which sets the NAV;
+      \item Address fields (up to 4, 6 bytes each): the next and previous radio hop, and
+            the final destination and original source when they differ;
+      \item Sequence (2 bytes): sequence and fragment numbers, to detect duplicates
+            (a retransmitted frame whose ACK was lost) and to reassemble fragments;
+      \item Data (up to 2312 bytes): the payload;
+      \item Frame Check Sequence (4 bytes): a CRC-32 to detect errors.
+\end{itemize}
+
+The frame control field has flags that matter for understanding the mechanisms:
+
+\begin{itemize}
+      \item Type and Subtype: whether the frame is management, control or data, and which
+            one;
+      \item To DS and From DS: whether the frame goes to or comes from the Distribution
+            System (DS), which defines the meaning of the addresses;
+      \item More Fragments: more fragments of the same frame follow;
+      \item Retry: the frame is a retransmission;
+      \item Power management and More data: they support power saving. A station tells the
+            AP it is going to sleep, and the AP buffers frames for it and announces
+            them in the beacon;
+      \item Protected frame: the body is encrypted;
+      \item Order: the frames must be processed in order.
 \end{itemize}
 
 \subsubsection{Frame types}
@@ -275,7 +358,11 @@ There are three types of frame:
       \item Data frames: they carry the user data.
 \end{itemize}
 
-The meaning of the four address fields depends on the To DS and From DS bits:
+The meaning of the four address fields depends on the To DS and From DS bits. The
+reason for so many addresses is that a frame sent through an AP has two radio hops. For
+a frame from station X to station Y in the same BSS, the first hop is X to the AP and
+the second is the AP to Y, so the frame must name the final destination as well as the
+next receiver:
 
 \begin{center}
 \small
@@ -297,89 +384,79 @@ frame that goes from one AP to another through the DS uses all four addresses.
 \subsection{Physical layer}
 
 The first physical layers of IEEE 802.11 are Frequency Hopping Spread Spectrum (FHSS)
-at 2.4 GHz, Direct Sequence Spread Spectrum (DSSS) at 2.4 GHz, and infrared. They have
-data rates of 1 and $2\,\mathrm{Mbit/s}$. The slide states $1.2\,\mathrm{Mbit/s}$, but
-the standard and the table below state 1 and 2. The later standards use these physical
-layers:
+at 2.4 GHz, Direct Sequence Spread Spectrum (DSSS) at 2.4 GHz, and infrared. They
+reach $1$ and $2\,\mathrm{Mbit/s}$. Both spread-spectrum methods exist for robustness
+in a crowded shared band: FHSS jumps between narrow channels in a pseudo-random
+pattern, so interference on one channel hurts only some hops, and DSSS spreads each
+bit over a wider band, as in CDMA. The later standards follow a clear logic:
 
 \begin{itemize}
-      \item 802.11b: DSSS at 2.4 GHz, with $5.5$ and $11\,\mathrm{Mbit/s}$;
-      \item 802.11g: Orthogonal Frequency Division Multiplexing (OFDM) at 2.4 GHz, with $6$ to
-            $54\,\mathrm{Mbit/s}$;
-      \item 802.11a: OFDM at 5 GHz, with $6$ to $54\,\mathrm{Mbit/s}$.
+      \item 802.11b: DSSS at 2.4 GHz, with $5.5$ and $11\,\mathrm{Mbit/s}$. It improves
+            the spreading code so that more bits fit in each symbol. It was cheap and
+            compatible, which made Wi-Fi popular;
+      \item 802.11a: Orthogonal Frequency Division Multiplexing (OFDM) at 5 GHz, up to
+            $54\,\mathrm{Mbit/s}$. It appeared in the same period as 802.11b, but it was
+            more expensive and had a shorter range, so it was adopted later;
+      \item 802.11g: OFDM at 2.4 GHz, with the same rates as 802.11a. It brought the
+            higher rates to the band that everyone already used and stayed compatible
+            with 802.11b.
 \end{itemize}
 
-The slide asks what is unexpected. One answer is the order: 802.11a, with the higher
-rate, appeared in the same month as the slower 802.11b. 802.11a uses the 5 GHz band, so
-it has a shorter range and needs different hardware.
+OFDM deserves attention, since it is used by most later standards, including LTE and
+5G. A single fast carrier suffers from multipath ISI (see the fundamentals). OFDM
+splits the data over many slow subcarriers sent in parallel, with frequencies chosen
+to be orthogonal so that they do not interfere although they overlap. Each subcarrier
+has a long symbol, so the echoes are short compared with it. A guard interval is
+added at the start of each symbol, as a copy of its end, and absorbs the remaining
+echoes. This is the Guard Interval of the standards: a shorter one wastes less time,
+and gives a higher rate, but tolerates less multipath. A further benefit is that a
+subcarrier in a deep fade can be dropped or protected by coding without losing the
+rest.
 
-\subsubsection{Standards}
+\subsubsection{Evolution of the high-throughput standards}
 
-The table gives the physical standards. Rates are per stream. The terms ``long GI'' and
-``short GI'' mean the long (800 ns) and short (400 ns) Guard Interval (GI). A GI is a
-pause between two transmitted symbols that prevents interference between them. A
-shorter GI gives a higher rate. The range is approximate, indoors and outdoors.
+After 802.11a/g, each new amendment increased throughput by one or more of these
+levers, which follow directly from Shannon's formula and from modulation:
 
-\begin{center}
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{1.6cm}p{1.0cm}p{1.0cm}p{3cm}p{1.2cm}p{1.9cm}p{1.2cm}@{}}
-\toprule
-Standard (release) & Band (GHz) & Width (MHz) & Rate (Mbit/s) & Streams
- & Modulation & Range in, out (m) \\
-\midrule
-802.11 (Jun 1997) & 2.4 & 22 & 1, 2 & N/A & DSSS, FHSS & 20, 100 \\
-a (Sep 1999) & 5 and 3.7 & 20 & 6, 9, 12, 18, 24, 36, 48, 54 & N/A & OFDM & 35, 120 \\
-b (Sep 1999) & 2.4 & 22 & 1, 2, 5.5, 11 & N/A & DSSS & 35, 140 \\
-g (Jun 2003) & 2.4 & 20 & 6 to 54 & N/A & OFDM & 38, 140 \\
-n (Oct 2009) & 2.4 and 5 & 20 & 6.5 to 65 (long GI), 7.2 to 72.2 (short GI) & 4
- & MIMO-OFDM & 70, 250 \\
-n (Oct 2009) & 2.4 and 5 & 40 & 13.5 to 135 (long GI), 15 to 150 (short GI) & 4
- & MIMO-OFDM & 70, 250 \\
-ac (Dec 2013) & 5 & 20, 40, 80, 160 & up to 86.7, 180, 390, 780 (long GI) and 96.3,
-200, 433.3, 866.7 (short GI) & 8 & MIMO-OFDM & 35, - \\
-ad (Dec 2012) & 60 & 2160 & up to 6912 & N/A & OFDM, single carrier, low-power
-single carrier & 60, 100 \\
-ah (2016, est.) & 0.9 & - & - & - & - & - \\
-aj (2016, est.) & 45 and 60 & - & - & - & - & - \\
-ax (2019, est.) & 2.4 and 5 & - & - & - & MIMO-OFDM & - \\
-ay (2017) & 60 & 8000 & up to 100000 & 4 & OFDM, single carrier & 60, 1000 \\
-\bottomrule
-\end{tabular}
-\end{center}
+\begin{itemize}
+      \item Wider channels (20, then 40, 80 and 160 MHz): more bandwidth gives more
+            capacity, but there are fewer separate channels, so networks interfere
+            more;
+      \item Denser modulation (up to 256-QAM in 802.11ac, and 1024-QAM in 802.11ax): more
+            bits per symbol, but only for stations with a very good SNR, that is, close
+            to the AP;
+      \item More spatial streams (MIMO): several data streams in the same channel;
+      \item Shorter guard interval and lower coding overhead: less wasted time;
+      \item Frame aggregation: several frames are sent in one transmission, so the fixed
+            cost of contention, preambles and ACKs is paid once. At high rates this
+            overhead dominates, so aggregation is essential;
+      \item MU-MIMO: the AP transmits to several stations at the same time using
+            different spatial streams. With SU-MIMO, the AP sends to one station at a
+            time.
+\end{itemize}
 
-The 3.7 GHz band of 802.11a is the licensed band of 802.11y-2008. Higher power limits
-allow a range up to $5000\,\mathrm{m}$. As of 2009 only the United States licenses it.
-The ac rates in the table are the highest values for each channel width. The dates of
-ah, aj, and ax are estimates from the source of the table.
-
-\subsubsection{Simplified overview}
-
-\begin{center}
-\small
-\begin{tabular}{@{}p{2.6cm}p{1.8cm}p{2.1cm}p{2.3cm}p{2.1cm}@{}}
-\toprule
-Protocol & Frequency & Channel width & MIMO & Maximum rate (theoretical) \\
-\midrule
-802.11ac wave 2 & 5 GHz & 80, 80+80, 160 MHz & Multi User (MU-MIMO) & 1.73 Gbit/s \\
-802.11ac wave 1 & 5 GHz & 80 MHz & Single User (SU-MIMO) & 866.7 Mbit/s \\
-802.11n & 2.4 or 5 GHz & 20, 40 MHz & Single User (SU-MIMO) & 450 Mbit/s \\
-802.11g & 2.4 GHz & 20 MHz & N/A & 54 Mbit/s \\
-802.11a & 5 GHz & 20 MHz & N/A & 54 Mbit/s \\
-802.11b & 2.4 GHz & 20 MHz & N/A & 11 Mbit/s \\
-Legacy 802.11 & 2.4 GHz & 20 MHz & N/A & 2 Mbit/s \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-With SU-MIMO, the AP sends to one station at a time. With MU-MIMO, the AP sends to
-several stations at the same time.
+802.11n (2009) introduced MIMO, aggregation and the 40 MHz channels, in both bands.
+802.11ac (2013) works only at 5 GHz, with wider channels and more streams, and added
+downlink MU-MIMO in its second wave. 802.11ax (Wi-Fi 6) focuses on efficiency in
+crowded places instead of the peak rate, using OFDMA, which divides a channel into
+small groups of subcarriers that are given to different stations in the same
+transmission. 802.11ad and ay work at 60 GHz, with very large bandwidth and
+short range and with directional antennas. 802.11ah uses a sub-GHz band for long range
+and low power IoT devices. The theoretical peak rates of recent standards are in the
+Gbit/s range, and the actual throughput is far lower, because rate depends on SNR and
+on the number of stations that share the channel, and because the MAC overhead
+is large.
 
 \subsection{Channels}
 
-This subsection describes how Wi-Fi divides each frequency band into channels. It
-treats the 2.4 GHz channels and their placement in space. Then it covers the channels
-of the 5 GHz band.
+This subsection describes how Wi-Fi divides each frequency band into channels. The
+reason channels matter is that two APs in range of each other on the same channel do
+not interfere in the sense of colliding all the time. They share the airtime through
+the same CSMA/CA rules, so the capacity is divided between them. APs on overlapping but
+different channels are worse, since they cannot decode each other's frames and cannot
+use the carrier sense properly: they only raise each other's noise level. The aim of
+channel planning is therefore to use channels that are either identical (and share
+fairly) or clearly separated.
 
 \subsubsection{2.4 GHz channels}
 
@@ -394,64 +471,50 @@ channels. The law allows only some channels in each place: 11 in the United Stat
       \item Channel 14 is at $2484\,\mathrm{MHz}$. Only some countries allow it;
       \item Each channel is about $20\,\mathrm{MHz}$ wide (22 MHz for 802.11b). Neighbour
             channels overlap;
-      \item There are only 3 or 4 channels that do not interfere. In the United States they are
-            channels 1, 6, and 11. Outside the United States, a plan with channels 1, 5, 9,
-            and 13 gives 4 channels.
+      \item Since channels are $5\,\mathrm{MHz}$ apart and each is $20$ to
+            $22\,\mathrm{MHz}$ wide, only channels at least four or five steps apart
+            avoid overlap. This leaves 3 or 4 usable channels, typically 1, 6, and 11
+            (or 1, 5, 9, 13 with the European range).
 \end{itemize}
 
 \subsubsection{2.4 GHz spatial distribution}
 
-A network planner must place APs with the same channel far from each other. The example
-plan of the slide has seven APs in an area of about $75 \times 85$ feet, all with power
-level 18. The channels are 13 and 9 at the top, 5 in the centre, 1 on the left and on the
-right, and 9 and 13 at the bottom. The two APs with the same channel are in opposite
-corners. Each AP has a neighbour area with a different channel.
+A network planner must place APs with the same channel far from each other. With only
+three or four channels, a large floor of seven or more APs must reuse channels, and the
+same cellular reuse idea applies: each AP should be surrounded by neighbours that use
+different channels, and the APs with the same channel should be in distant corners, so
+that walls and distance reduce their mutual interference. The transmit power is also
+lowered, to make each cell smaller and increase the reuse.
 
 \subsubsection{5 GHz channels}
 
-The 5 GHz band has more channels, but the plan is more complex. It has these groups:
+The 5 GHz band has more channels (about two dozen of 20 MHz), organised in groups
+with different rules on power and indoor or outdoor use. The groups that overlap with
+radar and satellite services require Dynamic Frequency Selection (DFS): the AP must
+listen for radar and, if it hears it, move to another channel, since the primary user
+of the band has priority. Channels can be $20$, $40$, $80$, or $160\,\mathrm{MHz}$
+wide. A wider channel gives a higher rate but leaves fewer channels. A wide channel
+can be built from two parts that are not adjacent (80+80). Since 802.11a is
+the only older standard in this band, it uses 20 MHz, 802.11n adds 40 MHz and
+802.11ac adds 80 and 160 MHz.
+
+The effect of the width is a classic trade-off:
 
 \begin{itemize}
-      \item UNII-1 and UNII-2 (5170 to 5330 MHz): channels 36 to 64;
-      \item UNII-2e (5490 to 5730 MHz): channels 100 to 144;
-      \item UNII-3 and the ISM extension (5735 to 5835 MHz): channels 149 to 165.
+      \item With one AP, wide channels are great: the rate is more than doubled by each
+            doubling of the width, and nobody else is competing;
+      \item With many APs, wide channels hurt. There are only a few non-overlapping 80 MHz
+            channels, so neighbouring APs have to reuse them and share airtime. The
+            total capacity of an enterprise network can be lower with 80 MHz channels
+            than with 20 MHz channels, which allow more reuse.
 \end{itemize}
-
-Channels can be $20$, $40$, $80$, or $160\,\mathrm{MHz}$ wide. 802.11a uses 20 MHz (the
-slide labels this row 802.11a/b/g, but only 802.11a works at 5 GHz). 802.11n uses 40
-MHz. 802.11ac uses 80 MHz and 160 MHz. A wider channel gives a higher rate but leaves
-fewer channels. The 160 MHz channel can be made of two 80 MHz channels that are not next
-to each other (80+80). Some channels are not permitted, for example channels 120, 124,
-and 128. The channels in the UNII-2 and UNII-2e groups need Dynamic Frequency Selection
-(DFS). With DFS, the AP changes channel when it detects radar.
-
-802.11ac has these properties for wide channels:
-
-\begin{itemize}
-      \item 802.11ac devices must support the 80 MHz channel width;
-      \item Support for 160 MHz is optional, with contiguous or non-contiguous (80+80)
-            channels;
-      \item Wide channels boost the maximum 802.11ac rate. They are good for consumers with one
-            AP.
-\end{itemize}
-
-\begin{center}
-\small
-\begin{tabular}{@{}p{4.8cm}p{5.4cm}@{}}
-\toprule
-Advantages & Disadvantages \\
-\midrule
-The maximum data rate is more than doubled & Spectral reuse is sub-optimal in
-multi-AP deployments \\
-The throughput increases in networks with few APs & There are only 5 non-overlapping
-80 MHz channels \\
-Backup and file transfers are faster & Neighbour interference and contention increase \\
-& The aggregate capacity in an enterprise likely decreases \\
-\bottomrule
-\end{tabular}
-\end{center}
 
 \subsection{Tethering}
 
 Tethering (hotspot) is the connection of one device to another. A mobile phone or an
 Internet tablet can share its Internet connection with other devices, such as laptops.
+The phone gets its connection from the cellular network and acts as a small AP (over
+Wi-Fi) or as a USB or Bluetooth network adapter for the other device, and typically
+translates the addresses (NAT) so that all devices appear as one to the operator. It
+is useful when no other network is available. The costs are the battery of the phone,
+and the data plan, since operators often limit or charge for this kind of use.

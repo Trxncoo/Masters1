@@ -27,8 +27,12 @@ Cybersecurity has two definitions:
 \end{itemize}
 
 Two questions show the limits of cybersecurity: can we prevent all the damage, and
-can we protect everything? The answer to both is no. Security always involves
-choices, as the next subsections show.
+can we protect everything? The answer to both is no. Resources are finite and every
+protection has a cost in money, speed, or convenience, so security always involves
+choices. A useful way to think about it is risk. A vulnerability is a weakness, a
+threat is something or someone that can exploit it, and the risk is how likely that
+is and how much it would hurt. Defenders spend effort where the risk is highest
+instead of trying to close every hole.
 
 \subsection{Cybersecurity concepts}
 
@@ -138,6 +142,12 @@ Availability has these challenges:
       \item Availability of the authentication services.
 \end{itemize}
 
+Integrity and confidentiality are independent. Encryption alone hides a message but
+does not stop someone from flipping bits in it, and a digital signature proves a
+message was not changed but does not hide it. Much of this guide is about choosing
+the right tool for each property and combining them, for example in authenticated
+encryption (Section~\ref{sec:04}).
+
 \subsubsection{Trade-offs in the CIA triad}
 
 Cybersecurity seeks to prevent unauthorized viewing (confidentiality) and
@@ -152,6 +162,13 @@ system:
       \item Safety-critical systems prioritize availability.
 \end{itemize}
 
+The conflict is easy to see with an example. The safest way to keep a file
+confidential is to lock it away and let nobody read it, which makes it useless.
+Every extra access check, encryption step, or lockout rule makes legitimate use
+slower or harder. A hospital system that locks a doctor out during an emergency
+because a password check failed has traded away availability for confidentiality, and
+in that setting the trade is wrong.
+
 \subsubsection{Authentication, Authorization, and Accounting}
 
 Authentication, Authorization, and Accounting (AAA) is a second set of concepts:
@@ -163,6 +180,14 @@ Authentication, Authorization, and Accounting (AAA) is a second set of concepts:
       \item Accounting: the ability to confirm that an entity cannot convincingly deny
             that it performed an action. This property is also named nonrepudiation.
 \end{itemize}
+
+The three happen in order. Authentication answers ``who are you?'', for example with
+a password, a key, or a certificate. Authorization then answers ``what may you do?'',
+and only makes sense once the identity is established. Accounting records what was
+done, so that afterwards the actor cannot claim someone else did it. Nonrepudiation
+needs more than a log that the system owner controls, because that owner could
+edit it. It is usually built with digital signatures (Section~\ref{sec:05}), where
+only the holder of a private key can have produced the signature.
 
 \subsubsection{Access control}
 
@@ -201,8 +226,10 @@ needs at least the Domain Name System (DNS).
 The Domain Name System (DNS) is a directory lookup service. It maps the name of a
 host on the Internet to its numeric IP address. It is essential to the Internet.
 
-DNS is an insecure protocol. If a DNS reply gives another IP address, an attacker
-can easily forge a web site. For example, the user connects to 157.157.157.157
+DNS is an insecure protocol. A query and its reply normally travel in the clear,
+usually over UDP, and the client accepts the first reply that looks right. The
+client has no way to check that the answer came from the real name server. If a DNS
+reply gives another IP address, an attacker can easily forge a web site. For example, the user connects to 157.157.157.157
 instead of 157.240.212.174.
 
 The DNS Security Extensions (DNSSEC) solve this problem. DNSSEC is a set of new
@@ -241,7 +268,14 @@ messages:
             RFC 7489 specifies it.
 \end{itemize}
 
-The course considers other protocols in the next sections.
+Email was designed when every sender was trusted, so the \texttt{From} address is
+just text that anyone can write. The mechanisms above fix this in layers. TLS
+protects the hop between two mail servers but not the message once it sits on the
+servers. S/MIME and PGP protect the message itself from the author to the reader.
+SPF, DKIM, and DMARC deal with domain spoofing. SPF says which servers may send for a
+domain, DKIM lets the receiver verify a signature made by the sending domain, and
+DMARC tells receivers what to do when the checks fail. Later sections explain how
+the underlying cryptography works (Sections~\ref{sec:05} and \ref{sec:09}).
 
 \subsection{Types of attacks}
 
@@ -280,7 +314,8 @@ An attack is also internal or external:
       \item Sniffing: unauthorized listening to, or observation of, communications. An
             example is Harvest Now, Decrypt Later (HNDL). The attacker stores encrypted
             traffic now and decrypts it later, when quantum computers can break the
-            encryption. This is why Post-Quantum Cryptography is necessary;
+            encryption. Data that must stay secret for decades is at risk today, even though no such
+            computer exists yet. This is why Post-Quantum Cryptography is necessary;
       \item Traffic analysis: analysis of encrypted traffic to collect patterns, the
             identities of the communicating parties, the frequency of messages, and
             similar data.
@@ -300,8 +335,14 @@ An attack is also internal or external:
             other servers, or the release of the data with authorization;
       \item Masquerade: the attacker assumes a false identity to gain access to resources;
       \item Replay attack: the attacker retransmits previously captured traffic to produce
-            unauthorized effects, such as duplicate transactions;
-      \item Man-in-the-middle (MitM): the attacker places himself between two entities;
+            unauthorized effects, such as duplicate transactions. The attacker does not need
+            to read or break the message, so encryption alone does not stop it. Nonces,
+            timestamps, and sequence numbers defend against it;
+      \item Man-in-the-middle (MitM): the attacker places himself between two entities and
+            relays, reads, or changes their messages while each side believes it talks
+            to the other. Encryption alone does not prevent it, because the attacker can
+            hold one encrypted channel with each side. Authentication does
+            (Section~\ref{sec:05});
       \item Injection attacks: the attacker injects malicious commands into an application
             to access information illegitimately;
       \item Ransomware: the attacker encrypts the data and asks for a ransom to give back

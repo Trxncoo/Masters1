@@ -9,209 +9,136 @@ the core concepts.
 
 \subsection{The ten-year cycle}
 
-Wireless systems follow a cycle of about 10 years. Each generation is deployed in
-one decade:
+Wireless systems follow a cycle of about 10 years: 1G was deployed in the 1980s, 2G in
+the 1990s, 3G in the 2000s, 4G in the 2010s, and 5G in the 2020s. The cycle is not a
+law. It reflects the time that it takes to see the limits of a generation, to
+research and standardise a replacement, and to build the infrastructure. Each
+generation changes the radio technique, and often the network architecture as well.
+The reasons for each change are the real subject of this part.
+
+The drivers of 3G were:
 
 \begin{itemize}
-      \item 1G: deployed in the 1980s;
-      \item 2G: deployed in the 1990s;
-      \item 3G: deployed in the 2000s;
-      \item 4G: deployed in the 2010s;
-      \item 5G: deployed in the 2020s.
+      \item Data demand: 2G was designed for voice. Its data services (GSM data, GPRS) were
+            slow, and the Internet and multimedia raised the expectations;
+      \item Capacity: voice subscribers were growing fast, and operators needed more
+            capacity per unit of spectrum;
+      \item Global standard: the 2G world was split in several incompatible systems
+            (GSM, D-AMPS, IS-95, and others). A single global standard would give roaming and
+            economies of scale.
 \end{itemize}
 
 \subsection{Key characteristics of 3G systems}
 
 \begin{itemize}
       \item Packet-switched and circuit-switched services: circuit switching reserves a
-            path for the whole call. Packet switching sends data in independent
-            packets. 3G gives high-performance voice services and supports IP traffic;
-      \item Symmetric and asymmetric traffic: symmetric traffic has the same load in
-            both directions. Voice traffic is essentially symmetric. Internet access
-            traffic was essentially asymmetric (more data to the user than from the
-            user);
+            path for the whole call, which suits voice. Packet switching sends data in
+            independent packets, which suits bursty data. 3G gives high-performance voice
+            services and supports IP traffic;
+      \item Symmetric and asymmetric traffic: voice is symmetric (the same load in both
+            directions). Internet access is asymmetric (much more data to the user than
+            from the user). The system must handle both, which is a motive for flexible
+            resource allocation;
       \item Several services on the same terminal: voice, Internet access (e-mail, web
-            browsing), and video calls. Several services can be active at the same
-            time;
-      \item Enhanced support for mobility and roaming: roaming means that a user
-            keeps the service when the user moves to another network;
+            browsing), and video calls, with several active at the same time, each with
+            its own QoS needs;
+      \item Enhanced support for mobility and roaming: users keep the service when they
+            move to another network or country;
       \item Virtual Home Environment (VHE): each user has a personalised set of
-            services. The set stays the same when the user moves between networks;
+            services, which follows the user between networks;
       \item Backward compatibility with 2G: the network upgrades gradually (graceful
-            upgrade). The same network supports 2G and 3G users at the same time;
-      \item System interoperability: this comes from standardisation. It makes the
-            systems independent of the manufacturer;
+            upgrade), and supports 2G and 3G users at the same time;
       \item Convergence: telephony, Internet, and multimedia services use the same
             network and the same terminal.
 \end{itemize}
 
 \subsection{3G spectrum}
 
-This subsection describes the radio spectrum for third generation systems. It covers the
-regulation of the spectrum and the allocation of bands in the world. It also recalls the
-spectrum of the 2G Global System for Mobile Communications (GSM) and names the
-technologies that make 3G possible.
-
 \subsubsection{Spectrum regulation}
 
 The International Telecommunications Union (ITU) developed the guidelines for 3G
-spectrum regulation. It did this during the standardisation of 3G. The 3G standards
-are together known as International Mobile Telecommunications 2000 (IMT-2000). The
-IMT-2000 spectrum is around the $2\,\mathrm{GHz}$ band.
+spectrum regulation and the family of requirements known as International Mobile
+Telecommunications 2000 (IMT-2000). The IMT-2000 spectrum is around the
+$2\,\mathrm{GHz}$ band. It is higher than the 2G bands, which has a cost: the signal
+suffers more path loss, so the cells are smaller for the same power, and more base
+stations are needed. On the other hand, the larger bandwidth available allows higher rates.
 
 The challenge is to avoid the fragmentation of the 2G systems and to allow
 convergence. The challenge is hard for these reasons:
 
 \begin{itemize}
-      \item not all countries follow the IMT-2000 guidelines;
+      \item not all countries follow the IMT-2000 guidelines, for example in the USA part
+            of this spectrum was already used by 2G systems;
       \item other systems already use some parts of this spectrum;
       \item different frequency bands cause problems for global roaming.
 \end{itemize}
 
-IMT-2000 includes several 3G standards:
+In the European allocation, which became the most common, the spectrum around
+$2\,\mathrm{GHz}$ has paired and unpaired parts. Paired spectrum has one band for the uplink
+and one for the downlink, separated in frequency, which is what Frequency Division
+Duplex (FDD) needs. Unpaired spectrum is a single band, used for Time Division Duplex
+(TDD), where uplink and downlink alternate in time. Satellite services have their own
+bands next to these.
+
+IMT-2000 includes several 3G standards, based on two multiple access approaches:
 
 \begin{itemize}
       \item Enhanced Data Rates for GSM Evolution (EDGE): a system based on Time
-            Division Multiple Access (TDMA);
-      \item cdma2000: a descendant of IS-95. Its data rate is up to
-            $2\,\mathrm{Mbit/s}$. It uses one or several channels of
+            Division Multiple Access (TDMA), the 3G upgrade of GSM and of the US TDMA
+            systems;
+      \item cdma2000: a descendant of IS-95, which uses one or several channels of
             $1.25\,\mathrm{MHz}$;
       \item Wideband Code Division Multiple Access (WCDMA), which includes the Universal
-            Mobile Telecommunications System (UMTS): a system based on CDMA. UMTS uses
-            two radio channels of $5\,\mathrm{MHz}$. Its data rate is up to
-            $2\,\mathrm{Mbit/s}$, or more with High Speed Downlink Packet Access
-            (HSDPA), also called ``3.5G''.
+            Mobile Telecommunications System (UMTS): a CDMA system with
+            $5\,\mathrm{MHz}$ channels. It is the standard of 3GPP and the most widely
+            deployed. With High Speed Downlink Packet Access (HSDPA), also called
+            ``3.5G'', it reaches much higher rates.
 \end{itemize}
 
-Different standards still apply in different regions. The reasons are:
-
-\begin{itemize}
-      \item the need for backward compatibility with 2G legacy networks;
-      \item spectrum constraints;
-      \item different evolution scenarios;
-      \item the need for a smooth introduction of 3G.
-\end{itemize}
+Different standards still apply in different regions. The reasons are the need for
+backward compatibility with 2G legacy networks, spectrum constraints, different
+evolution scenarios, and the need for a smooth introduction of 3G.
 
 Two international projects work on 3G: the Third Generation Partnership Project
-(3GPP) and 3GPP2. (The slides write ``Proposal'' instead of ``Project''. This is a
-slide error.)
-
-\subsubsection{Band allocation in the world}
-
-The slide chart shows the bands from $1800$ to $2200\,\mathrm{MHz}$ for four regions.
-It uses four kinds of use: cordless, 2G mobile, 3G satellite, and 3G mobile. The
-values below are approximate and read from the chart.
-
-\begin{itemize}
-      \item ITU and China: 3G mobile from about $1885$ to $1980\,\mathrm{MHz}$ and from
-            $2010$ to $2025\,\mathrm{MHz}$. 3G satellite is between them, from
-            $1980$ to $2010\,\mathrm{MHz}$. A second 3G mobile band is from $2110$ to
-            $2170\,\mathrm{MHz}$, followed by 3G satellite up to $2200\,\mathrm{MHz}$;
-      \item ETSI (Europe): 2G mobile up to about $1880\,\mathrm{MHz}$, then cordless
-            to $1900\,\mathrm{MHz}$. The 3G bands are then the same as for the ITU;
-      \item Japan: cordless from about $1895$ to $1920\,\mathrm{MHz}$, 3G mobile from
-            $1920$ to about $1980\,\mathrm{MHz}$, 3G satellite up to about
-            $2010\,\mathrm{MHz}$. The upper bands are the same as for the ITU;
-      \item USA: 2G mobile occupies the range from $1850$ to about
-            $1990\,\mathrm{MHz}$, followed by 3G satellite to about
-            $2025\,\mathrm{MHz}$. The upper band has only 3G satellite from
-            $2160$ to $2200\,\mathrm{MHz}$. The USA has no 3G mobile band in this
-            chart.
-\end{itemize}
-
-The ETSI (Europe) allocation has these parts:
-
-\begin{itemize}
-      \item $1880$ to $1900\,\mathrm{MHz}$: Digital Enhanced Cordless Telecommunications
-            (DECT);
-      \item $1900$ to $1980\,\mathrm{MHz}$: Terrestrial UMTS (T-UMTS);
-      \item $1980$ to $2010\,\mathrm{MHz}$: Mobile Satellite Service (MSS);
-      \item $2010$ to $2025\,\mathrm{MHz}$: T-UMTS;
-      \item $2025$ to $2110\,\mathrm{MHz}$: Fixed Service (FS) and Space Science Service
-            (SSS);
-      \item $2110$ to $2170\,\mathrm{MHz}$: T-UMTS;
-      \item $2170$ to $2200\,\mathrm{MHz}$: MSS.
-\end{itemize}
-
-Inside the T-UMTS bands, the spectrum is paired or unpaired. Paired spectrum has
-one band for the uplink and one band for the downlink. Frequency Division Duplex
-(FDD) needs paired spectrum. The bands are:
-
-\begin{itemize}
-      \item uplink (paired): $1920$ to $1980\,\mathrm{MHz}$;
-      \item downlink (paired): $2110$ to $2170\,\mathrm{MHz}$;
-      \item unpaired: $1900$ to $1920\,\mathrm{MHz}$ and $2010$ to $2025\,\mathrm{MHz}$.
-\end{itemize}
-
-Each paired band is $1980 - 1920 = 60\,\mathrm{MHz}$ and
-$2170 - 2110 = 60\,\mathrm{MHz}$ wide. The unpaired bands are
-$1920 - 1900 = 20\,\mathrm{MHz}$ and $2025 - 2010 = 15\,\mathrm{MHz}$ wide.
-
-\subsubsection{Reminder: 2G GSM spectrum}
-
-The slides recall the GSM variants of Section~\ref{sec:06a} (GSM 900, 1800, 1900, and
-450). GSM 1800 (up to $1880\,\mathrm{MHz}$) lies just below the IMT-2000 bands. GSM 1900
-($1850$ to $1990\,\mathrm{MHz}$) overlaps them.
+(3GPP) for the WCDMA/UMTS family, and 3GPP2 for cdma2000.
 
 \subsubsection{Enabling technologies}
 
-3G systems can use different standards, because the world has multiple standards for
-different regions. They can also use the same standard in different frequency bands.
-To allow roaming, 3G handsets must support several standards and several operating
-frequencies. The support can be fixed in the hardware, in software, or both. Handsets
-use multi-protocol and multi-frequency radio chips for this.
+Because there are several standards and several bands, 3G handsets must support several
+standards and several operating frequencies to allow roaming. The support can be fixed
+in the hardware, in software, or both. Handsets use multi-protocol and multi-frequency
+radio chips for this. This is an example of a problem that a single global standard would
+have avoided.
 
 \subsection{3G standardisation}
-
-This subsection describes how 3G systems become standards. It presents the
-standardisation activities and the basic IMT-2000 architecture. Then it reviews the 3G
-radio access standards: EDGE, cdma2000, and WCDMA.
 
 \subsubsection{Standardisation activities}
 
 The ITU started the 3G standardisation in 1992. The project name is IMT-2000. The
-number 2000 has three meanings:
+number 2000 has three meanings: the target year for deployment, the target data rate
+of $2000\,\mathrm{kbit/s}$, and the global availability of spectrum in the
+$2000\,\mathrm{MHz}$ area. None of the goals was fully achieved, but the name
+remained.
 
-\begin{itemize}
-      \item the target year for deployment;
-      \item the target data rate of $2000\,\mathrm{kbit/s}$ ($2\,\mathrm{Mbit/s}$);
-      \item the global availability of spectrum in the $2000\,\mathrm{MHz}$ area.
-\end{itemize}
+IMT-2000 includes several different 3G standards. Having several standards
+allows backward compatibility with the 2G systems in different parts of the world and
+enables a smooth transition. But it makes roaming harder: terminals can need several
+standards and several frequencies, and base stations become more complex.
 
-None of the goals was achieved, but the project name remained.
-
-IMT-2000 includes several different 3G standards. Having several standards has these
-effects:
-
-\begin{itemize}
-      \item it allows backward compatibility with the 2G systems in different parts of
-            the world;
-      \item it enables a smooth transition to 3G;
-      \item it makes roaming and compatibility harder: terminals can need several
-            standards and several frequencies, and base stations become more
-            complex.
-\end{itemize}
-
-The key Standards Developing Organisations (SDO) are the European
-Telecommunications Standards Institute (ETSI) and the counterparts in Japan, the USA,
-and Korea.
-
-The Operators Harmonisation Group (OHG) has operators from all parts of the world. Its
-aim is to reduce, harmonise, and simplify the number of 3G standards. Harmonisation
-means two things: an agreement on radio parameters, and a combined protocol stack. The
-OHG coordinates two main 3G projects:
-
-\begin{itemize}
-      \item 3GPP: based on WCDMA, including UMTS;
-      \item 3GPP2: based on cdma2000, an evolution of the US IS-95.
-\end{itemize}
+Standards Developing Organisations (SDO) such as the European Telecommunications
+Standards Institute (ETSI) and their counterparts in Japan, the USA, and Korea
+proposed radio access technologies. The Operators Harmonisation Group (OHG) brought
+operators from all parts of the world together to reduce and simplify the number of 3G
+standards, by agreeing on radio parameters and a combined protocol stack. It
+coordinates the two main 3G projects: 3GPP, based on WCDMA, and 3GPP2, based on
+cdma2000, an evolution of the US IS-95.
 
 \subsubsection{IMT-2000 basic architecture}
 
-The architecture has these parts. The diagram shows a mobile station that connects
-through the air interface to a Radio Access Network (RAN). The RAN connects through
-the A interface to a core network. This core network connects to another core network
-through the Network-to-Network Interface (NNI).
+The architecture has a mobile station that connects through the air interface to a Radio
+Access Network (RAN). The RAN connects to a core network (CN). The core networks of
+different operators connect to each other through the Network-to-Network Interface
+(NNI).
 
 \begin{itemize}
       \item Radio Access Network (RAN): a set of interconnected base station
@@ -221,272 +148,224 @@ through the Network-to-Network Interface (NNI).
       \item NNI: the interface between dissimilar core networks. It supports roaming.
 \end{itemize}
 
-The ITU did not define the protocol for the RAN or for the CN. This choice has two
-effects: operators reuse the existing infrastructure, and the evolution from 2G to 3G
-is easier.
+The ITU did not define the protocol for the RAN or for the CN, only the interfaces.
+This choice has two effects: operators reuse the existing infrastructure, and the
+evolution from 2G to 3G is easier. The separation of radio access and core network is an
+important idea that continues in all later generations: the radio can change while
+the core is reused, and the reverse.
 
 \subsubsection{3G radio access standards}
 
-Many standards bodies sent proposals to the ITU:
-
-\begin{center}
-\small
-\begin{tabular}{@{}p{2cm}p{2.6cm}p{7cm}@{}}
-\toprule
-SDO & Proposal & Comment \\
-\midrule
-ETSI (EU) & FDD WCDMA, TDD WCDMA & ETSI's radio access proposal is the UMTS.
-It is FDD or Time Division Duplex (TDD) Wideband CDMA \\
-ARIB (Japan) & FDD WCDMA & Compatible with the ETSI proposal \\
-TIA (USA) & UWC-136 & Universal Wireless Consortium. TDMA-based system. Evolution of
-IS-136 \\
- & cdma2000 & Evolution of IS-95 \\
- & WIMS & A WCDMA system \\
-TTA (Korea) & WCDMA & Similar to the ARIB proposal \\
- & cdma2000 & Similar to the TIA proposal \\
-China & TD-SCDMA & Based on a synchronous TD-CDMA scheme \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The OHG harmonised the proposals. The results are:
+After the harmonisation, the results are:
 
 \begin{itemize}
-      \item EDGE/UWC-136: the third-generation TDMA standard. It is an evolution of
+      \item EDGE (also UWC-136): the third-generation TDMA standard. It is an evolution of
             GSM and IS-136;
       \item a single third-generation CDMA standard with three options: the direct
             sequence option based on WCDMA, the multicarrier option based on
-            cdma2000, and the time domain direct sequence option based on TD-WCDMA.
+            cdma2000, and the time-division option (TD-SCDMA, used in China).
 \end{itemize}
 
-The migration paths from 2G to 3G radio access are:
+The migration paths from 2G to 3G radio access are: IS-95 to cdma2000, GSM and
+IS-136 to EDGE or WCDMA, and a new operator with no 2G network goes directly to WCDMA.
+
+\subsubsection{How CDMA works in 3G}
+
+WCDMA and cdma2000 are based on the CDMA principle of Section~\ref{sec:01}. All users
+in a cell transmit at the same time in the same wide channel. Each user's data is
+multiplied by a spreading code, much faster than the data, which spreads the signal over
+the whole channel. The receiver multiplies by the same code to recover the data.
+Several features follow from this approach, and they explain many design choices of 3G:
 
 \begin{itemize}
-      \item IS-95 to cdma2000;
-      \item GSM/IS-136 to EDGE;
-      \item a new operator, with no 2G network, goes directly to WCDMA.
+      \item Frequency reuse of 1: since users are separated by codes and not by frequency,
+            neighbouring cells can use the same carrier. This removes the work of
+            frequency planning;
+      \item Soft capacity: the capacity is limited by the total interference, and each added
+            user raises the noise of everybody. Capacity is therefore not a fixed number
+            of channels. Operators can trade capacity against coverage (the more loaded the
+            cell, the smaller its effective radius, known as cell breathing);
+      \item Power control: if a nearby phone transmitted as strongly as a faraway phone, it
+            would drown the faraway one at the base station (near-far problem). The
+            system therefore adjusts the power of each phone continuously (up to
+            thousands of times per second), so that all signals arrive with about the
+            same power. This is vital for CDMA, and also reduces the battery use;
+      \item RAKE receiver: multipath, which is a problem for narrowband systems, becomes a
+            resource. The wide signal resolves the individual echoes. The receiver has several
+            ``fingers'', each tracking one echo, and combines them to get a stronger
+            signal;
+      \item Soft handover: because every cell uses the same frequency, the phone can
+            communicate with two or more base stations at once, near the cell edge, and
+            the signals are combined. The new link is made before the old one is
+            released (make-before-break, see Section~\ref{sec:01}), which avoids
+            dropped calls. The price is that it uses resources in several cells.
 \end{itemize}
+
+The wide $5\,\mathrm{MHz}$ carrier of WCDMA is $4$ times wider than the
+$1.25\,\mathrm{MHz}$ carrier of cdmaOne and $25$ times wider than a GSM carrier of
+$200\,\mathrm{kHz}$. A wider carrier gives a higher rate for a single user, more
+multipath resolution, and better statistical sharing, since more users share the same
+wide pipe.
 
 \subsubsection{EDGE}
 
-EDGE was first an upgrade for the General
-Packet Radio Service (GPRS). It uses the same bandwidth and channel structure as GSM.
-The Universal Wireless Communications Consortium (UWCC) supported it. UWCC saw it as an
-opportunity to upgrade its TDMA-based IS-136 system. This resulted in a common
-ETSI/UWCC proposal named EDGE/UWC-136, and EDGE became a proposal for 3G radio
-access. EDGE is the only IMT-2000 air interface standard based on TDMA.
-
-EDGE standardisation has two phases.
-
-Phase 1:
-
-\begin{itemize}
-      \item Enhanced GPRS (EGPRS): up to $473\,\mathrm{kbit/s}$;
-      \item Enhanced Circuit Switched Data (ECSD): up to $64\,\mathrm{kbit/s}$;
-      \item EGPRS-136HS: high-speed data services in IS-136 systems;
-      \item the higher rates come from efficient modulation techniques and from
-            improvements of the radio link control protocol;
-      \item the spectral efficiency is three times better than the GSM efficiency.
-\end{itemize}
-
-Phase 2:
-
-\begin{itemize}
-      \item Quality of Service (QoS) support;
-      \item packet-switched voice services;
-      \item an interface to an all-IP core network.
-\end{itemize}
+EDGE was first an upgrade for the General Packet Radio Service (GPRS). It keeps the
+bandwidth and the channel structure of GSM, so that operators can introduce it with a
+software update and new transceivers, not a new network. Its main change is the
+modulation: a denser one carries 3 bits per symbol instead of 1, which gives up to
+three times the rate, but only where the signal is good. It also adapts the coding
+and the modulation to the quality of the channel (link adaptation), with
+retransmissions for the packets that fail. EDGE is the only IMT-2000 air interface based on TDMA. It
+also helped US TDMA operators (the IS-136 systems) to migrate to a common ETSI-compatible
+path. Because it needs no new spectrum, it is often called a 2.75G step.
 
 \subsubsection{cdma2000}
 
-cdma2000 is the evolution of cdmaOne, which is the name of IS-95. cdmaOne was the only
-2G system based on CDMA. IS-95 providers in the USA can migrate to 3G easily. The
-migration needs only some hardware changes and software upgrades. cdma2000 and IS-95
-use the same spectrum. This has three effects: no additional licence is necessary, both
-systems coexist more easily, and backward compatibility is easier.
+cdma2000 is the evolution of cdmaOne, which is the name of IS-95, the only 2G system
+based on CDMA. IS-95 providers in the USA could migrate to 3G with only some hardware
+changes and software upgrades. cdma2000 and IS-95 use the same spectrum and the same
+carrier width, so no additional licence is necessary, both systems coexist, and
+backward compatibility is easier.
 
 \subsubsection{WCDMA}
 
-WCDMA is also based on CDMA. The 3GPP WCDMA standard is based on the ETSI and ARIB
-proposals. The ETSI proposal is also known as UMTS. WCDMA uses a carrier that is
-$5\,\mathrm{MHz}$ wide. The wider carrier gives higher data rates. The width compares
-to the other systems as follows:
-
-\begin{itemize}
-      \item cdmaOne carrier: $1.25\,\mathrm{MHz}$, so $5 / 1.25 = 4$ times wider;
-      \item GSM carrier: $200\,\mathrm{kHz}$ (Section~\ref{sec:06a}), so $5000 / 200 = 25$
-            times wider.
-\end{itemize}
+WCDMA is also based on CDMA, with a $5\,\mathrm{MHz}$ carrier. The 3GPP WCDMA standard
+is based on the ETSI and Japanese proposals. It requires new spectrum and new base
+stations, so for operators with a 2G GSM network it means a large investment. In exchange it allows the
+highest rate and the biggest ecosystem, and it is the reason why UMTS became the dominant
+3G standard.
 
 \subsection{Impact of 3G on the existing network}
 
 The 2G systems were the basis for the migration to 3G. The 3G air interface standards
-were very different from the 2G standards. The evolution of the fixed network was more
-conservative. Operators reuse the existing fixed network as much as possible. This
+were very different from the 2G standards, but the evolution of the fixed network was
+more conservative. Operators reuse the existing fixed network as much as possible. This
 gives lower migration costs and smooth transition paths for operators.
 
 \subsubsection{Simplified UMTS architecture}
 
 \begin{itemize}
-      \item Node-B (3G-capable base station): it connects to the mobile stations;
-      \item Radio Network Controller (RNC): it controls the operation of several
-            Node-Bs. It interacts with the base stations. It also interacts with other
-            RNCs, for example during handover;
+      \item Node-B (3G base station): it connects to the mobile stations through the
+            radio interface;
+      \item Radio Network Controller (RNC): it controls several Node-Bs. It manages the
+            radio resources, power control and handover (including soft handover
+            across Node-Bs), and interacts with other RNCs;
       \item Core network: it provides the global transport facilities and has
             interfaces with the RNCs.
 \end{itemize}
 
 The UMTS Terrestrial Radio Access Network (UTRAN) contains the Node-Bs and the RNCs.
-The interfaces are:
-
-\begin{itemize}
-      \item Uu: between the 3G mobile station and the Node-B;
-      \item Iub: between a Node-B and its RNC;
-      \item Iur: between two RNCs;
-      \item Iu: between an RNC and the core network.
-\end{itemize}
+The interfaces are Uu (between the mobile station and the Node-B), Iub (Node-B to RNC),
+Iur (between RNCs, used for example for soft handover between RNCs), and Iu (RNC to the
+core network). The parallel with GSM is clear: Node-B corresponds to the BTS, and the
+RNC to the BSC.
 
 \subsubsection{3G releases}
 
 The 3GPP publishes the standard in numbered releases. Each release adds new features
-in a planned way. (The slides ask whether 4G and 5G still use releases. They do.)
+in a planned way. This is still how 4G and 5G are standardised, and the release number
+is how one refers to the version of a standard.
 
-\paragraph{Release 99 (R99), year 2000.} It is the early release. It has an
-Asynchronous Transfer Mode (ATM) based UTRAN and core network. The core network has two
-separate domains:
-
-\begin{itemize}
-      \item circuit-switched domain: based on enhanced GSM Mobile Switching Centres (MSC);
-      \item packet-switched domain: based on enhanced GPRS support nodes.
-\end{itemize}
-
-In the R99 architecture, the mobile station connects to the UTRAN through Uu. The UTRAN
-has two links to the core network:
+\paragraph{Release 99 (R99), year 2000.} It is the first release. The core network
+has two separate domains, inherited from GSM and GPRS:
 
 \begin{itemize}
-      \item Iu-ps (ATM Adaptation Layer 5, AAL5): it goes to a Serving GPRS Support Node
-            (SGSN). The SGSN connects through Gn to a Gateway GPRS Support Node (GGSN).
-            The GGSN connects through Gi to the Internet or a Public Data Network (PDN);
-      \item Iu-cs (AAL2): it goes to an MSC. The MSC connects to a second MSC. The
-            second MSC connects to the Public Switched Telephone Network (PSTN) or
-            legacy networks.
+      \item circuit-switched domain: based on enhanced GSM Mobile Switching Centres (MSC),
+            for voice, through the Iu-cs interface;
+      \item packet-switched domain: based on enhanced GPRS support nodes (SGSN and GGSN),
+            for data, through the Iu-ps interface.
 \end{itemize}
 
-Voice and data live in separate domains.
+Voice and data live in separate domains, with separate networks, which is
+inefficient: two networks to run, and no easy way to mix services.
 
 \paragraph{Release 4 (Rel-4), year 2001.} Before Rel-4, voice streams used $64\,
-\mathrm{kbit/s}$ time slots on a dedicated backbone. In Rel-4, a Media Gateway (MGW)
-encodes the voice as IP or ATM packets. Circuit-switched and packet-switched traffic
-can then share the same backbone. This reduces the cost for the operator.
-
-The Rel-4 architecture differs from R99 as follows:
-
-\begin{itemize}
-      \item the GSM/EDGE Radio Access Network (GERAN) connects to the SGSN through Iu-ps.
-            Its mobile stations use the Um interface;
-      \item each MSC splits into two parts. The MGW carries the media (Real-time
-            Transport Protocol, RTP, or AAL2) on Iu-cs. An MSC server controls the
-            MGWs. The UTRAN also connects to the MSC server;
-      \item a Signalling Gateway (SGW) links the MSC servers with the PSTN signalling.
-\end{itemize}
-
-The result is better support for media.
+\mathrm{kbit/s}$ time slots on a dedicated backbone. In Rel-4, the MSC splits into an
+MSC server, which handles the signalling and call control, and a Media Gateway (MGW),
+which carries the voice. The MGW encodes the voice as IP or ATM packets. Circuit-switched
+and packet-switched traffic can then share the same backbone. This reduces the cost for
+the operator. Splitting control from transport also lets the operator put the few
+control servers in a central place and distribute the many gateways.
 
 \paragraph{Release 5 (Rel-5), year 2002.} Rel-5 introduces the IP Multimedia Subsystem
 (IMS):
 
 \begin{itemize}
-      \item it removes the circuit-switched MSC and the Iu-cs interfaces;
-      \item all data, including voice, uses packet-switched IP;
+      \item it removes the need for the circuit-switched domain: all data, including
+            voice, uses packet-switched IP;
       \item it adds the Call Session Control Function (CSCF), based on the Session
-            Initiation Protocol (SIP) for Voice over IP (VoIP). (The diagram legend
-            writes ``Call State Call Function''. This is a slide error);
+            Initiation Protocol (SIP) for Voice over IP (VoIP), which sets up and manages
+            sessions, working with the Home Subscriber Server (HSS) that holds subscriber
+            data;
       \item full end-to-end VoIP communication becomes possible.
 \end{itemize}
 
-In the Rel-5 architecture, the CSCF connects to the GGSN. It also connects to the Home
-Subscriber Server (HSS), which connects to the SGSN. The CSCF uses SIP signalling
-towards the Internet. The legacy circuit-switched parts remain, so legacy systems stay
-supported.
+The legacy circuit-switched parts remain, so older systems are still supported. With
+Rel-5, it is possible to go fully packet-switched and all-IP, which anticipates 4G.
 
-Rel-5 also introduces High Speed Downlink Packet Access (HSDPA):
+Rel-5 also introduces High Speed Downlink Packet Access (HSDPA), a new downlink data
+scheme on top of WCDMA, which raised the rates from a few hundred kbit/s to several
+Mbit/s, and later to more than $10\,\mathrm{Mbit/s}$ with existing equipment. The main
+ideas of HSDPA are important because they come back in LTE and 5G:
 
 \begin{itemize}
-      \item it is a new data transmission scheme. The downlink speed goes from
-            $384\,\mathrm{kbit/s}$ to between $1.4$ and $3.6\,\mathrm{Mbit/s}$ with
-            existing equipment. Later it reaches $14.4\,\mathrm{Mbit/s}$;
-      \item the main deployment cost is the update of the backhaul links between the
-            cells and the network, because of the increased traffic.
+      \item Adaptive modulation and coding: the base station chooses a denser modulation
+            and a lighter coding for phones with a good channel, and a robust setting for
+            bad channels, according to feedback of the channel quality;
+      \item Fast scheduling at the base station: a fast decision of which user to serve in
+            each very short time interval. The scheduler favours users that have a good
+            channel at that moment (multiuser diversity), which increases total
+            throughput;
+      \item Hybrid ARQ: the receiver keeps the damaged packet and combines it with the
+            retransmission, so that two bad copies can give a good one. Moving the
+            retransmission logic close to the radio (the Node-B instead of the RNC) makes
+            it fast;
+      \item Shared channel: instead of dedicated channels for each user, a common
+            high-speed channel is shared in time by the users.
 \end{itemize}
 
-With Rel-5, it is finally possible to go fully packet-switched and all-IP.
+Note the change of philosophy. Fast power control and soft handover, the tools of
+the first 3G, give each user a constant, protected link. For data, which is bursty and
+tolerant of some delay, it is more efficient to give the shared channel to the best
+user at each moment. The main deployment cost is the update of the backhaul links
+between the cells and the network, because of the increased traffic.
 
 \paragraph{Release 6 (Rel-6).} Rel-6 introduces High Speed Uplink Packet Access
-(HSUPA):
+(HSUPA), the equivalent improvement in the uplink, with the same type of techniques
+(fast retransmission and scheduling). It supports applications that upload, such as
+video calls and sending of photos, and more users can send data in the same cell.
+HSDPA and HSUPA together are called HSPA.
+
+\paragraph{Release 7 (Rel-7).} Rel-7 introduces HSPA+ (evolved HSPA). It uses higher
+order modulation and Multiple Input Multiple Output (MIMO) antennas to reach tens of
+Mbit/s in a $5\,\mathrm{MHz}$ channel (peak rates of about $42\,\mathrm{Mbit/s}$ in
+normal configurations, and more with combined carriers and MIMO). It upgrades the
+existing 3G network and gives a path to 4G speeds without a new radio interface.
+
+\paragraph{UMTS mobile broadband evolution path.} The path is:
 
 \begin{itemize}
-      \item uplink speeds are up to $5.76\,\mathrm{Mbit/s}$. They support user-to-user
-            applications such as video conferencing;
-      \item more users can send data at the same time in the same cell;
-      \item with a later release (the slides say release 11), the speed goes up to
-            $34.5\,\mathrm{Mbit/s}$, with Multiple Input Multiple Output (MIMO)
-            antennas and other modulation improvements.
+      \item Rel-99 WCDMA: a new radio interface, FDD and TDD, circuit-switched and
+            packet-switched services at the same time. The peak rate is a few hundred
+            kbit/s;
+      \item Rel-5 HSDPA: broadband downloads and all-IP services, at the Mbit/s level;
+      \item Rel-6 HSUPA: broadband uploads, lower delay, and real-time services such as
+            VoIP and push-to-talk, plus multicast (MBMS);
+      \item Rel-7 and 8 HSPA+: more capacity for real-time services, MIMO, higher-order
+            modulation;
+      \item Then Long Term Evolution (LTE), which changes the radio technique to
+            Orthogonal Frequency Division Multiple Access (OFDMA) in the downlink and
+            Single Carrier FDMA in the uplink, with flexible carrier bandwidths up to
+            $20\,\mathrm{MHz}$, and high-order MIMO.
 \end{itemize}
 
-\paragraph{Release 7 (Rel-7).} Rel-7 introduces HSPA+ (the slide text writes
-``HDSPA+'', a typo):
-
-\begin{itemize}
-      \item $42\,\mathrm{Mbit/s}$ with a $5\,\mathrm{MHz}$ channel bandwidth;
-      \item it can reach $168\,\mathrm{Mbit/s}$ down and $22\,\mathrm{Mbit/s}$ up;
-      \item it upgrades the existing 3G network and gives a path to 4G speeds without a
-            new radio interface.
-\end{itemize}
-
-\paragraph{UMTS mobile broadband evolution path.} The slide chart shows the path.
-HSPA is the combined name of HSDPA and HSUPA.
-
-\begin{center}
-\small
-\begin{tabular}{@{}lp{3.1cm}p{3.1cm}p{4.2cm}@{}}
-\toprule
-Release & Name & Peak rates & Main features \\
-\midrule
-Rel-99 & WCDMA & downlink and uplink $384\,\mathrm{kbit/s}$ & New radio interface (UTRA);
-Frequency Division Duplex (FDD) and Time Division Duplex (TDD) at
-$3.84\,\mathrm{Mchip/s}$; concurrent circuit-switched and packet-switched services;
-multimedia messaging; GSM/GPRS internetworking; basic UMTS security \\
-Rel-5 & HSPA (HSDPA) & downlink $1.8$ to $14.4\,\mathrm{Mbit/s}$; uplink
-$384\,\mathrm{kbit/s}$ & All-IP services; broadband downloads \\
-Rel-6 & HSPA (HSUPA) & downlink $1.8$ to $14.4\,\mathrm{Mbit/s}$; uplink
-$5.72\,\mathrm{Mbit/s}$ & Broadband uploads; reduced end-to-end delay; real-time
-services (VoIP, packet video telephony, push-to-talk); multicast
-(Multimedia Broadcast Multicast Service, MBMS) \\
-Rel-7 and Rel-8 & HSPA evolved (HSPA+) & downlink $14$ to $42\,\mathrm{Mbit/s}$;
-uplink $11.5\,\mathrm{Mbit/s}$ & More capacity for real-time services (for example
-VoIP); MIMO; backward compatibility \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The chart has two notes. The standard supports up to $14.4\,\mathrm{Mbit/s}$ in
-the HSPA step, and later product releases are expected. The upper downlink rate of
-HSPA+ includes 64-QAM modulation and $2 \times 2$ MIMO (Rel-8). The chart marks the
-radio techniques by colour: WCDMA uses CDMA, HSPA uses CDMA/TDM, and Long Term
-Evolution (LTE) uses Orthogonal Frequency Division Multiple Access (OFDMA). The path
-ends with LTE:
-
-\begin{itemize}
-      \item OFDMA in the downlink;
-      \item Single Carrier FDMA (SC-FDMA) in the uplink;
-      \item flexible carrier bandwidths up to $20\,\mathrm{MHz}$;
-      \item common FDD and TDD modes;
-      \item higher-order MIMO and Space Division Multiple Access (SDMA).
-\end{itemize}
-
-The slides give two different uplink values for HSUPA ($5.76$ in the table and
-$5.72\,\mathrm{Mbit/s}$ in the chart). Treat them as the same figure, about
-$5.7\,\mathrm{Mbit/s}$.
+The radio technique changes along the path (CDMA, then CDMA with fast scheduling and
+time sharing, then OFDMA), which shows how the limits of CDMA led to the change.
+CDMA works very well for voice with many users that have a low rate, but at the high
+rates of the data users, the interference between the code channels of a multipath
+channel becomes a bottleneck, and wide channels make the receiver complex. OFDM (see
+Section~\ref{sec:02}) handles multipath in a simpler way at high rates. This is the
+technical reason for LTE.
 
 \subsubsection{GSM to UMTS migration}
 
@@ -494,45 +373,41 @@ Operators have two options.
 
 \begin{itemize}
       \item Common core network for 2G and 3G: the operator upgrades the existing
-            GSM/GPRS core network for UMTS. The operator also resizes the core network
-            for broadband 3G services, optimises the transmission network for a
-            suitable traffic mix, and upgrades the network management system;
+            GSM/GPRS core network to serve both radio access networks. The operator
+            resizes the core network for broadband 3G services, optimises the
+            transmission network, and upgrades the network management. It is cheaper
+            and gives easier interworking (for example handover between 2G and 3G), since
+            both access networks share the same MSC, SGSN and HLR;
       \item Independent 2G and 3G networks: each network has the minimum impact from the
-            other. The 2G and 3G worlds interoperate. This option needs more
-            investment (the slide text is cut at this point).
+            other, with a separate 3G core network and interworking between the two. This
+            option gives more independence and needs more investment.
 \end{itemize}
 
-In the common core network diagram, the UTRAN has UMTS base stations (BS) and an RNC
-connected by Iub. The GSM base station subsystem has GSM BSs and a GSM Base Station
-Controller (BSC) connected by Abis. Both access networks connect to one common core
-network:
-
-\begin{itemize}
-      \item the RNC connects through Iu-cs to a Media Gateway (MGW) and the Mobile
-            Switching Centre with Visitor Location Register (MSC/VLR). The MSC/VLR
-            connects to the Integrated Services Digital Network (ISDN);
-      \item the RNC connects through Iu-ps to a combined 2G+3G SGSN. The SGSN connects
-            to a GGSN, which connects to the Internet;
-      \item the GSM BSC connects to the MSC/VLR and to the 2G+3G SGSN;
-      \item a Home Location Register (HLR) connects to the MSC/VLR and to the SGSN.
-\end{itemize}
-
-In the independent core network diagram, the UTRAN connects to a 3G core network with a
-3G SGSN, a GGSN, a 3G HLR, and a 3G MSC/VLR. The GSM subsystem connects to a separate 2G
-core network with a 2G SGSN, a GGSN, an HLR, and an MSC/VLR. The 3G MSC/VLR links to the
-2G MSC/VLR for interoperability. Each core network has its own connection to the
-Internet and ISDN.
+In the common core approach, the UTRAN (Node-Bs and RNC, linked by Iub) and the GSM
+BSS (BTSs and BSC, linked by Abis) both connect to one core network. The RNC connects
+to the MSC/VLR through Iu-cs and to a combined 2G and 3G SGSN through Iu-ps. The GSM
+BSC connects to the same MSC/VLR and SGSN. The SGSN connects to a GGSN, which connects to
+the Internet, and the MSC/VLR connects to the ISDN and PSTN. The HLR is shared.
 
 \subsection{Discussion}
 
-The key design factors in each generation are:
+The key design factors in each generation are spectrum (allocation and efficiency),
+convergence (competing standards, voice and data), the migration path from the previous
+generation, and the transition technologies. Looking at the generations as a
+whole, a pattern appears:
 
 \begin{itemize}
-      \item spectrum (allocation and efficiency);
-      \item convergence (competing standards, voice and data);
-      \item migration path;
-      \item transition technologies.
+      \item 1G: analogue voice, and the cellular concept;
+      \item 2G: digital voice, security and efficiency, with GSM as a global standard, then
+            packet data added as an extension (GPRS, EDGE);
+      \item 3G: data and multimedia as design goals, with CDMA, then packet-optimised
+            extensions (HSPA);
+      \item next: a network designed for IP data from the start, with a radio technique
+            (OFDMA) that suits high data rates, which is 4G, followed by 5G. The next sections
+            cover them.
 \end{itemize}
 
-The lecture asks which key drivers led to 4G and 5G. This is an open question for the
-student.
+The drivers that led from 3G to 4G and 5G are the growth of mobile data traffic (video,
+smartphones, and apps), the need to simplify and reduce the cost of a network that
+carries mostly IP, the demand for higher rates and lower latency, and later the
+extension of mobile networks to new uses, such as machines and critical services.

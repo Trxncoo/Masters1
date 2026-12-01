@@ -9,6 +9,13 @@ connect servers to storage: Direct Attached Storage (DAS), Storage Area Network
 
 \subsection{Protecting data with RAID}
 
+A disk is a mechanical device and it will eventually fail. A single disk may last
+for years, but a data center has thousands of them, so the question is not whether a
+disk fails but how many fail every week. A disk is also much slower than a CPU and
+has a limited capacity. RAID addresses both problems. By combining many cheap disks,
+it makes the group faster (several disks work in parallel) and more reliable (the
+group survives the loss of a disk, because it stores extra information).
+
 RAID combines several Hard Disk Drives
 (HDDs) into one logical unit called a RAID set. RAID gives more performance,
 more protection, or both. The main levels are RAID 0, RAID 1, nested RAID, RAID 3,
@@ -22,6 +29,11 @@ RAID 4, RAID 5, and RAID 6. Each level uses one or more of three techniques:
             failed disk.
 \end{itemize}
 
+The three techniques trade performance, protection, and capacity against each other,
+and each RAID level is a different mix. Striping gives speed but no protection.
+Mirroring gives protection by brute force and costs half of the capacity. Parity
+gives protection at a lower capacity cost, but needs computation.
+
 \subsubsection{RAID 0: striping}
 
 RAID 0 stripes data across all the HDDs of the RAID set.
@@ -30,10 +42,14 @@ RAID 0 stripes data across all the HDDs of the RAID set.
       \item Stripe size: the size of one piece of data on one disk. For software RAID, the
             host sets it. For hardware RAID, it depends on the vendor;
       \item Performance: when the number of drives increases, performance improves. The
-            array reads or writes more data at the same time;
+            array reads or writes more data at the same time. A large file is cut into
+            stripes (for example stripe 1 on disk 1, stripe 2 on disk 2, and so on),
+            so reading it uses all the disks in parallel;
       \item Use: applications that need high Input/Output (I/O) throughput;
       \item Protection: none. If one drive fails, the data is lost and the array is not
-            available.
+            available. Actually it is worse than one disk: every stripe of every file
+            is spread over all the drives, so the failure of any one drive destroys
+            all the files.
 \end{itemize}
 
 \subsubsection{RAID 1: mirroring}
@@ -43,7 +59,9 @@ data, usually two.
 
 \begin{itemize}
       \item Redundancy: the data is fully duplicated, and recovery from a disk failure is
-            fast;
+            fast. The array just copies the surviving disk to the new one. Reads can
+            be served by either copy, so they can be faster, while writes must go to
+            both;
       \item Cost: the needed storage capacity is $2\times$ the amount of stored data;
       \item Use: mission-critical applications that cannot lose data.
 \end{itemize}
@@ -51,7 +69,10 @@ data, usually two.
 \subsubsection{Nested RAID (RAID 10)}
 
 RAID 10 is also called RAID 1+0 or striped mirror. The system first mirrors the
-data. It then stripes both copies across several HDDs of the RAID set.
+data. It then stripes both copies across several HDDs of the RAID set. In other
+words, it is a RAID 0 over pairs of RAID 1. It combines the speed of striping with
+the protection of mirroring. The array survives the loss of one disk in each mirrored
+pair, but if both disks of the same pair fail, the data is lost.
 
 Typical applications are high-load Online Transaction Processing (OLTP) and
 databases that need high I/O, random access, and high availability.
@@ -83,6 +104,11 @@ Drive 2 fails. The system XORs the surviving drives and the parity:
 Step by step: $10100 \oplus 00111 = 10011$; $10011 \oplus 10110 = 00101$;
 $00101 \oplus 10011 = 10110$. So $? = 10110$, which is the lost data.
 
+The reason this works is that XOR is its own inverse: if $P = A \oplus B \oplus C$,
+then $A = P \oplus B \oplus C$. One extra disk of parity can therefore rebuild any
+one missing disk, whichever it is. Parity needs only one additional disk for a whole
+group instead of one copy per disk, which is its advantage over mirroring.
+
 \subsubsection{RAID 3}
 
 RAID 3 uses striping for performance and parity for fault tolerance.
@@ -97,10 +123,10 @@ RAID 3 uses striping for performance and parity for fault tolerance.
             streaming.
 \end{itemize}
 
-The slide figure has four data drives and one parity drive. Data drive $i$ holds
-the pieces \texttt{A}$i$, \texttt{B}$i$, \texttt{C}$i$, and \texttt{D}$i$
-($i = 0$ to $3$), and the figure calls it stripe $i$. The parity drive holds one
-parity for each row: \texttt{A}, \texttt{B}, \texttt{C}, and \texttt{D}.
+In a typical layout of four data drives and one parity drive, each row of pieces
+across the data drives has one parity piece on the parity drive. Because the data is
+striped at byte level and all disks take part in each access, the array behaves like
+one fast disk for large transfers, but it can handle only one request at a time.
 
 \subsubsection{RAID 4}
 
@@ -114,11 +140,27 @@ RAID 4 stripes data across all disks except the parity disk.
             or write a whole stripe.
 \end{itemize}
 
+The weakness is that every write must update the parity on the single parity disk,
+so that disk becomes the bottleneck for all writes.
+
 \subsubsection{RAID 5}
 
 RAID 5 differs from RAID 4 only in the parity location. RAID 4 uses a dedicated
 parity drive. RAID 5 distributes the parity across all disks. This removes the
 write bottleneck of the single parity drive.
+
+RAID 5 has a known cost for small writes, called the write penalty. To change one
+block, the controller cannot simply write it. It must read the old data and the old
+parity, compute the new parity, and write both. One logical write becomes four disk
+operations (two reads and two writes). This is why RAID 5 is good for read-heavy loads
+and weaker for write-heavy databases, where RAID 10 is usually preferred.
+
+When a disk fails, the array keeps working in a degraded mode: reads of the missing
+disk are computed from the others, which is slower. A rebuild onto a new disk then
+reads every surviving disk completely. With large disks the rebuild takes many hours,
+and during that time another failure, or an unreadable sector on a surviving disk,
+means data loss. This risk is the reason why large arrays use RAID 6 or mirroring
+instead of RAID 5.
 
 Typical applications are messaging, medium-performance media serving, and
 Relational Database Management System (RDBMS) implementations with optimized data
@@ -129,7 +171,13 @@ access.
 RAID 6 is RAID 5 with a second parity element, so it has two parities. It
 survives the failure of two disks in the RAID group. In the 5-disk example, each
 stripe holds three data blocks and two parity blocks (\texttt{p} and
-\texttt{q}). The parity blocks are on different disks in each stripe.
+\texttt{q}). The parity blocks are on different disks in each stripe. The two parities are
+computed in different ways, so the array can solve for two unknown disks. The price
+is more computation and a larger write penalty than RAID 5.
+
+RAID is not a backup. It protects against the failure of a disk, not against a user
+who deletes a file, a software bug that corrupts data, a ransomware attack, or a fire
+that destroys the whole array, because all of these happen to every copy at once.
 
 \subsubsection{Usable capacity}
 
@@ -189,7 +237,11 @@ $(6-1) \times 4 = 20\,\mathrm{TB}$.
 
 \subsection{Intelligent storage systems}
 
-An intelligent storage system is a RAID array with these properties:
+A single RAID controller inside a server is limited. A data center needs a storage
+system that serves many hosts at the same time, that is fast, and that offers
+management services such as copies and replication. This is the intelligent storage
+system, a specialized machine that is, in effect, a computer built to serve disks. It
+is a RAID array with these properties: is a RAID array with these properties:
 
 \begin{itemize}
       \item Optimized I/O: it is highly optimized for I/O processing;
@@ -234,6 +286,16 @@ the hosts from the mechanical delays of the disks.
             later.
 \end{itemize}
 
+The cache works in two ways. For reads, it keeps recently used blocks and also reads
+ahead: if a host reads blocks 1, 2, and 3 in sequence, the array fetches block 4
+before it is requested (prefetch). For writes, there are two policies. In
+write-through the array writes to the disk first and then acknowledges, which is safe
+but slow. In write-back, the array acknowledges as soon as the data is in cache and
+writes to disk later. The host sees a very low latency, and the array can also
+combine many small writes into a large efficient one. The risk is that the
+acknowledged data exists only in memory for a while, and this is why the cache
+protections below exist.
+
 \paragraph{Protecting cache data.} A cache failure on a read causes no problem,
 because a replica of the data is on disk. A cache failure on a write risks data
 loss, because the data is not yet on disk. Two techniques protect the cache:
@@ -261,8 +323,6 @@ connect to the back-end ports.
             resilience and load balancing.
 \end{itemize}
 
-The slides repeat command queuing under the back-end title. The slide text still
-places it on the front-end controllers.
 
 \subsubsection{Physical disks}
 
@@ -274,6 +334,16 @@ Serial Advanced Technology Attachment (SATA).
 A physical drive, or a group of RAID-protected drives, can be split into logical
 volumes. A Logical Unit Number (LUN) identifies one logical unit or logical
 volume. The host sees each LUN as a disk.
+
+The LUN is the unit of the virtualization of storage. It does not need to match any
+physical disk. It can be a slice of a RAID group, spread over many disks, and the
+administrator can grow it, copy it, or move it without the host noticing. Two
+mechanisms control who sees which LUN in a shared storage network. LUN masking, done
+in the array, lists which hosts may access each LUN. Zoning, done in the switches,
+limits which ports can talk to which. Without them, several servers would mount the
+same disk and corrupt it. Arrays also offer thin provisioning (a LUN that appears
+large but consumes physical space only as data is written), snapshots, and replication
+to a second array, in the way described for HA in Section~\ref{sec:05}.
 
 \subsection{Direct Attached Storage}
 
@@ -330,7 +400,7 @@ Limitations:
 \subsection{Small Computer System Interface}
 
 SCSI is the family of standards that most storage systems use to send commands to
-disks. The slides discuss it only at a high level. The family has command sets for
+disks. The family has command sets for
 each device type, for example block commands for disks and stream commands for
 tapes. It has one SCSI Architecture Model (SAM) and primary commands for all
 devices. It runs over many transports, for example parallel SCSI, FC, iSCSI, Serial
@@ -378,6 +448,13 @@ volumes. The host addresses them as follows:
 
 \subsection{Networked storage}
 
+The core distinction in storage is what the host sees. With block storage, the host
+sees a raw disk and puts its own file system on it. This is DAS and SAN. With file
+storage, the host sees a shared file system with files and directories, and the
+server handles the file system. This is NAS. An analogy is a parking lot versus a
+valet: block storage gives the host an empty space and the host decides what to put
+where; file storage takes the car and decides where to park it.
+
 DAS has limited scalability. The limits are the number of connection ports to
 hosts, the number of addressable disks, and the distance. Networked storage
 removes these limits. It shares storage devices with servers outside the local
@@ -387,7 +464,14 @@ iSCSI or Fibre Channel over Ethernet (FCoE).
 
 \subsubsection{Storage Area Network}
 
-A SAN is a dedicated high-speed network of servers and shared storage devices.
+A SAN is a dedicated high-speed network of servers and shared storage devices. The
+reason for a separate network is that storage traffic needs low latency and no
+losses, and it must not compete with ordinary traffic. A SAN pools the storage of
+many servers, so a server that needs more space gets a bigger LUN from the pool,
+instead of a new disk, and free space is not trapped in the servers that do not need
+it. A SAN is the standard base for virtualization and clusters, because several
+hosts reach the same storage, which makes live migration and failover possible
+(Sections~\ref{sec:03} and~\ref{sec:05}).
 
 \begin{itemize}
       \item Access: block-level data access, as in DAS;
@@ -397,37 +481,14 @@ A SAN is a dedicated high-speed network of servers and shared storage devices.
       \item Technologies: the popular technologies are Fibre Channel and iSCSI.
 \end{itemize}
 
-\paragraph{Fibre Channel speeds.} The native FC variants are in the table below.
-Throughput is full duplex, so it counts both directions. The line
-rate is in gigabaud (Gbaud), the number of signal changes per second. The table
-uses MB/s, not Mbps like Ethernet.
-
-\begin{center}
-\small
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Name & Throughput (MB/s) & Line rate (Gbaud) & Market availability \\
-\midrule
-1GFC & 200 & 1.0625 & 1997 \\
-2GFC & 400 & 2.125 & 2001 \\
-4GFC & 800 & 4.25 & 2004 \\
-8GFC & 1,600 & 8.5 & 2005 \\
-16GFC & 3,200 & 14.025 & 2011 \\
-32GFC & 6,400 & 28.05 & 2016 \\
-128GFC & 25,600 & $4 \times 28.05$ & 2016 \\
-256GFC & 51,200 & $4 \times 57.8$ & 2019 \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-Example: 8GFC has $1{,}600\,\mathrm{MB/s}$ full duplex, so $800\,\mathrm{MB/s}$ in
-each direction. One direction is $800 \times 8 = 6{,}400\,\mathrm{Mbit/s}$, which
-is $6.4\,\mathrm{Gbit/s}$. Each step of the 1GFC to 32GFC series doubles the
-throughput. 128GFC is 4 lanes of 32GFC ($4 \times 6{,}400 = 25{,}600$). 256GFC is
-4 lanes of 64GFC ($4 \times 12{,}800 = 51{,}200$).
-
-Fibre Channel cabling: the front end uses optical fibre. The back end uses serial
-copper cables.
+\paragraph{Fibre Channel.} Fibre Channel (FC) is a network designed for storage. It
+is lossless, because it uses credit-based flow control: a sender transmits only when
+the receiver has announced free buffers, so frames are never dropped. It is fast and
+has low latency. Each generation roughly doubles the speed of the previous one, from
+1 to 32 Gbit/s and beyond, and the speed of the ports is reported in these multiples
+(1GFC, 8GFC, 16GFC, and so on). FC is also a complete stack with its own addressing,
+switches, and routing, so it needs its own equipment, which is costly. The front end
+uses optical fibre and the back end uses serial copper cables.
 
 \paragraph{Key components of a SAN.} A SAN has servers, a network infrastructure, and
 storage. These split into the following components.
@@ -483,8 +544,8 @@ level. It shares storage resources over Ethernet or IP.
       \item Scalability and availability: scalable and highly available when using
             clustering, up to SAN levels;
       \item Security: it can integrate higher-level security, such as user-based
-            Authentication, Authorization, and Accounting (AAA). The slides ask if this is
-            an advantage;
+            Authentication, Authorization, and Accounting (AAA). This is an advantage over plain
+            block storage, which has no notion of users;
       \item Management: centralized storage and management, up to SAN levels;
       \item Overhead: in theory higher than SAN, because Ethernet and IP features are not
             necessary for storage applications, and file-level access replaces
@@ -493,6 +554,15 @@ level. It shares storage resources over Ethernet or IP.
 
 The key components of NAS are the file-sharing protocols, the IP network, and the
 NAS devices.
+
+The protocols differ by origin. NFS comes from Unix and Linux, and CIFS/SMB comes from
+Windows. A NAS can serve both to different clients. Because the NAS controls the file
+system, several clients can share the same files safely, with locking, which a raw
+block device cannot offer. A block device shared by two hosts that each mount their
+own file system gets corrupted. The cost is that every access crosses the file
+protocol and the IP network, which adds overhead compared with block access. NAS is
+therefore a good fit for home directories, shared documents, and media, and a SAN is
+a better fit for databases and virtual machines.
 
 \subsubsection{IP-based SAN}
 
@@ -544,18 +614,22 @@ end points are FC. Its purpose differs from iSCSI and FCoE.
       \item Multi-site: it supports multi-site infrastructures, for example for failover.
 \end{itemize}
 
-\paragraph{Protocol stacks.} The slides compare the stacks. All stacks carry SCSI from
-the operating system and applications. The slides discuss this only at a high level.
+\paragraph{Protocol stacks.} All the options carry the same SCSI commands from the
+operating system and applications, and they differ in what carries them.
 
 \begin{itemize}
-      \item Native FC: the Fibre Channel Protocol (FCP) runs on FC at 1, 2, 4, 8, and
-            $10\,\mathrm{Gbit/s}$;
-      \item iSCSI: iSCSI runs on TCP, on IP, on Ethernet at 1, 10, and above
-            $\mathrm{Gbit/s}$;
-      \item FCIP and iFCP: FCP runs over FCIP or over Internet FCP (iFCP), on TCP, on
-            IP, on Ethernet;
-      \item FCoE: FC runs on FCoE over Data Center Ethernet (DCE) at 10, 40, and
-            $100\,\mathrm{Gbit/s}$;
-      \item SRP: the SCSI Remote Direct Memory Access (RDMA) Protocol runs on InfiniBand
-            (IB) at 10 and $20\,\mathrm{Gbit/s}$.
+      \item Native FC: the Fibre Channel Protocol (FCP) runs directly on FC. It is
+            dedicated, fast, and costly;
+      \item iSCSI: SCSI runs on TCP, on IP, on ordinary Ethernet. It reuses cheap
+            equipment, but shares the network and the CPU of the hosts unless
+            offload cards are used;
+      \item FCIP and iFCP: FCP runs over TCP/IP to connect distant FC islands;
+      \item FCoE: FC frames run directly on Ethernet, with enhancements that make the
+            Ethernet lossless (Data Center Ethernet);
+      \item SRP: SCSI runs over RDMA on InfiniBand. It has very low latency and is
+            used in high-performance computing.
 \end{itemize}
+
+The choice is a trade-off between the performance and reliability of a dedicated
+network and the cost and simplicity of reusing Ethernet. Larger and more critical
+installations favor FC. Smaller ones often use iSCSI.

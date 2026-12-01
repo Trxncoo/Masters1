@@ -14,6 +14,16 @@ why it came back.
 
 \subsubsection{What is virtualization}
 
+The central idea is indirection. Software or hardware that would normally talk
+directly to a resource talks instead to a layer that pretends to be that resource.
+The layer can then decide what really happens. It can split one resource into
+several (one disk into many volumes), combine several into one (many disks into one
+volume), or change what the resource looks like (a virtual disk that is really a
+file). The user of the resource does not notice, because the interface stays the
+same. Virtual memory is the oldest everyday example: each program sees a large,
+private, continuous memory, while the operating system maps it onto the real RAM and
+the disk.
+
 Two definitions are common:
 
 \begin{itemize}
@@ -63,6 +73,12 @@ A system virtual machine has these properties:
             hardware.
 \end{itemize}
 
+A VM is therefore a complete computer that exists only in software. Its disk is a
+file or a volume on the host, its network card is a software object connected to a
+virtual switch, and its memory is a region of the host RAM. The operating system
+inside (the guest) believes that it owns real hardware. In reality it owns a slice of
+the host hardware, and the hypervisor makes sure that the slices do not interfere.
+
 The software that controls the VMs is the hypervisor, also called Virtual Machine
 Monitor (VMM). There are two types of system VM:
 
@@ -73,6 +89,13 @@ Monitor (VMM). There are two types of system VM:
       \item Native system VM (Type 1 hypervisor): the hypervisor runs directly on the
             native hardware. This is a bare-metal installation.
 \end{itemize}
+
+Type 1 is the usual choice in data centers, because there is no extra operating
+system between the VMs and the hardware. This gives better performance and a smaller
+attack surface. Type 2 is convenient on a desktop, for example to test another
+operating system inside a window, but each hardware access passes through the host
+OS. The line between the types is not sharp. KVM turns the Linux kernel itself into a
+hypervisor, so Linux is the host OS and the hypervisor at the same time.
 
 \subsubsection{Interfaces of a server}
 
@@ -89,7 +112,7 @@ A server has three interfaces. Each interface is a boundary between two layers:
             and the libraries. It contains the user ISA and the library calls.
 \end{itemize}
 
-The slides use these interfaces to classify VMs. A process VM works at the API
+These interfaces are useful to classify VMs. A process VM works at the API
 level. A system VM works at the ABI level. The classification has four groups:
 
 \begin{itemize}
@@ -102,7 +125,8 @@ level. A system VM works at the ABI level. The classification has four groups:
       \item System VMs with a different ISA: whole-system VMs and codesigned VMs.
 \end{itemize}
 
-The slides focus on high-level-language VMs, classic system VMs, and hosted VMs.
+The relevant ones for a data center are the high-level-language VMs, the classic
+system VMs, and the hosted VMs.
 
 \subsubsection{History: IBM VM/370}
 
@@ -119,6 +143,17 @@ goals:
 VM/370 introduced two notions. The handshake and the virtual-equals-real mode let
 the guest share resource control information with the hypervisor. VM/370 also used
 the ability to co-design the hardware, the VMM, and the guest operating system.
+
+The mainframe could be virtualized efficiently because IBM designed the processor
+for it. This led to the classic way to build a hypervisor, called trap and emulate.
+The guest runs in a less privileged mode. Most of its instructions are ordinary
+(add, compare, jump) and run directly on the CPU at full speed. When the guest
+executes a privileged instruction (for example, to change the page tables or to talk
+to a device), the CPU raises a trap, control passes to the hypervisor, and the
+hypervisor performs the operation on a virtual copy of the resource and then returns
+to the guest. The guest never knows. The method works only if every instruction that
+could affect the whole machine also causes a trap. This is the reason why the
+virtualization of x86 needed special work, as described next.
 
 \subsubsection{Why virtualization returned}
 
@@ -175,6 +210,13 @@ reasons:
       \item Detection: the OS can detect that it does not run in ring 0.
 \end{itemize}
 
+The underlying reason is that the original x86 design has instructions that are
+sensitive (they depend on or change the privilege state or the machine configuration)
+but that do not trap when they run in a lower ring. They simply behave differently,
+or silently do nothing. A trap-and-emulate hypervisor never sees them, and the guest
+misbehaves without any warning. Early x86 virtualization had to find another way
+around this defect.
+
 Three techniques solve this problem.
 
 \subsubsection{Paravirtualization}
@@ -189,6 +231,13 @@ hardware resources. It has these properties:
       \item Isolation depends on a ``well mannered'' hosted OS;
       \item The VMM and the OS of the VM share ring 0.
 \end{itemize}
+
+The idea is cooperation. Instead of hiding the problematic instructions, the guest
+kernel is changed so that, where it would run a sensitive instruction, it makes an
+explicit call to the hypervisor (a hypercall), similar to how an application makes a
+system call to the kernel. This removes the need for traps and translation and is
+efficient. The price is that the guest kernel must be adapted, so closed-source
+operating systems could not use it. Xen popularized this approach.
 
 \subsubsection{Full virtualization with binary translation}
 
@@ -206,6 +255,12 @@ change meaning between ring 0 and ring 1. The system does not recompile the OS.
 Instead, it uses binary translation for these instructions. Common instructions can
 still run directly on the hardware, which is faster.
 
+In practice the VMM scans the guest code just before it runs, in small blocks. It
+copies each block, replaces the problematic instructions with safe equivalents that
+call the VMM, and runs the copy. Translated blocks are cached, so the cost is paid
+once. This is how VMware made x86 virtualization practical before the processors had
+any support for it.
+
 \subsubsection{Hardware-assisted virtualization}
 
 The CPU directly supports the trapping of sensitive instructions. A trap transfers
@@ -213,6 +268,14 @@ control to the VMM. The VMM runs in a new mode below ring 0, called root mode. T
 guest OS keeps ring 0 in non-root mode, and applications keep ring 3. User requests
 run directly. Requests from the OS trap to the VMM. They need no binary translation
 and no paravirtualization.
+
+The processor keeps a data structure for each guest with the state of its virtual
+CPU. A switch from the VMM to a guest, and back, is done by the hardware in a single
+operation. Hardware also helps with memory. Without it, the hypervisor must keep a
+shadow copy of every guest page table, which costs a lot. With nested paging (Intel
+EPT, AMD NPT) the processor does two translations in hardware: guest virtual address
+to guest physical address, and then to the real host address. The hypervisor sets
+the second table once and does not intercept every guest page-table change.
 
 Two technologies give this support:
 
@@ -223,12 +286,48 @@ Two technologies give this support:
 
 Today most server virtualization platforms use hardware-assisted virtualization.
 They also use a hybrid approach. Full virtualization applies when the hosted system
-must stay unmodified. Paravirtualization applies for performance optimization. The
-concepts in the 2007 VMware white paper on this subject remain mostly valid.
+must stay unmodified. Paravirtualization applies for performance optimization. A common example is a guest that runs unmodified on hardware support but uses
+paravirtualized drivers for its disk and network card, because emulating a real
+physical device in software is slow, whereas a simple driver that talks to the
+hypervisor in a shared-memory protocol is fast.
+
+\subsubsection{Virtualizing memory and I/O}
+
+CPU virtualization is only part of the work. A hypervisor also has to share memory
+and devices:
+
+\begin{itemize}
+      \item Memory: each guest sees a physical address space starting at zero. The
+            hypervisor maps these guest addresses onto real pages and can give a guest
+            less than it believes it has. Techniques such as ballooning (a driver
+            inside the guest takes memory and returns it to the host when the host is
+            short) and page sharing (identical pages of different guests are stored
+            once) allow overcommitment of memory;
+      \item Emulated devices: the hypervisor shows the guest a standard device, for
+            example a common network card, and implements it in software. Any guest OS
+            has a driver for it, but it is slow;
+      \item Paravirtualized devices: a special driver in the guest talks to the
+            hypervisor directly. It is much faster but needs a driver for each guest
+            OS;
+      \item Device passthrough: a real device (a network card or a GPU) is assigned
+            exclusively to one VM and the VM talks to the hardware almost directly.
+            This gives native speed, but the device is not shared and the VM is harder
+            to migrate. Some cards can present several virtual copies of themselves
+            to solve the sharing problem.
+\end{itemize}
+
+Virtual machines are connected to the network through a virtual switch in the host.
+It forwards frames between the VMs and to the physical network card, much like a real
+switch. Each VM has its own MAC address, so the physical network sees it as a normal
+machine.
 
 \subsection{From servers to infrastructures}
 
-A virtual infrastructure is an additional virtualization step. It contains:
+One virtualized server is useful, but the real gains come from managing many of them
+as a pool. A virtual infrastructure is an additional virtualization step. The
+administrator no longer thinks ``which server runs this application'' but ``give this
+application this much CPU and memory'', and the infrastructure decides where it runs
+and can move it. It contains:
 
 \begin{itemize}
       \item A set of physical servers, each with its own hypervisor;
@@ -239,6 +338,13 @@ A virtual infrastructure is an additional virtualization step. It contains:
             recovery;
       \item Storage and network resources.
 \end{itemize}
+
+For the movement of VMs between servers to work, all the servers must reach the same
+storage. If the disk of a VM is on shared storage (see Section~\ref{sec:06}), any
+host can start the VM and the move requires only memory and CPU state. This is why
+virtualization is closely tied to storage networks. It is also the basis of high
+availability: if a host fails, the management layer restarts its VMs on other hosts
+(Section~\ref{sec:05}).
 
 \subsection{Virtual appliances}
 
@@ -277,7 +383,10 @@ In the classic scenario, each server supports one application or service, or a f
 services. The hardware capacity is underused, typically at 5\% to 25\%.
 Virtualization consolidates appliances on physical servers.
 
-Example with a conservative consolidation ratio of 1 to 10: a data center with 1000
+The reason is that servers are sized for the peak of their load, which happens rarely,
+and each server sits idle most of the time. Putting the workloads of ten such servers
+on one machine works because their peaks do not usually coincide. For example, a
+conservative consolidation ratio of 1 to 10 means that a data center with 1000
 servers needs only 100 physical servers. The benefits are:
 
 \begin{itemize}
@@ -293,7 +402,9 @@ VM density is the number of VMs on one physical host that run normally, with no 
 starved of any resource. It varies with the hosting hardware and the VM workloads.
 Many authors give 20 to 40 as common values. Some cases accept more than 100.
 Overprovisioning can improve these values further. It assigns more virtual resources
-than the host has, because VMs rarely use all their resources at the same time.
+than the host has, because VMs rarely use all their resources at the same time. The
+risk is that when many VMs become busy together, the host runs out of real resources
+and all of them slow down, so the load must be monitored.
 
 \subsubsection{Enhanced availability}
 
@@ -311,10 +422,21 @@ than the host has, because VMs rarely use all their resources at the same time.
 
 Long server uptimes become less important to system administrators.
 
+A snapshot records the state of a VM at a moment: the content of the disk and,
+optionally, the memory. After the snapshot the system writes new changes to a
+separate file and keeps the original unchanged (copy on write). Reverting is just
+discarding the changes. A snapshot is not a backup, because it depends on the
+original disk, and if the storage fails both are lost.
+
 \subsubsection{Live migration}
 
 Live migration moves a running guest VM between hosts. The users and applications
-of the guest keep access during the move. The steps are:
+of the guest keep access during the move. The difficulty is that the memory of a running guest keeps changing while it is being
+copied. The method used is pre-copy: copy everything while the guest keeps running,
+then copy again only what changed, and repeat. Each round is shorter, because less
+time has passed and fewer pages changed. When the remainder is small, the guest is
+paused for a very short time (milliseconds), the last pages and the CPU state are
+sent, and the guest resumes on the new host. The steps are:
 
 \begin{enumerate}
       \item The source VMM establishes a connection with the target VMM;
@@ -331,7 +453,15 @@ of the guest keep access during the move. The steps are:
 \end{enumerate}
 
 Storage and network need separate treatment, because the guest keeps its disks and
-its network connections.
+its network connections. With shared storage the disks do not move. The network
+connections survive because the VM keeps its IP and MAC addresses, and after the move
+the network is told where the address now lives, usually with a gratuitous ARP
+message. If a guest changes memory faster than the network can copy it, the rounds
+never get short. The hypervisor then slows the guest down or switches to post-copy,
+which moves the guest first and fetches pages on demand.
+
+Live migration is used for maintenance (empty a host before updating it) and for
+load balancing (move VMs away from an overloaded host).
 
 \subsubsection{Support for legacy systems}
 
@@ -369,12 +499,12 @@ Portability and interoperability at VMM level remain open questions.
 
 \subsection{Virtualization tools}
 
-The main commercial platforms for server virtualization are:
-
-\begin{itemize}
-      \item Citrix XenServer suite;
-      \item VMware product suite, including ESX Server.
-\end{itemize}
+Several hypervisors are common. Xen is a Type 1 hypervisor with a small core and a
+privileged control VM. KVM is part of the Linux kernel, and uses hardware
+virtualization, with QEMU providing the emulated and paravirtualized devices. VMware
+ESXi and Microsoft Hyper-V are the main commercial Type 1 products. VirtualBox and
+VMware Workstation are Type 2 products for desktops. The commercial platforms
+(Citrix XenServer, the VMware suite) sell the management layer around the hypervisor.
 
 Their main advantage is the O\&M features: virtual infrastructures, image
 management, disaster recovery, and dynamic resource management. Basic server
@@ -388,8 +518,8 @@ explains containers, Linux Containers (LXC), Docker, and Kubernetes.
 
 \subsection{Intelligent storage systems}
 
-The slides also introduce intelligent storage systems: the storage arrays that connect
-the hosts to their disks. Section~\ref{sec:06} describes them: the front end, the cache,
+Virtual machines depend on storage that is fast, shared, and protected: the storage
+arrays that connect the hosts to their disks. Section~\ref{sec:06} describes them: the front end, the cache,
 the back end, the physical disks, and the Logical Unit Numbers (LUNs).
 
 \subsection{The larger perspective}

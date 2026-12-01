@@ -9,7 +9,12 @@ cipher and a MAC.
 
 A hash function $H$ accepts a variable-length input $M$ and produces a
 fixed-size hash value $h = H(M)$. For a large set of inputs, the outputs are
-evenly distributed and look random. A change in $M$ changes $h$ with high probability.
+evenly distributed and look random. A change in $M$ changes $h$ with high probability. The hash acts as a short
+fingerprint of the data. Two files with different content should have different
+fingerprints, so comparing a few bytes stands in for comparing the whole file. Unlike
+encryption, hashing has no key and cannot be reversed: many inputs map to the same
+output, so the input is lost. Everything in this section depends on that one-way and
+fingerprint behaviour.
 
 \subsubsection{Cryptographic properties}
 
@@ -22,6 +27,11 @@ A cryptographic hash function has these properties:
             the same hash value.
 \end{itemize}
 
+Two examples show why both properties are needed. If the hash were not one-way,
+a stored password hash would reveal the password. If it were not collision-free, an
+attacker could prepare two documents with the same hash, one harmless and one
+malicious, get the harmless one signed or approved, and then swap in the other.
+
 \subsubsection{Uses}
 
 Hash functions have these uses:
@@ -30,7 +40,10 @@ Hash functions have these uses:
       \item Data integrity and message authentication;
       \item Digital signatures;
       \item One-way password files: the operating system stores the hash of the password,
-            not the password;
+            not the password. Real systems use a deliberately slow, salted hash for
+            this. The salt is a random value stored with each hash, which stops an
+            attacker from using one precomputed table against all users, and the slowness
+            limits how many guesses per second an attacker can make;
       \item Intrusion detection and virus detection: a changed hash shows that a file
             changed;
       \item Pseudo-random generator: they generate symmetric keys.
@@ -45,10 +58,14 @@ A hash alone is not enough. Example: Alice sends a message and its hash. Calvin
 is a man in the middle. He intercepts both, changes the message, computes a new
 hash, and sends both to Bob. Bob hashes the received message and compares it
 with the received hash. The two values match, so Bob accepts the false message.
-For this reason, the hash value must be protected against modification by
-attackers, and message authentication must be used with user authentication.
+The hash is public and needs no key, so anyone can recompute it for a modified
+message. For this reason, the hash value must be protected against modification by
+attackers (with a secret key or a signature, as the next sections show), and message
+authentication must be used with user authentication.
 
-A digital signature protects the hash. In the formulas, $E$ is encryption,
+A digital signature protects the hash. Signing the hash instead of the whole message
+is both faster, because public key operations are slow and work on small inputs,
+and necessary in practice, because the signature then has a fixed size. In the formulas, $E$ is encryption,
 $\mathrm{PR}_a$ is the private key of the source, and $\|$ is concatenation:
 
 \begin{itemize}
@@ -65,7 +82,8 @@ $\mathrm{PR}_a$ is the private key of the source, and $\|$ is concatenation:
 For $h = H(x)$, $x$ is the preimage of $h$. A collision occurs if $x \neq y$
 and $H(x) = H(y)$. A message of $b$ bits and a hash of $n$ bits give $2^{b}$
 messages and $2^{n}$ values. On average, each hash value has $2^{b-n}$
-preimages.
+preimages. Collisions therefore exist, as they must when many inputs map to few
+outputs. Security only requires that finding one is infeasible.
 
 A weak hash function has these requirements:
 
@@ -95,7 +113,11 @@ There are two types of attack:
       \item Brute force (generic): it does not depend on the algorithm. For an m-bit hash,
             a preimage or second preimage attack needs $2^{m-1}$ tries on average. A
             collision attack needs only $2^{m/2}$ tries on average, because of the birthday
-            paradox;
+            paradox. In a room of 23 people there is a better than even chance that two
+            share a birthday, since the number of pairs grows quadratically. In the same
+            way, among $2^{m/2}$ hashes of $m$ bits a repeated value is likely. This is
+            why a hash needs twice the output length of the security level you want:
+            256 bits of output give about 128 bits of collision security;
       \item Cryptanalytic (non-generic): it uses a property of the algorithm. It normally
             targets the internal structure of the compression function $f$, which has a
             series of rounds, and analyzes the pattern of bit changes from round to round.
@@ -108,11 +130,20 @@ brute-force effort.
 
 This subsection describes the early constructions and the SHA family.
 
-\subsubsection{CBC-based hashes}
+\subsubsection{Iterated hashes}
 
-The idea is to use cipher block chaining without a secret key. The message is
-split into fixed-size blocks $M = m_1 \| m_2 \| \dots \| m_N$. The initial
-value is $h_0$, each step is $h_i = E(m_i, h_{i-1})$ and the hash is $G = h_N$.
+Most hash functions use the same idea (the Merkle-Damgard construction). The message
+is padded and split into fixed-size blocks, and a compression function $f$ that takes
+a fixed-size chunk of state and one block is applied repeatedly. The output of one
+step feeds the next, and the final state is the hash. A simple early example builds
+the compression function from a block cipher, using the message blocks as keys: with
+$M = m_1 \| m_2 \| \dots \| m_N$, an initial value $h_0$, each step is
+$h_i = E(m_i, h_{i-1})$ and the hash is $G = h_N$. The length of the original message
+is added to the padding, which stops attacks that play with padding. A drawback of
+this construction is length extension: from $H(M)$ alone an attacker can continue the
+computation and obtain $H(M \| \text{padding} \| X)$ without knowing $M$. This is
+why a naive MAC defined as $H(K \| M)$ is broken, and why HMAC is built
+differently.
 
 \subsubsection{MD5}
 
@@ -124,30 +155,36 @@ broken.
       \item Structure: 512-bit blocks, a 128-bit state of four 32-bit words, and a
             compression function $f$ with 4 rounds;
       \item Security: broken. Collisions can be found with much fewer than $2^{64}$
-            computations.
+            computations, in seconds on a normal computer today. It must not be used
+            where collision resistance matters, such as signatures and certificates. A
+            collision attack on MD5 was used to forge a certificate authority
+            certificate.
 \end{itemize}
 
 \subsubsection{SHA}
 
-NIST standardized the Secure Hash Algorithm in three families: SHA-1, SHA-2,
-and SHA-3. The SHA-1 and SHA-2 parameters are:
+NIST standardized the Secure Hash Algorithm in three families:
 
 \begin{itemize}
-      \item SHA-1: 160-bit digest, 512-bit blocks, 32-bit words, 80 rounds, message size
-            $<$ $2^{64}$;
-      \item SHA-224: 224-bit digest, 512-bit blocks, 32-bit words, 64 rounds, message
-            size $<$ $2^{64}$;
-      \item SHA-256: 256-bit digest, 512-bit blocks, 32-bit words, 64 rounds, message
-            size $<$ $2^{64}$;
-      \item SHA-384: 384-bit digest, 1024-bit blocks, 64-bit words, 80 rounds, message
-            size $<$ $2^{128}$;
-      \item SHA-512: 512-bit digest, 1024-bit blocks, 64-bit words, 80 rounds, message
-            size $<$ $2^{128}$.
+      \item SHA-1: 160-bit digest. Practical collisions were demonstrated in 2017, so it
+            is deprecated;
+      \item SHA-2: the current workhorse, with digests of 224, 256, 384, or 512 bits (the
+            number in the name is the digest length). It has the same iterated design as
+            MD5 and SHA-1, but it is stronger. SHA-256 works on 512-bit blocks and
+            32-bit words, while SHA-384 and SHA-512 work on 1024-bit blocks and 64-bit
+            words;
+      \item SHA-3: chosen in a public competition as a backup with a different internal
+            design. It uses a sponge construction: the input is absorbed into a large
+            internal state, and the output is squeezed out of it. Because only part of
+            the state is ever output, SHA-3 is not subject to length extension. It is
+            not a replacement for SHA-2, which is still considered safe, but a
+            hedge in case a flaw appears in the SHA-2 design.
 \end{itemize}
 
 \subsubsection{SHA-512 procedure}
 
-SHA-512 processes the message in five steps:
+SHA-512 is a good example of how the iterated construction works in practice. It
+processes the message in five steps:
 
 \begin{enumerate}
       \item Append padding bits: pad the message to a multiple of 1024 bits. Padding is
@@ -156,13 +193,18 @@ SHA-512 processes the message in five steps:
             unsigned 128-bit integer;
       \item Initialize the hash buffer: the Initialization Vector (IV) $H_0$ is a 512-bit
             buffer that holds the intermediate and final results. It is eight 64-bit
-            registers $a, b, c, d, e, f, g, h$ with fixed start values. For example, the
-            start value of $a$ is 6A09E667F3BCC908 and of $h$ is 5BE0CD19137E2179;
+            registers $a, b, c, d, e, f, g, h$ with fixed start values. The start values are fixed constants that
+            come from the fractional parts of square roots of small primes, which shows that
+            nothing is hidden in them;
       \item Process the message in 1024-bit (128-word) blocks: the main module $F$ has 80
-            rounds. It takes the current block $M_i$, the hash buffer $H_{i-1}$ from the
+            rounds that mix the block into the buffer with rotations, shifts, XORs, and
+            additions, so every output bit depends on every input bit. It takes the current block $M_i$, the hash buffer $H_{i-1}$ from the
             previous block, and eighty fixed constants $K_j$ ($j = 0, \dots, 79$);
       \item Output: the output of the last stage $N$ is the 512-bit message digest.
 \end{enumerate}
+
+The length field and the padding bit pattern are part of the security. Without a
+fixed way to pad, two different messages could end up as the same padded input.
 
 \subsection{Message authentication codes}
 
@@ -177,11 +219,16 @@ produce one:
 \end{itemize}
 
 Encryption prevents access to the content, but it does not prevent an attacker
-from changing a message. A MAC detects such changes. It takes a fixed-size key
+from changing a message. A MAC detects such changes. Think of it as a hash that only someone with the key can
+compute. Alice and Bob share $K$. Alice sends $m$ and $\mathrm{MAC}(K, m)$. Calvin can
+change $m$, but he cannot compute the matching tag for his new message, and Bob's
+recomputed tag will not match. This closes the hole of the plain hash example above. It takes a fixed-size key
 $K$ and a message $m$ of any size, and it produces a fixed-size value (tag or
 authentication tag). A MAC gives message integrity and message authentication,
-like a digital signature. It does not give non-repudiation, and it is faster
-than a digital signature.
+like a digital signature. It does not give non-repudiation, because both parties hold the key and either
+could have produced the tag, and it is faster than a digital signature. A MAC does
+not stop replay by itself. The sender must include a counter or a nonce in the
+message that the MAC covers.
 
 A MAC function has these requirements:
 
@@ -209,7 +256,11 @@ The security of a MAC has two aspects:
 
 \subsubsection{Hash-based MAC (HMAC)}
 
-HMAC builds a MAC from a hash function. It is widely accepted. It is defined in
+HMAC builds a MAC from a hash function. The obvious attempt $H(K \| M)$ fails
+because of length extension, and $H(M \| K)$ is only as strong as the collision
+resistance of $H$. HMAC avoids both by hashing twice with the key mixed in
+differently each time, roughly $H\big((K \oplus \text{opad}) \| H((K \oplus \text{ipad}) \| M)\big)$,
+where ipad and opad are two fixed padding constants. It is widely accepted. It is defined in
 RFC 2104 and in the NIST standard FIPS 198. It is mandatory for IP security and
 it is also used in TLS.
 
@@ -237,7 +288,9 @@ Block ciphers also produce MACs:
 
 \begin{itemize}
       \item CBC-MAC: it encrypts the message $m$ in CBC mode and uses the last ciphertext
-            block as the MAC;
+            block as the MAC. It is only safe when all messages have the same length.
+            Otherwise an attacker can combine two known tags into a valid tag for a
+            longer message;
       \item Cipher-based MAC (CMAC): like CBC-MAC, but it XORs an additional key into the
             last block. The additional key derives from the CMAC key.
 \end{itemize}
@@ -248,7 +301,7 @@ These hash functions are alternatives:
 
 \begin{itemize}
       \item BLAKE2: output of 256 to 512 bits;
-      \item BLAKE3: output of 256 bits. It seems faster than SHA-3 (according to IBM);
+      \item BLAKE3: output of 256 bits. It is designed for speed and parallelism;
       \item Whirlpool: output of 512 bits. It is based on a modified version of AES.
 \end{itemize}
 
@@ -256,13 +309,23 @@ These hash functions are alternatives:
 
 Authenticated Encryption (AE) combines the functions of a cipher and a MAC. It
 gives message encryption, message authentication, and message authenticity. A
-plaintext $P$ gives a ciphertext $C$ and a tag $T$. There are three forms:
+plaintext $P$ gives a ciphertext $C$ and a tag $T$. Combining the two by hand has
+been a source of many real vulnerabilities, because encryption protects secrecy and
+a MAC protects integrity, and the order in which they are applied matters. There are
+three forms:
 
 \begin{enumerate}
       \item Encrypt and MAC;
       \item MAC then encrypt;
       \item Encrypt then MAC.
 \end{enumerate}
+
+The encrypt-then-MAC form is the generally recommended one. The receiver checks the
+tag first and rejects a forged message without touching the decryption code. When
+the receiver decrypts first (MAC then encrypt), an attacker can send modified
+ciphertexts and learn from error messages or timing whether the padding or the
+plaintext was valid. These padding oracle attacks have broken real TLS and web
+implementations.
 
 \subsubsection{Encrypt and MAC}
 
@@ -302,9 +365,9 @@ not encrypt. Example: an IP header. It travels in cleartext, but a change must
 be detected. Authenticated Encryption with Associated Data (AEAD) uses a key $K$,
 a plaintext $P$, and associated data $A$:
 \[ \mathrm{AEAD}(K, P, A) = (C, A, T) \]
-The decryption function (ADAD) checks the tag and returns the plaintext and the
+The decryption function checks the tag and returns the plaintext and the
 associated data:
-\[ \mathrm{ADAD}(K, C, A, T) = (P, A) \]
+\[ \mathrm{AEAD}^{-1}(K, C, A, T) = (P, A) \]
 
 \subsubsection{AEAD algorithms}
 
@@ -313,7 +376,8 @@ These algorithms support AEAD:
 \begin{itemize}
       \item AES-GCM (Galois Counter Mode): it uses a counter and Galois field
             multiplication. It is defined in NIST SP 800-38D and uses the encrypt then MAC
-            approach. The sender must not use the same nonce in two messages. The tag size
+            approach. The sender must not use the same nonce in two messages, because a repeated nonce
+            leaks the XOR of the plaintexts and can reveal the authentication key. The tag size
             needs care;
       \item AES-CCM (Counter with CBC-MAC): see MAC then encrypt;
       \item Offset Codebook (OCB): it encrypts and decrypts in a single step. It is simple
@@ -332,5 +396,6 @@ These algorithms support AEAD:
 
 \subsubsection{Considerations}
 
-AE has great performance. It does many things at the same time, so it has a larger
+In TLS 1.3 all cipher suites are AEAD, which removes the whole class of mistakes of
+combining the two primitives by hand. AE has great performance. It does many things at the same time, so it has a larger
 attack surface than a hash function or a block cipher.

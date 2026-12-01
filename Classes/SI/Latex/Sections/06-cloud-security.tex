@@ -14,7 +14,8 @@ the cloud, the causes of security issues, and the threat model.
 \subsubsection{Cloud computing background}
 
 Cloud computing uses internet-based services to support business processes. The
-customer rents IT services in the same way as a utility such as electricity.
+customer rents IT services in the same way as a utility such as electricity: instead
+of building a power plant, the customer plugs in and pays for what is used.
 
 These attributes describe the cloud:
 
@@ -44,6 +45,10 @@ The NIST definition says that cloud computing is a compilation of existing
 techniques and technologies. They are packaged in a new infrastructure paradigm.
 The paradigm offers better scalability, elasticity, business agility, faster
 startup time, lower management costs, and just-in-time availability of resources.
+Each characteristic has a security side. Self-service and network access mean that a
+stolen password gives access from anywhere. Pooling means shared hardware. Elasticity
+means that an attacker who gets the account can also create thousands of machines at
+the owner's cost.
 
 \subsubsection{Concentration of risk and accountability}
 
@@ -51,20 +56,24 @@ A cloud is a massive concentration of resources. It is also a massive
 concentration of risk:
 
 \begin{itemize}
-      \item the expected loss from a single breach can be much larger;
-      \item a concentration of users is a concentration of threats.
+      \item the expected loss from a single breach can be much larger, since one flaw
+            can expose the data of thousands of customers;
+      \item a concentration of users is a concentration of threats: a large provider is
+            a more attractive target than any one customer.
 \end{itemize}
 
-A customer can outsource responsibility, but cannot outsource accountability. The
-Data Protection Act states that the Data Controller stays accountable for the
-correct management of data. This applies when a Data Processor handles the data on
-behalf of the controller. In a cloud, the customer is usually the controller and
-the provider is the processor.
+A customer can outsource responsibility, but cannot outsource accountability. Data
+protection law states that the Data Controller stays accountable for the correct
+management of data. This applies when a Data Processor handles the data on behalf of
+the controller. In a cloud, the customer is usually the controller and the provider is
+the processor. If the provider leaks personal data, the customer still has to answer to
+the regulator and to the users.
 
 \subsubsection{Who should use the cloud}
 
 From a security point of view, cloud computing makes sense if your own security is
-weak, lacks features, or is below average.
+weak, lacks features, or is below average. A small company cannot afford a 24-hour
+security team, but a large provider can.
 
 The cloud can give better security if all these conditions are true:
 
@@ -75,18 +84,25 @@ The cloud can give better security if all these conditions are true:
       \item the provider aims at security goals at least as high as yours.
 \end{itemize}
 
-The cloud also lets you outsource part of your security tools. An example is the
-Software-Defined Networking (SDN) based Cloudflare solution.
+The cloud also lets you outsource part of your security tools. An example is a
+provider such as Cloudflare, which uses its large, distributed network (built on
+SDN-like ideas, see Section~\ref{sec:04}) to absorb DDoS attacks for its customers.
+This is the defense that Section~\ref{sec:05} recommends against volumetric attacks.
 
 \subsubsection{Cloud models}
 
 There are three groups of models.
 
 \begin{itemize}
-      \item Delivery models: Software as a Service (SaaS), Platform as a Service
-            (PaaS), and Infrastructure as a Service (IaaS);
-      \item Deployment models: private cloud, community cloud, public cloud, and
-            hybrid cloud;
+      \item Delivery models: Software as a Service (SaaS), where the customer uses a
+            finished application (for example web mail); Platform as a Service (PaaS),
+            where the customer deploys its own application on a platform managed by
+            the provider; and Infrastructure as a Service (IaaS), where the customer
+            rents virtual machines, storage, and networks and installs everything
+            above them;
+      \item Deployment models: private cloud (for one organization), community cloud
+            (for a group with shared needs), public cloud (open to anyone), and hybrid
+            cloud (a mix, for example a private cloud that uses a public cloud for peaks);
       \item Management models: they define trust and tenancy issues. In a
             self-managed cloud, the customer manages the cloud. In a third-party
             managed cloud, the provider manages it. Public clouds and the Virtual
@@ -95,7 +111,7 @@ There are three groups of models.
 
 NIST Special Publication 800-145 defines cloud computing.
 
-\subsubsection{Governance of IT organizations}
+\subsubsection{Governance of IT organizations and shared responsibility}
 
 The cloud changes who controls each layer of the IT stack. The layers, from top to
 bottom, are application (App), services, Virtual Machine (VM), server, storage, and
@@ -116,6 +132,32 @@ network. The control changes by model:
 Control moves from the organization to the vendor as the model goes from on
 premise to SaaS.
 
+Security responsibility follows control. This is the shared responsibility model:
+the provider secures the cloud itself (the buildings, the hardware, the hypervisor,
+the provider's network), and the customer secures what it puts in the cloud. The
+line moves with the model:
+
+\begin{itemize}
+      \item In IaaS the provider secures the physical infrastructure and the
+            virtualization layer. The customer secures the guest operating system
+            (including patches), the network configuration (firewall rules), the
+            applications, the data, and the accounts;
+      \item In PaaS the provider also secures the operating system and the runtime. The
+            customer secures its application code, its data, and access to it;
+      \item In SaaS the provider secures almost everything. The customer still secures
+            its data, the accounts of its users (strong authentication), and the
+            sharing settings.
+\end{itemize}
+
+Whatever the model, the customer always keeps responsibility for the data, for who
+has access to it, and for how the service is configured. In practice most cloud
+breaches have nothing to do with a flaw of the provider. They come from the
+customer's side: a storage bucket left public, a password without a second factor,
+an access key committed in a code repository, or a firewall rule that opens a
+database to the Internet. The risk of the cloud is therefore as much about
+misconfiguration as about the multi-tenant attacks below. A customer that assumes
+``the cloud is secure'' without checking its own part is the typical victim.
+
 \subsubsection{Why companies hesitate to use the cloud}
 
 The cloud acts as a big black box. The clients cannot see what is inside it and
@@ -128,28 +170,10 @@ cannot control what happens in it.
             privacy, and availability. They also have some additional attacks.
 \end{itemize}
 
-A survey of 244 companies (IDC Enterprise Panel, August 2008) asked them to rate
-cloud challenges from 1 (not significant) to 5 (very significant). The table shows
-the share of answers of 4 or 5.
-
-\begin{center}
-\small
-\begin{tabular}{@{}lr@{}}
-\toprule
-Challenge & Share \\
-\midrule
-Security & 74.6\% \\
-Performance & 63.1\% \\
-Availability & 63.1\% \\
-Hard to integrate with in-house IT & 61.1\% \\
-Not enough ability to customize & 55.8\% \\
-Worry that on-demand will cost more & 50.4\% \\
-Bringing back in-house may be difficult & 50.0\% \\
-Regulatory requirements prohibit cloud & 49.2\% \\
-Not enough major suppliers yet & 44.3\% \\
-\bottomrule
-\end{tabular}
-\end{center}
+Surveys of companies consistently put security first among the challenges of the cloud,
+ahead of performance and availability. Other common concerns are integration with
+in-house IT, lack of customization, cost, difficulty of returning to in-house
+operation (lock-in), regulatory limits, and the small number of suppliers.
 
 \subsubsection{Causes of security issues}
 
@@ -188,8 +212,11 @@ breaking the trust costs him more than keeping it gains him.
       \item the need for trust exists only in risky situations;
       \item third-party management schemes failed in the past because it is hard to
             balance trust and risk. An example is key escrow in the Clipper chip. In
-            key escrow, a third party holds a copy of the encryption keys. The
-            slides ask whether the cloud follows the same path.
+            key escrow, a third party holds a copy of the encryption keys. Users did
+            not trust the third party, and the scheme was abandoned. A fair question is
+            whether the cloud, where a third party holds the data and often the keys,
+            will meet the same distrust. Contracts, audits, and customer-held keys are
+            the answers the industry gives.
 \end{itemize}
 
 \paragraph{Multi-tenancy.} Tenants share a pool of resources and can have opposing
@@ -198,8 +225,10 @@ if not, can the provider isolate them? A provider needs a way to separate tenant
 
 Multi-tenancy also creates a new threat. Many independent users share the same
 physical infrastructure. An attacker can therefore legitimately run on the same
-physical machine as the target. The slides also ask how safe the hypervisor is. The
-hypervisor is the software that runs the VMs and separates them.
+physical machine as the target: anyone can rent a VM with a credit card. The
+isolation between VMs depends on the hypervisor, the software that runs the VMs and
+separates them. A flaw in the hypervisor, or a leak of information through shared
+hardware, breaks the wall between tenants.
 
 \subsubsection{Taxonomy of fear}
 
@@ -219,19 +248,23 @@ The taxonomy groups the fears about the cloud.
             this last concern, but providers say that their downtime compares well
             with the data centers of their users;
       \item Privacy: the cloud stores data from many clients. It can run data mining
-            algorithms to get large amounts of information about clients. The slides
-            also ask whether the provider will sell your data to ChatGPT;
+            algorithms to get large amounts of information about clients. The customer
+            must also ask what the provider is allowed to do with the data (for example
+            use it to train its own products, or sell insights);
       \item Increased attack surface: an entity outside the organization now stores and
             computes the data. Attackers can target the communication link between
             provider and client. Employees of the provider can be victims of
             phishing;
       \item Auditability and forensics: it is difficult to audit data that is outside
             the organization. Forensics is also difficult, because clients do not keep
-            the data locally;
+            the data locally and cannot take the disks of a virtual machine that has
+            already been deleted;
       \item Legal dilemma and transitive trust: who must comply with regulations such as
             the Sarbanes-Oxley Act (SOX), the Health Insurance Portability and
             Accountability Act (HIPAA), and the Gramm-Leach-Bliley Act (GLBA)? If the
-            provider subcontracts to third-party clouds, will the data stay secure?
+            provider subcontracts to third-party clouds, will the data stay secure? The
+            customer trusts the provider, and so also the providers that the provider
+            trusts;
       \item Complexity: security is one of the most difficult tasks in cloud computing.
             Attacks can target the application side and the hardware components. A
             catastrophic attack needs only one security flaw.
@@ -240,7 +273,8 @@ The taxonomy groups the fears about the cloud.
 \subsubsection{Threat model}
 
 A threat model helps to analyze a security problem, to design mitigation strategies,
-and to evaluate solutions. These are the steps:
+and to evaluate solutions. Without it, a defense can be strong against an attacker who
+does not exist and weak against the one who does. These are the steps:
 
 \begin{enumerate}
       \item identify the attackers, assets, threats, and other components;
@@ -269,7 +303,8 @@ The core issue is the level of trust:
             those inside are good.
 \end{itemize}
 
-The question is what happens if those inside are also evil.
+The question is what happens if those inside are also evil. A customer of the cloud
+can be an attacker, and so can an employee of the provider.
 
 \paragraph{Malicious insiders.} An insider at the client can learn passwords and
 authentication information, and can gain control of the VMs. An insider at the
@@ -297,7 +332,8 @@ sell the information or use it.
 The goals are intrusion, network analysis, a man-in-the-middle attack, and
 cartography (mapping the cloud).
 
-\paragraph{Challenges for the attacker.} The attacker must solve three problems:
+\paragraph{Challenges for the attacker.} An attacker who wants to attack a specific
+tenant from inside the cloud must solve three problems:
 
 \begin{itemize}
       \item find where the target is located;
@@ -316,12 +352,19 @@ Data security has several aspects:
 
 \begin{itemize}
       \item Data in transit: use a secure protocol for confidentiality and integrity.
-            With a non-secure protocol, encryption gives confidentiality;
-      \item Data at rest: it is generally not encrypted, because it is mixed with the
-            data of other users. Encryption is possible if the data is not tied to
-            applications, but then indexing and searching are a problem;
-      \item Processing of data: any application must process the data, including in
-            multi-tenant conditions.
+            With a non-secure protocol, encryption gives confidentiality, but not
+            integrity;
+      \item Data at rest: it is generally not encrypted by default in older designs,
+            because it is mixed with the data of other users and because the provider
+            wants to index and search it. Encryption is possible if the data is not
+            tied to applications, but then indexing and searching are a problem. The
+            key question is who holds the key: if the provider holds it, the provider
+            (and an attacker who breaks the provider) can read the data; if the customer
+            holds it, the data is protected from the provider, but the provider can no
+            longer process it;
+      \item Processing of data: any application must process the data, and during
+            processing the data is normally in clear in memory, including in
+            multi-tenant conditions. This is the hardest case to protect.
 \end{itemize}
 
 Three more concepts apply to data:
@@ -330,13 +373,15 @@ Three more concepts apply to data:
       \item Data lineage: knowing when and where the data was located in the cloud. It is
             important for audit and compliance. For example, European firms ask if
             they can legally store data in clouds in the United States;
-      \item Data provenance: computational accuracy and data integrity. For example,
-            the financial calculation $(((2 \cdot 3) \cdot 4)/6) - 2$ must give
-            \$2.00. With dollars of different countries, the correct exchange rate is
-            also necessary;
+      \item Data provenance: computational accuracy and data integrity, that is, being
+            able to show that a result is correct and where it came from. For example,
+            a chain of financial calculations must give the right number, and when
+            amounts in different currencies are mixed, the correct exchange rate must
+            also be used;
       \item Data remanence: data stays on the medium after deletion. This can
             disclose sensitive information by accident. In the cloud, the provider
-            reuses storage for other tenants, so this is a risk.
+            reuses storage for other tenants, so this is a risk. Encrypting the data
+            and destroying the key is a practical way to make deletion final.
 \end{itemize}
 
 \subsubsection{Privacy}
@@ -350,15 +395,19 @@ and destruction of personal data. Privacy is about the accountability of
 organizations to data subjects. It is also about the transparency of the practices
 of an organization with personal information.
 
-Privacy and security are often mixed. These are the key privacy concerns:
+Privacy and security are often mixed. Security protects data against unauthorized
+access. Privacy asks whether even the authorized party (the provider, the company) may
+collect and use the data in the way it does. A system can be secure and still violate
+privacy. These are the key privacy concerns:
 
 \begin{itemize}
-      \item storage;
-      \item retention;
-      \item destruction;
+      \item storage: where the data is, in which country, under which law;
+      \item retention: how long the data is kept;
+      \item destruction: whether data is really deleted when the user asks;
       \item auditing, monitoring, and risk management;
-      \item privacy breaches;
-      \item who is responsible for protecting privacy.
+      \item privacy breaches, and the duty to notify them;
+      \item who is responsible for protecting privacy: in a cloud, the controller and the
+            processor share duties, and the accountability stays with the controller.
 \end{itemize}
 
 \subsection{Possible remedies}
@@ -391,14 +440,26 @@ customer.
 Collaborative attacks work in these steps:
 
 \begin{enumerate}
-      \item map the internal cloud infrastructure;
-      \item identify the likely location of a target VM;
-      \item create new VMs until one is co-resident with the target;
+      \item map the internal cloud infrastructure, for example by observing the IP
+            address ranges and network paths that the provider uses for different
+            types of instances;
+      \item identify the likely location of a target VM, using the map;
+      \item create new VMs until one is co-resident with the target. This is cheap,
+            because VMs are rented by the hour;
       \item use a cross-VM side-channel attack to extract information from the target VM
             on the same machine.
 \end{enumerate}
 
-Four questions apply to these attacks. The answer to all four is yes:
+A side channel is an information leak that does not go through any intended interface.
+The two VMs cannot read each other's memory, but they share the processor, its caches,
+and the memory bus. If the attacker's VM measures how long its own memory accesses
+take, it can tell which cache lines the other VM used, because they evict the
+attacker's data. From these timing patterns an attacker can learn the activity of the
+target, and in research attacks even cryptographic keys. The isolation of the
+hypervisor is perfect in software, and the leak is in the shared hardware.
+
+Four questions apply to these attacks. In studies of public clouds, the answer to all
+four was yes:
 
 \begin{itemize}
       \item Can one find where an instance is located in the cloud infrastructure?
@@ -408,6 +469,10 @@ Four questions apply to these attacks. The answer to all four is yes:
             instances of other users?
       \item Can an adversary use cross-VM information leakage after co-residence?
 \end{itemize}
+
+Providers have reacted by hiding placement information, randomizing it, and offering
+dedicated hosts for customers who need to avoid sharing. Dedicated hosts remove the
+risk but also remove the cost advantage of sharing.
 
 \subsubsection{Minimize lack of trust}
 
@@ -425,8 +490,10 @@ language must:
 \end{itemize}
 
 \paragraph{Certification.} Certification is a reputable, independent, and comparable
-assessment and description of security features and assurance. Examples are the
-Sarbanes-Oxley Act, DIACAP, and DISTCAP. Certified third parties also perform risk
+assessment and description of security features and assurance. It plays the role that
+a quality label has for a product: the customer cannot inspect the provider, but
+can rely on an auditor who did. Government schemes of the United States (such as
+DIACAP and DISTCAP) are examples. Certified third parties also perform risk
 assessments. They give consumers more assurance.
 
 \subsubsection{Minimize loss of control}
@@ -455,9 +522,11 @@ The consumer needs mechanisms to act on attacks:
 
 \begin{itemize}
       \item application-level monitoring;
-      \item Risk-adaptable Access Control (RAdAC);
+      \item Risk-adaptable Access Control (RAdAC), where the access decision changes with
+            the current level of risk;
       \item VM porting with remote attestation of the target physical host. Remote
-            attestation proves that the host runs trusted software;
+            attestation proves that the host runs trusted software, so the customer
+            moves its VM only to a host that it can verify;
       \item support to move the application of the user to another cloud.
 \end{itemize}
 
@@ -492,12 +561,18 @@ In all deployment models, the provider must manage user authentication and acces
 control to the cloud:
 
 \begin{itemize}
-      \item Federated identity management: the burden of access control management
-            still lies with the provider;
+      \item Federated identity management: the customer's own identity system is trusted
+            by the cloud, so that users log in once with their organization's account.
+            The burden of access control management still lies with the provider;
       \item the user must trust the provider with the security, management, and
             maintenance of the access control policies. This is a burden when many
             users from different organizations with different policies are involved.
 \end{itemize}
+
+In practice the strongest rules are least privilege (every account gets only the
+permissions it needs), multi-factor authentication for administrators, and regular
+review of who has access to what. In the cloud, one administrator account can create
+or delete the whole infrastructure, so it deserves the most protection.
 
 \subsubsection{Minimize multi-tenancy}
 
@@ -520,4 +595,6 @@ client-server model. The difference is that resources are ubiquitous, scalable, 
 highly virtualized. The cloud has all the traditional threats and new threats.
 
 To develop solutions, identify the problems and approaches in terms of loss of
-control, lack of trust, and multi-tenancy problems.
+control, lack of trust, and multi-tenancy problems. And remember the
+shared responsibility model: the provider can secure the platform, but the customer
+decides whether its own data, accounts, and configuration are secure.

@@ -14,7 +14,14 @@ it independently in the 1970s:
 Symmetric algorithms use permutations and substitutions. Asymmetric algorithms
 use mathematical functions that are computationally infeasible to invert. A
 function is easy to compute in one direction. It is not possible, in practice,
-to compute it in the other direction.
+to compute it in the other direction. Such a function is called a one-way function,
+and a trapdoor one-way function is one that becomes easy to invert if you know a
+secret. Multiplying two large primes is easy, but factoring the product is not. The
+secret that unlocks it, the trapdoor, is what the private key holds. All public key
+algorithms in this section are built on one of two hard problems: factoring (RSA)
+and discrete logarithms (Diffie-Hellman, ElGamal, DSA, and their elliptic curve
+versions). A large enough quantum computer would break both, which is the motivation
+for Section~\ref{sec:06}.
 
 \subsection{General principles}
 
@@ -55,7 +62,12 @@ There are two main applications:
 
 \subsubsection{Comparison with symmetric cryptography}
 
-The table compares the two types of cryptography:
+The two families complement each other. Asymmetric algorithms solve key
+distribution and give signatures, but they are orders of magnitude slower and
+only handle small inputs. Symmetric algorithms are fast and handle bulk data. The
+standard answer is a hybrid: use an asymmetric algorithm to agree on a fresh
+symmetric key, and use that key to encrypt the data. The table compares the two types
+of cryptography:
 
 \begin{center}
       \small
@@ -92,7 +104,10 @@ symmetric encryption:
 
 In 1976, Whitfield Diffie and Martin Hellman, from Stanford University, produced
 a method that solved both problems. The method was radically different from all
-previous approaches to cryptography.
+previous approaches to cryptography. Before it, two strangers had no way to start a
+private conversation over an open channel, because they first needed to meet or
+trust a third party that knew both keys. The new idea was that the secret never has
+to travel at all.
 
 \subsubsection{Ways to use the keys}
 
@@ -108,11 +123,17 @@ $PR_a$.
       \item Encryption with the private key (authentication): A encrypts $M$ with
             $PR_a$. Anyone can decrypt the result with $PU_a$. A successful decryption
             proves that A sent the message, because only A has $PR_a$. It does not give
-            secrecy;
+            secrecy. This is the idea of a digital signature. In practice A does not
+            transform the whole message but only its hash (Section~\ref{sec:04});
       \item Authentication and secrecy together: A encrypts $M$ first with $PR_a$ and
             then with $PU_b$. B decrypts first with $PR_b$ and then with $PU_a$. The
             message is secret and its sender is authenticated.
 \end{itemize}
+
+Note that ``public key = encrypt, private key = decrypt'' only describes
+confidentiality. For signatures the roles are reversed, and signature algorithms such
+as DSA do not even work as encryption. The wording ``encrypt with the private key''
+is only a way to explain the idea for RSA.
 
 \subsubsection{Requirements}
 
@@ -162,9 +183,18 @@ only one or two:
       \end{tabular}
 \end{center}
 
+A public key system also raises a new problem. Encryption with a public key only
+protects against eavesdroppers if the key really belongs to the intended recipient.
+If an attacker can substitute his own public key, he receives the secrets instead.
+Binding a key to an identity needs a trusted third party, which is why certificates
+and a PKI exist (Section~\ref{sec:06}).
+
 \subsection{Mathematical background}
 
-The algorithms below need a few mathematical ideas:
+The algorithms below need a few mathematical ideas. Modular arithmetic is arithmetic
+on a clock: after reaching $n$ the numbers wrap around to 0. The result is a finite
+set of numbers where addition, multiplication and exponentiation stay inside the set,
+and where powers behave in a scrambled way that is hard to reverse:
 
 \begin{itemize}
       \item Prime number: an integer greater than 1 that only 1 and itself divide
@@ -184,6 +214,14 @@ The algorithms below need a few mathematical ideas:
             $Y$ is computationally infeasible for large $q$.
 \end{itemize}
 
+Two facts are worth knowing. Computing $a^{x} \bmod n$ is fast even for huge $x$,
+because the square-and-multiply method needs only about one multiplication per bit
+of $x$ (square repeatedly, and multiply in the squares that match the 1 bits). The
+modular inverse is also fast to find with the extended Euclidean algorithm. In
+contrast, no efficient way is known to undo a modular exponentiation (the discrete
+logarithm) or to factor a product of two large primes. Public key cryptography
+lives in this gap.
+
 \subsection{RSA algorithm}
 
 This subsection presents the RSA algorithm. It gives the background and the
@@ -197,7 +235,8 @@ cryptography used only symmetric keys. RSA is the most popular public-key
 cryptosystem.
 
 RSA is a cipher in which the plaintext and the ciphertext are integers between 0
-and $n-1$ for some $n$. A typical size for $n$ is 1024 bits (309 decimal digits).
+and $n-1$ for some $n$. A typical size for $n$ today is 2048 bits or more (1024 bits is no longer
+considered safe).
 RSA encrypts the plaintext in blocks. Each block has a binary value less than
 $n$.
 
@@ -269,7 +308,27 @@ computes the plaintext:
       M = C^{d} \bmod n = (M^{e})^{d} \bmod n = M^{ed} \bmod n
 \]
 
-This works because $e$ and $d$ are multiplicative inverses modulo $\phi(n)$.
+This works because $e$ and $d$ are multiplicative inverses modulo $\phi(n)$, so
+$ed = 1 + k\phi(n)$ for some integer $k$. Euler's theorem says that
+$M^{\phi(n)} \equiv 1 \pmod n$ for $M$ relatively prime to $n$, so
+$M^{ed} = M \cdot (M^{\phi(n)})^{k} \equiv M \pmod n$. (The result also holds when
+$M$ shares a factor with $n$, which is very unlikely for a large $n$.) Raising to the
+power $e$ scrambles the message, and raising to the power $d$ undoes it exactly.
+
+Why is it secure? To compute $d$ one needs $\phi(n)$, which needs $p$ and $q$. The
+public key reveals only $n$, and recovering the factors of a 2048-bit $n$ is
+infeasible. The private key owner knows the factors, which is the trapdoor.
+In practice the public exponent $e$ is a fixed small value (65537), because it makes
+encryption and signature verification fast. Decryption is slower, because $d$ is
+large.
+
+An important warning: the formulas above are ``textbook RSA'' and are not secure on
+their own. They are deterministic, so the same message always gives the same
+ciphertext, and an attacker can guess messages and compare. They are also
+malleable: the product of two ciphertexts is the ciphertext of the product of the
+messages. Real systems add randomized padding (OAEP for encryption, PSS for
+signatures) before applying the RSA operation. And RSA is only used to protect small
+things such as a session key, never bulk data.
 
 \subsubsection{Worked example}
 
@@ -277,7 +336,7 @@ This works because $e$ and $d$ are multiplicative inverses modulo $\phi(n)$.
       \item Select two primes: $p = 11$ and $q = 3$;
       \item Calculate $n = p \times q = 11 \times 3 = 33$;
       \item Calculate $\phi(33) = (p-1)(q-1) = 10 \times 2 = 20$;
-      \item Select $e$ relatively prime to 20 and less than 20. The slides choose
+      \item Select $e$ relatively prime to 20 and less than 20. A valid choice is
             $e = 3$. Other values are possible;
       \item Determine $d$ such that $d \times e \equiv 1 \pmod{20}$. The correct value
             is $d = 7$, because $7 \times 3 = 21 = 1 \times 20 + 1$, so
@@ -296,26 +355,29 @@ The result is correct because $343 = 10 \times 33 + 13$. Decrypt the ciphertext:
       M = C^{d} \bmod n = 13^{7} \bmod 33 = 62748517 \bmod 33 = 7
 \]
 
-The result is correct because $62748517 = 1901470 \times 33 + 7$. The slides print
-$13^{7} = 62748510$, which is a typing error. The decryption gives back the
-original message.
+The result is correct because $62748517 = 1901470 \times 33 + 7$. The decryption gives back the original message.
+The small numbers hide the real size of the problem: here $n = 33$ can be factored
+by inspection, while real keys use $n$ with hundreds of digits.
 
 \subsubsection{Attacks on RSA}
 
-A press article reported a ``new'' attack on RSA. The attack has these
-properties:
+Attacks on RSA mostly do not break the mathematics. They exploit how RSA is used:
 
 \begin{itemize}
-      \item The attack bypasses factoring. The original research is from 2007. Only the
-            implementation is new;
-      \item It is a forgery attack. It lets an attacker forge digital signatures. It does
+      \item Factoring $n$: the direct attack. It recovers $p$ and $q$ and so $d$. It is the
+            reason the key must be long. Weak random number generators can also produce
+            keys that share a prime factor with other keys, which a simple gcd computation
+            then reveals;
+      \item Textbook RSA without padding: it allows guessing attacks, malleability, and
+            forgery of signatures on messages with a special structure. A published
+            subexponential forgery attack only works against pure signatures, that is,
+            signatures without formatting or padding, which real RSA does not use. It does
             not recover the private key from the public key;
-      \item It works only against pure signatures, that is, signatures without any
-            formatting or padding. RSA in practice does not use pure signatures;
-      \item It is not a polynomial-time algorithm. It is a subexponential-time
-            algorithm, but it is somewhat faster than factoring. The authors forged
-            messages for 1024-bit RSA with 1380 CPU core-years (over five real-world
-            months).
+      \item Padding oracle and timing attacks: an implementation that reveals whether a
+            decryption failed, or how long it took, leaks information about the key or
+            the plaintext. Constant-time code and careful error handling stop them;
+      \item Small exponent mistakes: if the same short message is sent to several
+            recipients that all use $e = 3$ without padding, it can be recovered.
 \end{itemize}
 
 \subsection{Elliptic curve cryptography}
@@ -333,28 +395,19 @@ structures called elliptic curves. It has these properties:
       \item Reduced processing overhead: it is an advantage for systems with many secure
             transactions, for example e-commerce;
       \item Smaller keys: compared to RSA, ECC gives equal security with a far smaller
-            key size;
+            key size, because the best known attacks on the elliptic curve discrete
+            logarithm are much slower than the attacks on factoring;
       \item Less confidence: products appeared only recently, so people trust it less than
             tested solutions such as RSA. In recent years it gains wide acceptance.
 \end{itemize}
 
 \subsubsection{Key sizes}
 
-The table compares the key sizes that give the same security level:
-
-\begin{center}
-      \begin{tabular}{ccc}
-            \toprule
-            Symmetric key (bits) & RSA/DH key (bits) & ECC key (bits) \\
-            \midrule
-            80                   & 1024              & 160            \\
-            112                  & 2048              & 224            \\
-            128                  & 3072              & 256            \\
-            192                  & 7680              & 384            \\
-            256                  & 15360             & 521            \\
-            \bottomrule
-      \end{tabular}
-\end{center}
+Roughly, a 256-bit elliptic curve key offers about the same security as a 3072-bit
+RSA key and a 128-bit symmetric key. The gap grows with the security level, so
+a 521-bit curve key stands in for a 15360-bit RSA key. Smaller keys mean smaller
+certificates and signatures, faster operations, and less bandwidth, which matters in
+TLS handshakes and on constrained devices.
 
 \subsubsection{Curve equation}
 
@@ -366,7 +419,17 @@ An elliptic curve over the real numbers has this equation:
 The set of points $E(a,b)$ is an Abelian group if $4a^{3} + 27b^{2} \ne 0$. This
 condition means that the curve has no repeated roots. The operations of an
 Abelian group have five properties: closure, associativity, identity, inverse
-and commutativity. The slides show the curve $y^{2} = x^{3} - 4x$ as an example.
+and commutativity. An example is the curve $y^{2} = x^{3} - 4x$.
+
+The addition of two points has a geometric description. To add $P$ and $Q$, draw
+the line through them. It meets the curve at a third point. Reflect that point over
+the $x$-axis to get $P+Q$. To add a point to itself, use the tangent line at $P$
+(point doubling). A vertical line meets the curve only at two points, so a special
+point at infinity acts as the zero of the group. With this addition, points on the
+curve behave like numbers that can be added and multiplied by integers, even though
+the geometry looks nothing like ordinary addition. For cryptography the curve is
+used over a finite field, where the picture becomes a scatter of points but the same
+algebraic formulas hold.
 
 \subsubsection{The hard problem}
 
@@ -378,7 +441,9 @@ Multiplication is repeated addition. For a point $P$ and an integer $k$:
 
 Cryptanalysis must find $k$ when it knows $P$ and $Q = k \times P$. This inverse
 operation is very hard. It is the discrete logarithm problem for elliptic
-curves.
+curves. Computing $kP$ is fast with a double-and-add method (the analogue of
+square-and-multiply), but going from $Q$ back to $k$ amounts to searching. $P$ is a
+fixed public point (the generator), $k$ is the private key and $Q$ is the public key.
 
 The table compares RSA/DH with ECC:
 
@@ -434,10 +499,12 @@ $GF(2^{m})$. The cubic equation is:
 Here $x$, $y$, $a$ and $b$ are elements of $GF(2^{m})$. These curves are best for
 hardware, because they need few logic gates.
 
-\subsubsection{Curves in OpenSSL}
-
-The command \texttt{openssl ecparam -list\_curves} lists the elliptic curves that
-OpenSSL supports.
+Choosing the curve is a security decision. The parameters must be generated so that
+no known weakness applies, and some users distrust curves whose constants come from
+an unexplained source. Curves such as Curve25519 and Curve448 were designed with
+transparent rules and with implementation safety in mind (for example, simple
+formulas that are hard to implement in a way that leaks through timing).
+\texttt{openssl ecparam -list\_curves} lists the curves OpenSSL supports.
 
 \subsection{Diffie-Hellman key exchange}
 
@@ -453,7 +520,8 @@ encryption. It has these properties:
 
 \begin{itemize}
       \item Limited use: it only exchanges secret values;
-      \item No authentication: it does not authenticate the sender or the receiver;
+      \item No authentication: it does not authenticate the sender or the receiver, so on
+            its own it is open to a man-in-the-middle attack (explained below);
       \item Wide use: many protocols use it, for example the Internet Key Exchange (IKE)
             protocol, which is part of IPsec.
 \end{itemize}
@@ -485,6 +553,23 @@ Both results are equal, because both are $\alpha^{X_A X_B} \bmod q$. An attacker
 sees $q$, $\alpha$, $Y_A$ and $Y_B$. To find $K$, the attacker must compute a
 discrete logarithm.
 
+A good analogy uses paint. Alice and Bob agree on a public colour. Each one mixes in
+a secret colour and sends the mixture to the other. Each then adds their own secret
+colour to the received mixture, and both end up with the same final colour. An
+observer sees the public colour and the two mixtures, but un-mixing paint is
+infeasible. The primitive root condition guarantees that the powers of $\alpha$ cover
+the whole group, so $Y$ can take many values and $X$ cannot be guessed from a short
+cycle.
+
+The man-in-the-middle attack shows why authentication matters. Calvin intercepts $Y_A$
+and sends his own $Y_C$ to Bob, and does the same in the other direction. He ends up
+sharing one key with Alice and another key with Bob, and he can read and relay all
+traffic, while neither of them notices anything wrong. The defence is to authenticate
+the exchanged values, typically with a digital signature: in TLS the server signs the
+handshake with the key in its certificate. If the private values $X$ are fresh for
+every session (ephemeral DH), the session keys cannot be recovered later even if a
+long-term key is stolen. This is forward secrecy.
+
 \subsubsection{Example}
 
 The public values are $q = 17$ and $\alpha = 6$.
@@ -512,6 +597,11 @@ The steps are:
       \item Both parties compute the same shared secret.
 \end{enumerate}
 
+The two results are equal for the same reason as in classic DH:
+$a(bP) = b(aP) = abP$. ECDH is the version of DH used by modern TLS, with a curve
+such as X25519. The raw shared secret is not used directly as a key. A key derivation
+function turns it into one or more symmetric keys.
+
 RFC 8418 standardizes the use of the curves curve25519 and curve448. RFC 5753
 specifies the use of ECC in the Cryptographic Message Syntax (CMS) for digital
 signatures.
@@ -523,7 +613,11 @@ ElGamal, the Digital Signature Algorithm, and the algorithms ECDSA and EdDSA.
 
 \subsubsection{ElGamal}
 
-ElGamal is based on discrete logarithms. Its security depends on the difficulty
+ElGamal is based on discrete logarithms. It turns Diffie-Hellman into an encryption
+scheme: the sender does a DH exchange with the public key of the recipient using a
+fresh random value, and uses the shared value to mask the message. Because the random
+value is new for each message, the same plaintext gives different ciphertexts, and
+the ciphertext is twice the size of the plaintext. Its security depends on the difficulty
 of computing discrete logarithms. It is closely related to the Diffie-Hellman
 technique. It is used in:
 
@@ -547,24 +641,32 @@ The Digital Signature Algorithm (DSA) has these properties:
       \item Cost: it is computationally heavier than RSA.
 \end{itemize}
 
+A DSA and ECDSA signature uses a fresh random value $k$ for each signature. If $k$
+is ever repeated, or is predictable, the private key can be computed from the
+signatures. This has happened in practice and is a reason designers prefer EdDSA,
+which derives the random value deterministically from the message and the key.
+
 \subsubsection{ECDSA and EdDSA}
 
 \begin{itemize}
       \item ECDSA: the Elliptic Curve Digital Signature Algorithm. It is DSA with elliptic
             curves. It replaces RSA. TLS and Secure Shell (SSH) support it;
       \item EdDSA: the Edwards-curve Digital Signature Algorithm. It uses Edwards curves.
-            It is faster than ECDSA.
+            It is faster than ECDSA and avoids the dependence on good randomness.
 \end{itemize}
 
 \subsection{Public-key cryptography in practice}
 
-OpenSSL shows the public-key algorithms of a real server. The command is:
+A real HTTPS server uses several of these algorithms together, and OpenSSL shows
+them. The command is:
 
 \begin{center}
       \texttt{openssl s\_client -connect instagram.com:443 -msg -trace}
 \end{center}
 
-It shows a certificate chain with three levels:
+It shows a certificate chain with three levels. The server certificate is signed by
+an intermediate CA, which is signed by a root CA that the client already trusts.
+The client checks each signature up to a trusted root (Section~\ref{sec:06}):
 
 \begin{itemize}
       \item Depth 2: the root certificate, issued to DigiCert Global Root G2;
@@ -594,9 +696,10 @@ The certificate of the entity DigiCert shows other choices:
 \begin{itemize}
       \item Signature algorithm \texttt{sha256WithRSAEncryption}: the SHA-256 hash
             function for the integrity of messages, and RSA for the signature;
-      \item Public key algorithm \texttt{rsaEncryption} with a 2048-bit key;
-      \item Validity from 30 March 2021 to 29 March 2031.
+      \item Public key algorithm \texttt{rsaEncryption} with a 2048-bit key.
 \end{itemize}
 
 The server therefore uses ECDSA for its own signature, and the CA uses RSA to
-sign the certificate.
+sign the certificate. Different algorithms can be mixed in one chain, because each
+signature only has to be verified with the key of the issuer above it. The
+key exchange itself (ECDH) is separate from both and is what gives forward secrecy.

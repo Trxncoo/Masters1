@@ -4,7 +4,8 @@
 This section explains the Domain Name System (DNS). It covers the hierarchical
 namespace, the types of servers, the name translation process, the resource
 records, the configuration of clients and servers with BIND, and the query
-tools. It ends with DNS attacks and the need for DNS security.
+tools. It then explains dynamic updates (Dynamic DNS) and ends with DNS attacks
+and DNSSEC, the extension that makes the answers verifiable.
 
 \subsection{Introduction}
 
@@ -15,12 +16,29 @@ the system must solve.
 
 DNS identifies machines on the Internet with a textual
 name, in addition to the IP address. A person remembers a name more easily than a
-number.
+number. A name is also more stable: a service can move to a new address and keep
+its name.
+
+The first solution to this problem was a single file, \texttt{HOSTS.TXT}, that a
+central authority edited and that every machine downloaded. It stopped working as the
+network grew. The file became too large, it changed constantly, every update needed
+the central authority, and two sites could not choose the same name independently.
+DNS was designed in the 1980s to remove all these bottlenecks at once. The central
+idea is that nobody holds the whole database, and each organization is responsible
+only for its own part.
 
 DNS is a distributed database that maps machine names (host names) to IP addresses.
 It is based on hierarchical delegation of domains. A domain that is managed as a
 unit is a zone. The owner of a zone manages its database alone. The owner can
 define new subdomains. These subdomains also become autonomous.
+
+Domain and zone are close but not identical. A domain is a subtree of the name
+space, for example everything under \texttt{uc.pt.}. A zone is the part of that
+subtree that one set of servers is responsible for. If \texttt{uc.pt.} delegates
+\texttt{dei.uc.pt.} to other servers, then \texttt{dei.uc.pt.} is a domain inside
+the domain \texttt{uc.pt.}, but it belongs to a separate zone. The zone of
+\texttt{uc.pt.} contains the names that the university manages directly, plus
+pointers to the delegated children.
 
 \subsubsection{Design challenges}
 
@@ -33,8 +51,11 @@ The design of DNS must answer these questions:
       \item Resilience: how to give resilience and load balancing.
 \end{itemize}
 
-The next sections show the answers: delegation (zones), master and slave servers,
-and caching.
+The next sections show the answers. Delegation (zones) lets thousands of
+organizations manage their own data without coordination. Master and slave servers
+give resilience and spread the load. Caching makes the system fast and keeps the
+traffic to the top of the tree manageable. Without caching, every web page view
+would start with a query to the root servers, and they would not survive.
 
 \subsection{DNS hierarchy}
 
@@ -73,12 +94,33 @@ path \texttt{.pt.}, \texttt{.uc.pt.}, \texttt{.dei.uc.pt.}, \texttt{lgsr.dei.uc.
 has three delegations. At each step, the parent zone has NS records that point to
 the servers of the child zone.
 
-The slide diagram shows the tree. The root has the organizational domains below it
-(\texttt{edu}, \texttt{int}, \texttt{net}, \texttt{org}, \texttt{mil},
-\texttt{gov}, \texttt{com}), the geographic domains (\texttt{fr}, \texttt{pt},
-\texttt{es}), and the \texttt{arpa} domain, which contains \texttt{in-addr}. Under
-\texttt{pt} is \texttt{uc}. Under \texttt{uc} are \texttt{mat} and \texttt{dei}.
-Under \texttt{dei} is the host \texttt{eden}.
+Below the root there are the organizational domains (\texttt{edu}, \texttt{net},
+\texttt{org}, \texttt{com}, and others), the geographic domains (\texttt{fr},
+\texttt{pt}, \texttt{es}), and the \texttt{arpa} domain, which contains
+\texttt{in-addr}. Following one branch, \texttt{pt} contains \texttt{uc}, which
+contains \texttt{mat} and \texttt{dei}, and \texttt{dei} contains the host
+\texttt{eden}. A full name is the path from the leaf up to the root, written with
+dots: \texttt{eden.dei.uc.pt.}. Each part between dots is a label.
+
+The final dot matters. It represents the root, and a name that ends with it is fully
+qualified (it cannot be read in any other way). Users usually omit it, and software
+adds it.
+
+\subsubsection{Delegation and glue}
+
+Delegation is how a parent zone hands part of the tree to somebody else. The parent
+adds \texttt{NS} records that name the servers of the child zone. This is the only
+link between the two zones. When a resolver reaches the parent and asks about a name
+inside the child, the parent answers ``I do not know, but ask these servers''. This
+answer is a referral.
+
+A delegation can create a circular dependency. Suppose \texttt{uc.pt.} delegates
+\texttt{dei.uc.pt.} to the server \texttt{ns.dei.uc.pt.}. To ask that server, a
+resolver needs its address, but to find the address it would have to ask
+\texttt{dei.uc.pt.}, which is the server itself. The solution is a glue record: the
+parent zone also stores the \texttt{A} record of the name server and sends it
+together with the referral. Glue is only needed when the name server is inside the
+zone it serves.
 
 \subsubsection{Top-level domains}
 
@@ -98,6 +140,9 @@ A Top-Level Domain (TLD) has one of these types:
 \end{itemize}
 
 The Internet Assigned Numbers Authority (IANA) publishes the complete list of TLDs.
+The type of a TLD matters little to how DNS works. All of them are zones delegated
+from the root and behave in the same way. The differences are about who operates the
+TLD and which rules apply to registering names below it.
 Domains that start with \texttt{xn--} are Internationalized Domain Names (IDN). They
 encode names with non-ASCII characters (for example accents or other alphabets) into
 ASCII letters, digits, and hyphens. This encoding is Punycode.
@@ -108,7 +153,10 @@ The TLD \texttt{in-addr.arpa.} puts the reverse mapping (IP address to name) int
 the same hierarchical tree. The zone name is the network address with the octets in
 reverse order, followed by \texttt{in-addr.arpa.}. The order is reversed because a
 name is read from the most specific label to the root, and an IP address is read
-from the root (network) to the host.
+from the root (network) to the host. Reversing the octets makes the address follow
+the same convention as a name, so the network part ends up near the root of the tree
+and delegation works the same way: the owner of a block of addresses gets the matching
+subtree and manages it.
 
 \begin{itemize}
       \item The zone \texttt{193.in-addr.arpa.} corresponds to the network
@@ -119,7 +167,10 @@ from the root (network) to the host.
             \texttt{200.136.193.in-addr.arpa.}.
 \end{itemize}
 
-Usually the same administrators and servers manage a direct zone and its reverse
+The reverse mapping is used by logging tools, by network diagnostics (a
+\texttt{traceroute} shows names instead of numbers), and by mail servers, which often
+distrust a sender whose address has no matching name. Usually the same
+administrators and servers manage a direct zone and its reverse
 zone. This is not mandatory. In some cases it is not possible, for example when
 different entities own the network addresses and the names.
 
@@ -132,6 +183,13 @@ predefined DNS server. Usually there are two or three predefined servers, and th
 are close to the client. The application starts to communicate only after the
 resolver gives the destination IP address.
 
+The resolver on the client machine is a stub resolver. It is deliberately simple. It
+does not know the DNS tree. It sends one question to a configured server and waits
+for a complete answer. All the real work happens in the server that it asks, which is
+usually called a recursive resolver. This division keeps client machines small and
+puts the shared cache in one place, where all users of a network benefit from each
+other's queries.
+
 When a client queries a DNS server, one of three situations occurs:
 
 \begin{itemize}
@@ -143,6 +201,69 @@ When a client queries a DNS server, one of three situations occurs:
             the client and gives a referral to the root servers. It does not query the
             root servers or other servers itself. The client continues the search.
 \end{itemize}
+
+In practice the two modes work together. The client asks for recursion, so the
+recursive resolver does the work. The resolver in turn asks the authoritative servers
+in iterative mode: each of them answers only with what it knows (an answer or a
+referral), and the resolver follows the referrals itself. Authoritative servers do
+not offer recursion to the public because it would be expensive and abusable.
+
+\subsubsection{Resolution walk-through}
+
+Assume that a client wants the address of \texttt{www.dei.uc.pt.} and that the
+recursive resolver has an empty cache. Assume also that \texttt{dei.uc.pt.} belongs to
+the zone of \texttt{uc.pt.}.
+
+\begin{enumerate}
+      \item The application asks the stub resolver, which checks \texttt{/etc/hosts}
+            and its own cache, finds nothing, and sends the query to the configured
+            recursive resolver, with the flag ``recursion desired'';
+      \item The recursive resolver has no cached data. It starts at the top, using the
+            configured addresses of the root servers, and asks one of them for
+            \texttt{www.dei.uc.pt.}. The root does not know the name but knows who is
+            responsible for \texttt{pt.}. It answers with a referral: the \texttt{NS}
+            records of the \texttt{pt.} servers, with their addresses as glue;
+      \item The resolver asks a \texttt{pt.} server the same question. That server
+            knows only the delegation of \texttt{uc.pt.} and answers with another
+            referral;
+      \item The resolver asks a \texttt{uc.pt.} server. This server is authoritative
+            for the name and answers with the \texttt{A} record, with the
+            authoritative-answer flag set;
+      \item The resolver stores every useful piece of this process in its cache (the
+            address, and also the name servers of \texttt{pt.} and \texttt{uc.pt.}),
+            each one for the time given by its TTL, and returns the address to the
+            client.
+\end{enumerate}
+
+A second query for another name under \texttt{uc.pt.}, a few seconds later, does not
+need steps 2 and 3. The resolver already knows the servers of \texttt{uc.pt.} and
+asks them directly. A query for any other \texttt{.pt} name skips only the root. Over
+time, almost every query is answered from the cache or after a single query to the
+last authoritative server. This is why the root servers receive only a small fraction
+of the questions.
+
+\subsubsection{Caching and TTL}
+
+Every record carries a Time To Live (TTL) set by the zone owner. It is the time that
+a cache may keep the record without asking again. The TTL is a trade-off controlled
+by the owner of the data:
+
+\begin{itemize}
+      \item Long TTL (hours or days): fewer queries, faster answers, and less load on
+            the authoritative servers. The drawback is that a change takes as long as
+            the TTL to reach everybody, because caches around the world still hold the
+            old value;
+      \item Short TTL (seconds or minutes): changes spread quickly. The drawback is more
+            traffic and more dependence on the authoritative servers being available.
+\end{itemize}
+
+A common practice before a planned change (for example moving a web site to a new
+server) is to lower the TTL days in advance, make the change, and raise the TTL
+again afterwards.
+
+Caches also remember negative answers: a name or a record type that does not exist.
+This negative caching avoids repeated queries for the same non-existent name. The
+time for it comes from the zone \texttt{SOA} record.
 
 \subsection{Types of DNS servers}
 
@@ -164,35 +285,15 @@ configured statically. The root servers hold the root zone file. This file lists
 names and numeric IP addresses of the authoritative DNS servers of all TLDs.
 
 The Internet does not depend on only 13 machines. The 13 are logical servers, named
-with the letters A to M. Each letter is a service with a different operator. Many
-physical machines in many places answer for each letter. The site root-servers.org
-shows them. The slide table lists the 13 letters, their IPv4 addresses, and their
-operators:
-
-\begin{center}
-\small
-\begin{tabular}{@{}llp{5.5cm}@{}}
-\toprule
-Letter & IPv4 address & Operator \\
-\midrule
-A & \texttt{198.41.0.4} & VeriSign \\
-B & \texttt{192.228.79.201} & University of Southern California, Information Sciences
-Institute (USC-ISI) \\
-C & \texttt{192.33.4.12} & Cogent Communications \\
-D & \texttt{199.7.91.13} & University of Maryland \\
-E & \texttt{192.203.230.10} & NASA \\
-F & \texttt{192.5.5.241} & Internet Software Consortium (ISC) \\
-G & \texttt{192.112.36.4} & U.S. Department of Defense Network Information Center \\
-H & \texttt{128.63.2.53} & US Army Research Lab \\
-I & \texttt{192.36.148.17} & Autonomica \\
-J & \texttt{192.58.128.30} & VeriSign \\
-K & \texttt{193.0.14.129} & RIPE NCC \\
-L & \texttt{199.7.83.42} & Internet Corporation for Assigned Names and Numbers
-(ICANN) \\
-M & \texttt{202.12.27.33} & WIDE Project \\
-\bottomrule
-\end{tabular}
-\end{center}
+with the letters A to M. Each letter is a service with a different operator, and
+different organizations run them (universities, companies, research institutions, and
+government agencies), so that no single organization controls the root. Each letter
+is spread over many physical machines in many places, and the same IP address is
+announced from all of them. This technique is anycast: routing sends each query to
+the nearest instance. Anycast gives short response times, spreads the load, and makes
+the system hard to bring down with a DDoS attack. The site root-servers.org shows the
+current instances. The limit of 13 exists because the list of root server addresses
+had to fit in a single 512-byte UDP packet in the original protocol.
 
 \subsubsection{Master servers}
 
@@ -216,12 +317,16 @@ Slave servers are backups, load balancers, or both for the master server.
       \item Zone transfer: a slave server periodically checks for updates. It then
             transfers the zone database from the master server. This operation is a zone
             transfer. It uses port 53/TCP. It should be encrypted, but this is not
-            mandatory;
+            mandatory. A slave can learn about changes faster if the master sends it
+            a notification when the zone changes, instead of waiting for the next
+            refresh. Large zones can also transfer only the differences
+            (incremental transfer);
       \item Authority: a slave server is also authoritative for the domain. It has the
             complete domain information that the administrator defines;
       \item Redundancy: each domain must have at least two authoritative servers, for
             example one master and one slave. They should be in different networks or
-            locations.
+            locations. If both are in the same room, a power cut makes the whole domain
+            disappear.
 \end{itemize}
 
 \subsubsection{Caching servers}
@@ -254,7 +359,8 @@ server, as a regular client does. It does not perform recursive queries.
 
 \subsection{DNS resource records}
 
-The domain databases and the DNS queries use Resource Records (RR). These are the
+The domain databases and the DNS queries use Resource Records (RR). Each record is a
+small fact about a name. A zone is just a collection of such facts. These are the
 main types:
 
 \begin{itemize}
@@ -269,7 +375,9 @@ main types:
 \end{itemize}
 
 The examples use the syntax of the Berkeley Internet Name Domain (BIND) server.
-Other implementations can use a different syntax. A line in a zone file has this
+Other implementations can use a different syntax. All records with the same name and
+type form a Resource Record Set (RRset), which is the unit that servers return and
+that DNSSEC signs. A line in a zone file has this
 general form: name, class, type, data. The class \texttt{IN} means Internet. DNS
 defines other classes, so the field is always present.
 
@@ -310,14 +418,19 @@ The other lines of the record are:
             18 February 2020 and change number 02. A new number triggers the zone
             transfer to the slave servers;
       \item Refresh: it tells the slave servers how often to query the master server to
-            check for updates. They compare the serial numbers;
+            check for updates. They compare the serial numbers. If the master has a
+            higher number, the slave starts a zone transfer. If an administrator edits
+            the zone but forgets to increase the serial number, the slaves never
+            notice and keep serving old data;
       \item Retry: the number of seconds that a slave server waits after a failed refresh
-            check before it queries the master again. The slide says ``master servers''.
-            This is an error, because the slave servers wait;
+            check before it queries the master again. The slave
+            keeps its old copy and keeps answering while it retries;
       \item Expire: the maximum lifetime of the domain copy in a slave server that cannot
             check for updates. After this time, the slave no longer answers for the zone;
-      \item Minimum: the minimum lifetime of the records stored on caching servers. The
-            \texttt{\$TTL} directive defines the maximum time. TTL means Time To Live.
+      \item Minimum: in the original design, the minimum lifetime of the records stored
+            on caching servers. Today the \texttt{\$TTL} directive defines the default
+            TTL of the records, and this field gives the time for which caches
+            remember that a name does not exist (negative caching).
 \end{itemize}
 
 \subsubsection{NS: name server}
@@ -367,14 +480,17 @@ IP-address    IN PTR hostname
 193.136.212.2 IN PTR eden.dei.uc.pt.
 \end{verbatim}
 
-The slide simplifies the name field. In a real reverse zone file, the name is the
-address in reverse order, here \texttt{2.212.136.193.in-addr.arpa.}. Example~2
+In a real reverse zone file, the name is the
+address in reverse order, here \texttt{2.212.136.\allowbreak 193.in-addr.arpa.}. Example~2
 below shows a real reverse zone.
 
 \subsubsection{MX: mail exchanger}
 
 The \texttt{MX} record specifies the mail servers of a domain. A mail server uses it
-to deliver mail to a recipient such as \texttt{fulano@dei.uc.pt}.
+to deliver mail to a recipient such as \texttt{fulano@dei.uc.pt}. The mail domain
+does not have to be the name of a machine, and the mail server can have a completely
+different name, so the sender first asks DNS which machines accept mail for the
+domain.
 
 \begin{verbatim}
 domainname.   IN MX weight hostname
@@ -387,14 +503,18 @@ dei.uc.pt.    IN MX 10     eden.dei.uc.pt
             servers. The server with the lowest number is contacted first. A server with
             a higher number is contacted only if the servers with lower numbers are not
             available;
-      \item \texttt{hostname}: the name of the mail server. The slide example omits
+      \item \texttt{hostname}: the name of the mail server. The example omits
             the final dot. Without it, BIND adds the zone name to the host name.
 \end{itemize}
 
 \subsubsection{CNAME: canonical name}
 
 The \texttt{CNAME} record defines an alias for a host name. The alias points to the
-canonical (real) name.
+canonical (real) name. An alias lets several service names share one machine, and
+when the machine's address changes only one \texttt{A} record needs to change. A
+resolver that finds a \texttt{CNAME} restarts the lookup with the canonical name. An
+alias cannot coexist with other records of the same name, and so it cannot be used at
+the top of a zone, where the \texttt{SOA} and \texttt{NS} records already exist.
 
 \begin{verbatim}
 aliasname IN CNAME hostname
@@ -424,8 +544,8 @@ server1  IN A     193.136.236.12
 \end{verbatim}
 
 \texttt{HINFO} has security implications, because it reveals the hardware and
-software of a host to attackers. It is now obsolete. The slide gives it only as an
-example of how to extend DNS.
+software of a host to attackers. It is now obsolete. It still shows an important feature of DNS: the system is
+extensible, and a new kind of information needs only a new record type.
 
 \subsubsection{Adjustments for IPv6}
 
@@ -436,52 +556,36 @@ myHost IN AAAA 2001:0db8:85a3:0000:0000:8a2e:0370:7334
 \end{verbatim}
 
 The address can be abbreviated, but this is not recommended. The domain
-\texttt{ip6.arpa.} maps IPv6 addresses to names (reverse mapping). The slide writes
-it as \texttt{ipv6.arpa}. The real name is \texttt{ip6.arpa}. Each hexadecimal digit
+\texttt{ip6.arpa.} maps IPv6 addresses to names (reverse mapping). Each hexadecimal digit
 of the address (a nibble) becomes one label, in reverse order.
 
 \subsubsection{Other record types}
 
-New RR types extend DNS for additional purposes, for example secure DNS. The slide
-shows a map of the record types by group.
+Many more record types exist, and new ones are added for new purposes. They are
+useful to know by category and not individually:
 
-\begin{center}
-\small
-\begin{tabular}{@{}lp{9.5cm}@{}}
-\toprule
-Group & Record types \\
-\midrule
-DNS (meta) & \texttt{NS}, \texttt{SOA}, \texttt{CNAME}, \texttt{DNAME} (delegation
-name), \texttt{PTR}, \texttt{NAPTR} (naming authority pointer), \texttt{OPT} (EDNS
-option), \texttt{CSYNC} (child-to-parent synchronization), \texttt{IXFR}
-(incremental zone transfer), \texttt{AXFR} (authoritative zone transfer) \\
-IP & \texttt{A}, \texttt{AAAA}, \texttt{APL} (address prefix list), \texttt{DHCID}
-(DHCP identifier), \texttt{HIP} (host identification protocol), \texttt{IPSECKEY}
-(IPsec key) \\
-Informational & \texttt{TXT}, \texttt{HINFO}, \texttt{RP} (responsible person),
-\texttt{LOC} (geographical location) \\
-Service discovery & \texttt{SRV} (service locator) \\
-Email & \texttt{MX}, \texttt{SMIMEA} (S/MIME association), \texttt{OPENPGPKEY}
-(OpenPGP public key) \\
-Transaction security & \texttt{TKEY} (transaction key), \texttt{TSIG} (transaction
-signature), \texttt{ZONEMD} (message digests for DNS zones) \\
-DNSSEC & \texttt{DNSKEY}, \texttt{CDNSKEY}, \texttt{RRSIG}, \texttt{NSEC},
-\texttt{NSEC3}, \texttt{NSEC3PARAM}, \texttt{DS}, \texttt{CDS}, \texttt{TA},
-\texttt{DLV} \\
-Security & \texttt{SSHFP} (SSH public key fingerprint), \texttt{TLSA} (TLS
-certificate association), \texttt{CERT} (certificate), \texttt{KX} (key exchange),
-\texttt{CAA} (certification authority authorization) \\
-Miscellaneous & \texttt{AFSDB} (AFS database location), \texttt{URI}, \texttt{EUI48}
-and \texttt{EUI64} (MAC addresses), \texttt{SVCB} (service binding), \texttt{HTTPS}
-(HTTPS binding) \\
-\bottomrule
-\end{tabular}
-\end{center}
+\begin{itemize}
+      \item Service location: the \texttt{SRV} record tells a client which host and port
+            provide a service (used heavily by VoIP and directory services, see
+            Section~\ref{sec:07}), with priority and weight for load balancing;
+      \item Email policy and verification: records such as \texttt{TXT} hold the
+            policies that mail servers use to fight spoofed senders;
+      \item Security binding: records that tie a name to a key or certificate
+            (for example \texttt{TLSA}, \texttt{SSHFP}, or \texttt{CAA}, which
+            restricts which certification authorities may issue certificates for a
+            domain);
+      \item DNSSEC: the records that carry keys and signatures, explained in
+            Section~\ref{sec:dnssec};
+      \item Protocol records: \texttt{OPT} extends the message size and flags, and
+            \texttt{TSIG} authenticates a single message (described in
+            Section~\ref{sec:ddns}).
+\end{itemize}
 
 \subsection{DNS message format}
 
-This background is not in the slides. DNS uses one message format for queries and
-answers. Queries use the port 53 of UDP. A client
+DNS uses one message format for queries and
+answers. Queries use the port 53 of UDP, because a single query and a single answer need no
+connection, and this is fast and cheap. A client
 uses TCP port 53 when the answer is too large for one UDP message. Zone transfers
 use TCP.
 
@@ -546,11 +650,12 @@ nameserver 193.136.212.21
 
 \begin{itemize}
       \item \texttt{search}: the resolver adds the suffix \texttt{dei.uc.pt.} to names that
-            are not FQDN;
+            are not FQDN, so that a user can type \texttt{eden} instead of
+            \texttt{eden.dei.uc.pt};
       \item \texttt{nameserver}: the resolver uses this DNS server. The file has two
             such lines, one for \texttt{193.136.212.1} and one for
-            \texttt{193.136.212.21}. The slide example shows the second address as
-            \texttt{193.126.212.21}. This is a typing error.
+            \texttt{193.136.212.21}. The second server is a backup: the resolver
+            tries it if the first one does not answer.
 \end{itemize}
 
 \subsection{Configuration of DNS servers}
@@ -633,8 +738,9 @@ zone "1.136.192.in-addr.arpa" {
 
 \subsubsection{Slave servers}
 
-A slave zone has no local file in the slide example. The \texttt{masters} option
-gives the address of the master server. The slave transfers the zone from it.
+A slave zone does not need the records written by hand. The \texttt{masters} option
+gives the address of the master server. The slave transfers the zone from it and
+keeps its own copy.
 
 \begin{verbatim}
 zone "gsr.dei.uc.pt" {
@@ -731,9 +837,8 @@ $ORIGIN localhost.
 \subsubsection{Example 2: zone aulas.dei.uc.pt}
 
 First, add these declarations to the file \texttt{/etc/named.conf}. The server is
-authoritative for the zone and for the matching reverse zone. The slide uses the
-character \texttt{;} for comments. In BIND, a comment in \texttt{named.conf} starts
-with \texttt{//}.
+authoritative for the zone and for the matching reverse zone. In zone files a comment starts with
+\texttt{;}, but in \texttt{named.conf} it starts with \texttt{//}.
 
 \begin{verbatim}
 zone "aulas.dei.uc.pt" IN {
@@ -809,36 +914,36 @@ and minimum 86400 seconds (1 day).
 
 \subsection{Useful tools}
 
-The tools \texttt{nslookup} and \texttt{dig} query DNS servers. The slide gives
-these examples, with questions for the student:
+The tools \texttt{nslookup} and \texttt{dig} query DNS servers directly. They are the
+best way to see the mechanisms above at work. \texttt{dig} shows the full message,
+including the flags, the sections, and the TTL values, and is preferred for
+troubleshooting. These examples show what each command tells you:
 
 \begin{itemize}
-      \item \texttt{nslookup www.dei.uc.pt 193.136.212.1}: queries the server
-            \texttt{193.136.212.1} for the name;
-      \item \texttt{nslookup www.dei.uc.pt 8.8.8.8}: queries the public server
-            \texttt{8.8.8.8} for the name;
-      \item \texttt{nslookup www.dei.uc.pt}: queries the server in \texttt{resolv.conf}.
-            The difference to the two previous commands is the server that answers;
+      \item \texttt{nslookup www.dei.uc.pt 193.136.\allowbreak 212.1}: queries the server
+            \texttt{193.136.212.1} for the name. Asking different servers about the
+            same name is a quick way to detect inconsistent or stale data;
+      \item \texttt{nslookup www.dei.uc.pt}: queries the server in \texttt{resolv.conf};
       \item \texttt{dig -t NS 212.136.193.in-addr.arpa.}: lists the authoritative servers
             of the reverse zone;
       \item \texttt{dig -t AXFR 212.136.193.in-addr.arpa.}: requests a zone transfer. A
             well configured server refuses it for unauthorized clients (the transfer is
-            only for slave servers);
-      \item \texttt{dig -t NS publico.pt} or \texttt{dig publico.pt ns}: lists the name
-            servers of the domain;
+            only for slave servers), because a full copy of a zone is a map of the
+            whole network for an attacker;
       \item \texttt{dig publico.pt}: queries the \texttt{A} record, which is the default
             type;
-      \item \texttt{dig pt.}: queries the \texttt{A} record of the TLD. There is
-            usually no such record;
-      \item \texttt{dig -t NS pt.}: lists the name servers of the TLD. This is correct. The
-            command is not an error;
-      \item \texttt{dig -t MX uc.pt} or \texttt{dig uc.pt mx}: lists the mail servers of
-            the domain.
+      \item \texttt{dig -t NS pt.}: lists the name servers of the TLD;
+      \item \texttt{dig -t MX uc.pt}: lists the mail servers of the domain;
+      \item \texttt{dig +trace www.uc.pt}: performs the iterative resolution from the
+            root and prints every referral, like the walk-through above;
+      \item \texttt{dig +dnssec uc.pt}: asks also for the DNSSEC signatures (see
+            Section~\ref{sec:dnssec}).
 \end{itemize}
 
-\subsection{Questions for discussion}
+\subsection{Common design questions}
 
-The slides pose these questions. Short answers follow.
+These questions test whether the mechanisms above are understood. Short answers
+follow.
 
 \begin{itemize}
       \item How to create subdomains? The owner of a domain adds NS records for the
@@ -846,32 +951,150 @@ The slides pose these questions. Short answers follow.
       \item Can a domain have more than one master server? In the classic BIND model, a
             zone has one master, and the other authoritative servers are slaves. Some
             products allow several masters, for example zones integrated in Microsoft
-            Active Directory. The slides do not give this answer;
+            Active Directory;
       \item Does each direct zone need a reverse zone? No. The two zones are independent.
             Without the reverse zone, the \texttt{PTR} lookups fail;
       \item Does a BIND master work with a slave on Windows Server? Yes. The zone transfer is
             a standard protocol, and the implementation does not matter;
       \item How to manage the reverse mapping of a class C network split into subnets with
-            different entities? The slides give the zytrax reference (section 3.3). The
-            usual method is the classless delegation of RFC 2317. The parent reverse
-            zone has \texttt{CNAME} records that point into one delegated subzone for
-            each subnet;
-      \item How to handle private networks that use NAT? The slides give references to
-            split DNS. In split DNS, internal clients see the private names and external
-            clients see only the public names;
-      \item Which are the implications of DNS security failures? Which are the risks of
-            server-to-server and of server-to-client transactions, and the solutions?
-            The attack sections below and the DNSSEC section give these answers;
+            different entities? The usual method is the classless delegation of
+            RFC 2317. The parent reverse zone has \texttt{CNAME} records that point into
+            one delegated subzone for each subnet. This is needed because reverse
+            delegation works on octet boundaries, and a split network does not;
+      \item How to handle private networks that use NAT? A common solution is split DNS.
+            Internal clients get the private addresses of internal servers, and
+            external clients see only the public names and addresses. Two sets of
+            servers or two views of the same zone provide this;
       \item Can applications bypass the configuration of the local operating system and
             network? Yes. DNS over TLS (DoT) and DNS over HTTPS (DoH) let an
             application send encrypted queries to a server that it chooses. The
             local resolver and the network then do not see or control the queries.
+            This protects the privacy of the user on the path, but it also bypasses
+            local filtering and split DNS.
 \end{itemize}
+
+\subsection{Dynamic DNS}
+\label{sec:ddns}
+
+The zone files shown above are static: an administrator edits them by hand and
+increases the serial number. This is fine for servers whose addresses never change.
+It does not work when addresses change often or when thousands of hosts appear and
+disappear, as in a network that uses DHCP. Dynamic DNS (DDNS) is the set of
+mechanisms that let the data of a zone change automatically while the server runs.
+The name covers two related but different things.
+
+\subsubsection{Dynamic updates (RFC 2136)}
+
+The DNS protocol has an \texttt{UPDATE} message. An authorized client sends it to the
+master server of a zone to add, delete, or replace records. A message contains:
+
+\begin{itemize}
+      \item Zone: the zone to modify;
+      \item Prerequisites: conditions that must hold for the update to be applied, for
+            example ``this name must not exist yet'' or ``this record must exist''.
+            They avoid two clients overwriting each other;
+      \item Updates: the records to add or remove.
+\end{itemize}
+
+The server applies the whole message or nothing. It then increases the serial number
+by itself, writes the change to a journal file next to the zone file (so that the
+change survives a restart), and notifies the slave servers, which fetch the
+change with a zone transfer. Only the master accepts updates, because slaves are just
+copies. An administrator who still wants to edit the zone file by hand must first
+freeze the zone, because the server and the editor would otherwise overwrite each
+other.
+
+The tool \texttt{nsupdate} sends updates from the command line:
+
+\begin{verbatim}
+nsupdate -k ddns.key
+server 10.4.0.1
+update delete pc77.aulas.dei.uc.pt. A
+update add pc77.aulas.dei.uc.pt. 300 A 10.4.0.77
+send
+\end{verbatim}
+
+A short TTL, here 300 seconds, is typical for dynamic records. The data changes
+often, and a long TTL would let caches serve an old address for a long time.
+
+\subsubsection{Relation to DHCP}
+
+DHCP and DNS meet here. A DHCP server gives an address for a limited time, and the
+name of the machine should follow the address. Two arrangements are common:
+
+\begin{itemize}
+      \item The DHCP server updates DNS for the client: when it grants a lease, it sends
+            an update that creates the \texttt{A} record and the \texttt{PTR} record.
+            When the lease expires, it removes them. The client needs no DNS
+            knowledge. The DHCP server needs the right to update the zone;
+      \item The client updates its own \texttt{A} record and the DHCP server only
+            updates the \texttt{PTR} record. The client knows its own name best, but
+            this requires that clients be trusted to update DNS.
+\end{itemize}
+
+There is a conflict problem: two clients may claim the same name, or a client may take
+over a name that belongs to someone else. To handle this, the server stores a
+\texttt{DHCID} record next to the name. It holds a hash of the client identifier. A
+later update for the same name is accepted only if it comes from the client that
+owns that hash. The result is a DNS that lists exactly the active hosts, with names
+that match their current addresses. A configuration example for the DHCP side is:
+
+\begin{verbatim}
+ddns-update-style interim;
+key ddns-key { algorithm hmac-sha256; secret "base64-secret"; }
+zone aulas.dei.uc.pt. { primary 10.4.0.1; key ddns-key; }
+zone 0.4.10.in-addr.arpa. { primary 10.4.0.1; key ddns-key; }
+\end{verbatim}
+
+\subsubsection{Securing the updates with TSIG}
+
+An open update service would let anybody rewrite the zone, for example to redirect
+the name of the bank or of the mail server. Updates must therefore be authenticated.
+Restricting them by source IP address is weak, because addresses can be forged.
+
+Transaction Signature (TSIG) authenticates a single DNS message with a shared
+secret. The client and the server both have the same secret key (a name, an
+algorithm, and a random value). The sender computes a Hash-based Message
+Authentication Code (HMAC) over the message and a timestamp, and adds it to the
+message as a \texttt{TSIG} record. The receiver recomputes the HMAC and accepts the
+message only if it matches. This gives two properties:
+
+\begin{itemize}
+      \item Authentication and integrity: only a holder of the key could produce the
+            signature, and any change to the message is detected;
+      \item Replay protection: the timestamp must be close to the receiver's clock
+            (by default within five minutes). A recorded update cannot be sent again
+            later. As a consequence the clocks of both machines must be synchronized
+            (for example with NTP), or valid updates are rejected.
+\end{itemize}
+
+On the server, the key is bound to a zone (in BIND, with \texttt{allow-update} or
+the finer \texttt{update-policy}, which can limit a key to one name). TSIG does not
+encrypt: it protects authenticity, not secrecy. It is used for dynamic updates and
+also for zone transfers between master and slave. Its weakness is key distribution.
+Each pair of parties needs a secret, so it scales badly and cannot be used between a
+resolver and millions of unknown servers. Where the update client is a Windows
+machine in a domain, a variant (GSS-TSIG) replaces the shared secret with Kerberos
+tickets. Another alternative signs updates with public keys (SIG(0)).
+
+\subsubsection{Dynamic DNS services for home users}
+
+The same name also refers to a commercial service for home users. A home connection
+usually gets a public IP address that the provider changes from time to time. A
+user who wants to reach a home server or camera by name cannot use the address,
+because it can change at any moment. The user registers a name with a DDNS provider.
+A small client on the home router or a computer checks the public address
+periodically. When it changes, the client sends an authenticated request to the
+provider (usually over HTTPS with a username and token), and the provider updates the
+\texttt{A} record of the name, with a very short TTL. The mechanism is different
+from RFC 2136, but the idea is the same: a name that follows an address that changes.
 
 \subsection{DNS security}
 
-DNS has several weak points that attackers use. This subsection describes attacks
-that use DNS, attacks on the data in servers, and the extensions that protect DNS.
+DNS was designed when the Internet was a small network of trusted institutions. The
+protocol has no built-in way to check that an answer is true. This subsection
+describes attacks that use DNS, attacks on the data in servers, and the extensions
+that protect DNS.
 
 \subsubsection{DNS-based DrDoS attacks}
 
@@ -880,8 +1103,7 @@ characteristics:
 
 \begin{itemize}
       \item Mechanism: it uses the UDP transport of DNS and the protocol semantics to
-            combine reflection and amplification. The amplification factor is up to
-            70:1;
+            combine reflection and amplification;
       \item Vectors: it uses third-party resolvers (DNS servers), typically recursive
             ones;
       \item Spoofed queries: the attacker sends queries to open servers, recursive or
@@ -892,12 +1114,39 @@ characteristics:
             Distributed Denial of Service (DDoS) on the target.
 \end{itemize}
 
-In the slide diagram, the attacker sends spoofed queries to open recursive servers
-on the Internet. These servers send amplified, reflected packets to the victim.
+The two ideas are reflection and amplification. UDP has no handshake, so the sender
+address in a packet is not verified. If an attacker writes the victim's address as
+the source, the answer goes to the victim, and the attacker stays hidden behind
+thousands of innocent servers (reflection). The attacker also chooses queries whose
+answers are much bigger than the query. A query of about 60 bytes that asks for a
+large record set can produce an answer tens of times bigger (amplification). The
+attacker needs only a small amount of bandwidth to send a flood to the victim.
+
+The defenses address each ingredient. Operators filter packets with forged source
+addresses at the network edge (ingress filtering). Recursive resolvers answer only
+their own clients and not the whole Internet (closed resolvers). Authoritative
+servers limit the rate of identical answers to the same address (response rate
+limiting). Note that DNSSEC, by adding large signature records, makes amplification
+potentially worse.
+
+\subsubsection{Why spoofed answers work}
+
+A resolver sends a query over UDP and waits for a reply. How does it know that a
+reply is genuine? Only through a few weak checks: the reply must come from the
+address the query was sent to, it must repeat the question, and it must carry the
+same 16-bit transaction identifier. Anyone who can guess these values within the short
+time before the real server answers can inject a false answer. The resolver accepts
+the first valid-looking reply and discards the real one. The identifier has only
+65536 values, so for an attacker who cannot see the traffic (an off-path attacker)
+guessing is feasible. An attacker who can see the traffic (on-path, for example on a
+shared Wi-Fi) does not even need to guess.
 
 \subsubsection{DNS server cache poisoning}
 
-The attack has these steps, which match the numbers in the slide diagram:
+Poisoning means to put false records into the cache of a recursive resolver. The harm
+is large because the cache serves all users of the resolver, and the false record
+stays until its TTL expires. One form of the attack uses a server controlled by the
+attacker:
 
 \begin{enumerate}
       \item The attacker queries a target recursive name server. The query is for data
@@ -911,6 +1160,31 @@ The attack has these steps, which match the numbers in the slide diagram:
       \item The recursive server answers with the fake information;
       \item The user goes to a fake replica of the legitimate site.
 \end{enumerate}
+
+Modern servers prevent the simplest form of this attack with a bailiwick check: they
+accept records from a server only for names inside the zone it is responsible for. A
+server that answers for \texttt{attacker.example} cannot add records for
+\texttt{bank.example}.
+
+The more dangerous form needs no cooperation from any server. In the attack published
+by Dan Kaminsky in 2008, the attacker makes the resolver query for a name that does
+not exist, such as \texttt{x1234.bank.example}. The resolver has no cached answer for
+this random name, so it asks the authoritative server of \texttt{bank.example}. At the
+same time the attacker floods the resolver with forged replies that guess the
+identifier. Each forged reply says ``the name does not exist, but the name servers of
+\texttt{bank.example} are at this address controlled by the attacker''. If one forged
+reply arrives first with the right identifier, the resolver accepts it, and the
+attacker now controls the whole \texttt{bank.example} domain in that cache. Because
+the attacker can use a new random name for each attempt, the cache never helps the
+defender and the attacker can try again and again until it works.
+
+The immediate fix was to add randomness to the query: the resolver sends each query
+from a random UDP source port, which multiplies the number of values the attacker
+must guess by about 65000. Other defenses use random capitalization in the query name
+(the server must echo it exactly) and add cookies. All of them only make guessing
+harder. They do not make the answer verifiable. An attacker on the path, a
+compromised server, or a forged answer that happens to match is still accepted. The
+real solution is to sign the data, which DNSSEC does.
 
 While the RRs stay in the cache, all user requests about those domains receive the
 wrong answer. HTTPS and security certificates cause some warnings, but most users do
@@ -929,26 +1203,197 @@ authenticated, a malicious user can:
             domain database that the slave servers store.
 \end{itemize}
 
-\subsubsection{DNSSEC}
+A forged zone on a slave is worse than a poisoned cache, because it is authoritative
+and has no TTL that makes it expire. TSIG on the transfer, restriction of the transfer
+to known slaves, and a private link between the servers reduce this risk.
 
-The slides propose to make the DNS chains more secure with authentication and
-encryption. Some vulnerabilities remain, but the whole DNS infrastructure becomes
-much safer. These chains need protection:
+\subsection{DNSSEC}
+\label{sec:dnssec}
+
+The attacks above share one root cause: a DNS answer cannot be verified. The client
+trusts the answer because of where it seems to come from, and this is easy to fake. 
+The DNS Security Extensions (DNSSEC) fix this in a specific way. They add digital
+signatures to DNS data, so that the receiver can check that the data comes from the
+real owner of the zone and was not changed. DNSSEC gives authentication and integrity
+of the data (origin authentication). It does not encrypt the queries, and it does not
+hide anything.
+
+The chains that need protection are:
 
 \begin{itemize}
-      \item Master-slave zone transfers: classic DNS already secures them with Transaction
-            Signature (TSIG). TSIG uses shared secrets. This is not practical for
-            client-server communications;
+      \item Master-slave zone transfers: classic DNS already secures them with TSIG,
+            which uses shared secrets. This is not practical for client-server
+            communications, because it needs a secret for every pair of parties;
       \item Client to name server queries;
       \item Recursive to authoritative name server queries.
 \end{itemize}
 
-Every server must be authenticated. All communications should be encrypted and
-authenticated. The authentication of the client is the only possible exception.
-
 The open problem is how to manage public keys across thousands or millions of DNS
-servers. The answer is to use DNS itself to distribute the keys. This is the purpose
-of the DNS Security Extensions (DNSSEC). DNSSEC signs the records, so it gives
-authentication and integrity of the data. It does not encrypt the queries. The record types
-\texttt{DNSKEY}, \texttt{RRSIG}, \texttt{DS}, and \texttt{NSEC} in the record map
-above support this.
+servers. A signature is useful only if the verifier already trusts the public key.
+The answer is to use DNS itself to distribute the keys, and to build trust from the
+top of the tree. DNS is already a hierarchy of delegation, so the same hierarchy can
+vouch for the keys.
+
+\subsubsection{Signing the data}
+
+Each signed zone has a key pair. The zone owner signs data with the private key and
+publishes the public key in the zone. Three record types carry this:
+
+\begin{itemize}
+      \item \texttt{DNSKEY}: the public key of the zone. A zone publishes one or more;
+      \item \texttt{RRSIG}: a signature over one RRset (for example all \texttt{A}
+            records of a name). It states the record type that it covers, the
+            algorithm, the name of the signer, the identifier of the key (key tag),
+            and the time interval in which the signature is valid. Each RRset has its
+            own signature. The signer creates the signatures in advance and the
+            server returns them together with the data, so the private key does not
+            need to be online during queries;
+      \item \texttt{DS}: delegation signer, described next. It is the link that joins
+            the keys of a child zone to its parent.
+\end{itemize}
+
+The signature has a validity period. A resolver rejects a signature that is expired or
+not yet valid. Zones must therefore be re-signed regularly. An administrator who
+forgets this takes the whole domain offline for validating resolvers, and this is one
+of the most common DNSSEC failures.
+
+\subsubsection{The chain of trust}
+
+Having a \texttt{DNSKEY} in the zone does not prove anything by itself, since an
+attacker can forge both the data and the key. The key needs to be vouched for by
+something the validator already trusts. The chain works like this:
+
+\begin{itemize}
+      \item The parent zone holds a \texttt{DS} record for each signed child. The
+            record contains a hash of the child's key-signing key (explained below).
+            The parent signs the \texttt{DS} record with its own key, as for any
+            other data;
+      \item To trust the child key, the validator hashes the \texttt{DNSKEY} that it
+            received from the child and compares it with the \texttt{DS} that it
+            received from the parent, whose signature it has already verified;
+      \item The same step repeats upward, from the child to the parent to the
+            grandparent, until the root;
+      \item The root has no parent. Its public key is distributed with the resolver
+            software (the trust anchor). The validator trusts this key from the start.
+\end{itemize}
+
+An analogy is a chain of references: the validator trusts the root, the root
+vouches for \texttt{pt.}, \texttt{pt.} vouches for \texttt{uc.pt.}, and so on. Each
+link is cryptographic and not based on addresses.
+
+\subsubsection{Key-signing key and zone-signing key}
+
+Most zones use two keys, with different roles:
+
+\begin{itemize}
+      \item Zone-Signing Key (ZSK): it signs all the ordinary data of the zone. Because
+            it is used all the time, it is exposed to more risk and is replaced often
+            (every few months). It can be short, which makes signatures small and
+            fast;
+      \item Key-Signing Key (KSK): it signs only the \texttt{DNSKEY} set, which
+            contains both public keys. The \texttt{DS} record in the parent refers to
+            the KSK. It is used rarely, so it can be longer and better protected, for
+            example in an offline device, and replaced rarely.
+\end{itemize}
+
+The reason for the split is operational. Changing a key that the parent refers to
+requires a change in the parent zone, that is, a coordination with the registry or
+the registrar. By putting the key that is referenced by the parent in the KSK and
+doing the frequent work with the ZSK, the owner can replace the ZSK at will without
+touching the parent. Replacing a key needs care: the new key is published first and
+the old one is kept until all old signatures have expired from the caches, otherwise
+some validators fail. This process is a key rollover.
+
+\subsubsection{Proving that a name does not exist}
+
+A signature proves that a record is genuine. But what if the answer is ``this name does
+not exist''? There is no record to sign, and the server cannot sign every possible
+non-existent name in advance. A forged ``no such name'' would be an easy denial of
+service.
+
+\texttt{NSEC} solves this. The names of a signed zone are sorted in canonical order,
+and each name gets an \texttt{NSEC} record that states the next existing name and the
+record types that the current name has. It is signed like any other record. Suppose a
+zone has \texttt{alpha}, \texttt{delta}, and \texttt{omega}. A query for
+\texttt{beta} is answered with the record \texttt{alpha NSEC delta}, with its
+signature. This proves that nothing exists between \texttt{alpha} and \texttt{delta}.
+The same record also proves that a name exists but has no record of the type that
+was asked (the list of types does not include it).
+
+The disadvantage is zone walking. Because each \texttt{NSEC} names the next entry, an
+attacker can follow the chain and list every name in the zone, which reveals
+information that the owner may want to keep private. \texttt{NSEC3} replaces the names by their
+hashes, so the chain is made of hashes, and an attacker must guess names offline.
+This is harder than reading the list, but it is not a real protection against an
+attacker who tries common names.
+
+\subsubsection{Validation walk-through}
+
+Assume that a validating resolver looks for \texttt{www.uc.pt.}, and that it holds
+the trust anchor of the root. The resolver asks for the signature records along with
+the data (it sets the DNSSEC flag in its queries).
+
+\begin{enumerate}
+      \item The resolver follows the normal resolution (root, \texttt{pt.},
+            \texttt{uc.pt.}) and receives from the \texttt{uc.pt.} server the
+            \texttt{A} record of \texttt{www.uc.pt.} and its \texttt{RRSIG};
+      \item It asks for the \texttt{DNSKEY} set of \texttt{uc.pt.}, which carries the
+            ZSK and the KSK. It verifies the \texttt{RRSIG} of the \texttt{A}
+            record with the ZSK;
+      \item The ZSK is trusted only if the \texttt{DNSKEY} set itself is signed by the
+            KSK. It checks this signature;
+      \item It asks the \texttt{pt.} servers for the \texttt{DS} record of
+            \texttt{uc.pt.} and for its signature. It hashes the KSK of
+            \texttt{uc.pt.} and compares the result with the \texttt{DS}. If they
+            match, the KSK is the one that the parent vouches for;
+      \item The \texttt{DS} is signed by the keys of \texttt{pt.}, so the resolver
+            validates those keys in the same way, using the \texttt{DS} of
+            \texttt{pt.} held in the root;
+      \item The root keys are verified against the trust anchor. The chain is complete.
+\end{enumerate}
+
+If every step succeeds, the resolver marks the answer as authentic (the AD flag,
+authenticated data) and returns it. If any signature is wrong, expired, or missing
+where it is required, the answer is bogus. The resolver does not return a damaged
+answer. It returns a failure (\texttt{SERVFAIL}), so an attacker who forges data cannot
+make the user see it. A forged answer therefore turns into an error instead of a
+wrong site.
+
+If a zone is not signed, the parent has no \texttt{DS} for it, and an \texttt{NSEC}
+record proves that. The zone is then treated as insecure, not bogus, and resolution
+continues without validation. This allows DNSSEC to be deployed one zone at a time.
+But it also means that an attacker cannot simply remove the signatures of a signed
+zone, because the validator knows from the parent that signatures must exist.
+
+\subsubsection{Limitations}
+
+DNSSEC is useful, but it is not a complete answer:
+
+\begin{itemize}
+      \item No confidentiality: queries and answers remain in clear text. Anybody on
+            the path sees which names the user looks up. DoT and DoH address this
+            part;
+      \item Last mile: the validation usually runs in the recursive resolver. The
+            path from the stub resolver to the resolver is not protected unless the
+            client validates itself or uses an encrypted, trusted connection;
+      \item It protects data, not availability: it does not stop DDoS attacks and can
+            even amplify them, because the responses are much larger. The larger
+            messages also often exceed one UDP packet, so TCP and larger UDP
+            messages are required;
+      \item Operational risk: the validation fails closed. An expired signature, a
+            \texttt{DS} that does not match any key after a rollover, or a wrong
+            clock makes the domain unreachable for validating users. Many
+            administrators avoid DNSSEC for this reason;
+      \item Deployment: it only protects names in signed zones. Adoption varies much
+            by domain and by resolver, so many names are still unprotected;
+      \item Compromise at the source: DNSSEC proves that the data comes from the zone
+            owner. If the owner's private key is stolen, or the registrar account is
+            taken over and the \texttt{DS} is changed, the attacker produces
+            perfectly valid signatures;
+      \item Zone walking: \texttt{NSEC} lists the content of the zone, and \texttt{NSEC3}
+            only makes it harder.
+\end{itemize}
+
+DNSSEC, TSIG, and encrypted transports together cover the weak points of DNS:
+DNSSEC proves that the data is authentic, TSIG protects transfers and updates between
+servers, and DoT or DoH hides the queries from observers on the path.

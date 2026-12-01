@@ -42,6 +42,30 @@ dynamically to local computers. This gives three benefits:
 
 DHCP is a standard protocol and does not depend on the operating system.
 
+\subsubsection{The problem DHCP solves}
+
+To talk on an IP network a host needs at least four things: an address, a network
+mask, a default gateway, and a DNS server. Without DHCP an administrator types them
+on every machine. This works for a few servers, but it breaks down quickly:
+
+\begin{itemize}
+      \item Errors: two machines with the same address, or a wrong mask, cause
+            failures that are hard to trace;
+      \item Mobility: a laptop that moves between networks would need to be
+            reconfigured at each one;
+      \item Change: moving the default gateway or the DNS server means visiting every
+            machine;
+      \item Waste: a fixed address stays reserved for a machine that may be switched
+            off for weeks.
+\end{itemize}
+
+The core difficulty is a bootstrap problem. A host that has just joined a network
+has no address, so it cannot talk to a server in the usual way. It also does not
+know whether a server exists or what its address is. DHCP solves this with
+broadcast: the client shouts to ``everyone on this link'' and any server that
+listens can answer. Everything else in the protocol follows from this starting
+point.
+
 \subsubsection{Model and origin}
 
 DHCP uses the client-server model. It is an evolution of the Boot Protocol (BOOTP).
@@ -69,12 +93,19 @@ manage the addresses.
 
 \subsubsection{Obtaining an IP address}
 
+The client starts with nothing: no address, no knowledge of any server. The exchange
+below is a negotiation in which the client asks, the servers propose, the client
+picks, and the chosen server confirms. The client and the servers each use broadcast
+where the other side is not yet identified.
+
 The client and the server exchange four main messages:
 
 \begin{enumerate}
       \item \texttt{DHCP Discover}: the client sends a broadcast message to the UDP port
             67 (the server port). The client has no IP address yet. It uses the address
-            \texttt{0.0.0.0} as the sender address;
+            \texttt{0.0.0.0} as the sender address and the limited broadcast address
+            \texttt{255.255.255.255} as the destination. A router does not forward
+            this packet, so it only reaches the local link;
       \item \texttt{DHCP Offer}: one or more servers answer. The destination is the UDP
             port 68 (the client port). The message contains the offered IP address, the
             network mask, the DHCP server address, the lease duration, and possibly
@@ -84,15 +115,30 @@ The client and the server exchange four main messages:
             broadcast message. The message identifies the selected address and the
             server that offered it. The message is a broadcast. Thus the other servers
             see that they were not selected and can release the addresses that they
-            reserved;
+            reserved. The request is a broadcast also because the client has no
+            confirmed address yet;
       \item \texttt{DHCP Ack}: the selected server confirms the lease. Ack means
-            acknowledgement;
+            acknowledgement. If the server cannot honor the request (for example
+            the address was given to someone else in the meantime), it sends a
+            \texttt{DHCP Nak} and the client starts again from the beginning;
       \item Use: the client that receives the \texttt{DHCP Ack} starts to use the IP
-            address;
+            address. Good clients first check that nobody else uses it, for example
+            with an ARP request for the new address. If somebody answers, the client
+            sends \texttt{DHCP Decline} and asks for another address;
       \item \texttt{DHCP Release}: the client can release the address before the lease
             expires. This step is optional. For example, the client sends it at a
             graceful shutdown. The server discards the lease.
 \end{enumerate}
+
+A client that already has a valid lease (for example after a reboot) can skip the
+first two steps and send a \texttt{DHCP Request} for its previous address directly.
+A client that already has a static address and only wants the other parameters (DNS
+servers, domain name) can send \texttt{DHCP Inform}.
+
+The four-message exchange can look redundant. The Offer exists because several
+servers may answer, and the Request exists to tell all of them which one won. The
+Ack exists because an Offer is only a proposal: the lease starts only when the
+server confirms it.
 
 \subsubsection{Address management on the server}
 
@@ -102,6 +148,15 @@ the server assigns to a client is a lease. Each lease has a maximum lifetime
 
 After the lease time, the client cannot use the address without an express renewal
 authorization from the server.
+
+The lease is the central idea of DHCP. Because every address is only borrowed, the
+server does not need to know when a client leaves. A laptop that disappears from the
+network simply stops renewing, and the address returns to the pool when the lease
+runs out. If addresses were permanent, the pool would slowly fill with machines that
+no longer exist. The lease time is therefore a trade-off. A short lease (minutes or
+hours) recovers addresses quickly, which suits a guest Wi-Fi where hundreds of
+devices come and go. A long lease (days) reduces traffic and keeps working through a
+server outage, which suits a stable office network.
 
 Optionally, the administrator configures the server to always assign the same
 address to a specific client. The server identifies the client with its physical
@@ -116,6 +171,13 @@ client retries later. It keeps trying until the lease expires.
 The renewal starts early for a reason. The client has half of the lease time left
 to retry. A temporary server failure does not interrupt the service.
 
+The renewal has two stages. At 50\% of the lease the client sends the request
+directly (unicast) to the server that gave the lease. If that server does not
+answer, then at about 87.5\% of the lease the client gives up on that particular
+server and broadcasts the request, so that any server that knows the lease can extend
+it. This second stage is called rebinding. If the lease expires without an answer,
+the client must stop using the address and restart the whole discovery process.
+
 Usually, the client stores the leased address in persistent memory. It then keeps
 the address after a reboot, if the lease does not expire. This behavior is not
 guaranteed, because some clients behave differently.
@@ -127,8 +189,8 @@ The main implementations are:
 \begin{itemize}
       \item ISC DHCP: the best known DHCP implementation for Unix and Linux. The Internet
             Software Consortium (ISC) develops it;
-      \item ISC Kea: a new ISC implementation that replaces ISC DHCP. This lecture still
-            uses ISC DHCP, because it is more suitable for an introduction;
+      \item ISC Kea: a new ISC implementation that replaces ISC DHCP. ISC DHCP is still the
+            simplest one to learn from, so the examples below use it;
       \item Windows Server: it includes a DHCP server;
       \item DHCP client: every operating system includes one (Windows, Unix, macOS,
             iOS, Android, and others).
@@ -158,8 +220,8 @@ The exact file names and locations can change from one operating system to anoth
 
 On most Linux systems, a network script file configures the client. For example,
 the file for the interface \texttt{eth0} is in the directory
-\texttt{/etc/sysconfig/network-scripts/}. The slide writes the name as
-\texttt{cfg-eth0}. The usual name is \texttt{ifcfg-eth0}.
+\texttt{/etc/sysconfig/network-scripts/}. The usual name of the
+file is \texttt{ifcfg-eth0}.
 
 \begin{verbatim}
 DEVICE=eth0
@@ -323,8 +385,16 @@ explains these records. Two examples of the result:
 
 The communication between the DHCP server and the DNS master server must be secure.
 
+The reason for this link is that DHCP and DNS solve opposite halves of one problem.
+DHCP hands out addresses that change, while DNS maps stable names to addresses. If
+nothing connects them, the name of a laptop would point to the address it had last
+week. With dynamic updates, the server tells the DNS server at the moment of the
+lease: ``the name of this host now maps to this address''. Section~\ref{sec:ddns}
+describes the update mechanism and how it is secured in detail.
+
 Home connections use Dynamic DNS services to follow frequent IP changes. These
-services have a similar purpose, but they use a different mechanism.
+services have a similar purpose, but they use a different mechanism, which is
+also described in Section~\ref{sec:ddns}.
 
 \subsection{DHCP relay agents}
 
@@ -334,6 +404,14 @@ the client to be in the same subnet. This is often impossible or inconvenient.
 A DHCP relay agent is a mediator between clients and servers. The administrator
 places it in the local network of the clients. It receives the broadcast DHCP
 requests and forwards them to the DHCP servers with unicast communication.
+
+When the relay forwards a request, it writes its own address on the client-facing
+interface into a field of the message (\texttt{giaddr}, the gateway address). The
+server uses this field for two things. First, it shows which subnet the client is
+in, so the server picks an address from the right pool. Second, it tells the server
+where to send the reply, which the server sends back to the relay. The relay then
+delivers it to the client on the local link. With this mechanism one central server
+can serve many subnets, each with its own \texttt{subnet} declaration.
 
 Relay agents are often in routers. A router already connects the client subnet to
 the other networks. It does not forward broadcasts. Thus it is the natural place to
@@ -357,10 +435,29 @@ A rogue server is an unauthorized DHCP server that answers the clients.
             only from trusted switch ports.
 \end{itemize}
 
+The danger is real because the client accepts the first Offer it likes. A rogue
+server can hand out a malicious default gateway (so all traffic goes through the
+attacker, a man-in-the-middle attack) or a malicious DNS server (so names resolve to
+attacker-controlled addresses). It does not even need bad intentions: a user who
+plugs a home router into the office network with its DHCP server on can break the
+network for many hosts.
+
+Switches with DHCP snooping mark the port that leads to the legitimate server as
+trusted. Server messages (Offer, Ack) that arrive on any other port are dropped. The
+switch also builds a table that binds each MAC address, IP address, and port, which
+other features can use to block spoofed addresses.
+
 \subsubsection{Rogue clients}
 
 DHCP is only a mechanism to pass information. It has no solution to detect clients
 that use addresses that the server did not lease.
+
+A rogue client is simply a machine with a manually chosen address inside the DHCP
+range. The server does not know about it, so it may later lease that same address to
+another client and cause a conflict. The server can reduce the risk by checking an
+address before offering it (for example with a ping), but this is not a security
+mechanism. Real control needs network access control, for example port security or
+the binding table from DHCP snooping.
 
 \subsection{DHCP and address planning}
 
@@ -396,6 +493,17 @@ An IPv6 device has four ways to select its address:
             IPv4.
 \end{itemize}
 
+IPv6 changes the picture in an important way. In IPv4, DHCP is the normal way to
+get an address. In IPv6 the router already announces the network prefix in periodic
+Router Advertisement messages, and a host can build its own address from that prefix
+plus an interface identifier. This is SLAAC: no server keeps a list of addresses and
+no lease exists. The advantage is simplicity and no state to maintain. The
+disadvantage is that nobody records which host has which address, and the
+advertisement carries little more than the prefix and the gateway. Networks that need
+control, logging, or more parameters add DHCPv6. The Router Advertisement has flags
+that tell the host which of the two to use, or to combine them (SLAAC for the
+address, DHCPv6 only for other information such as DNS servers).
+
 DHCPv6 has these characteristics:
 
 \begin{itemize}
@@ -404,8 +512,11 @@ DHCPv6 has these characteristics:
       \item Differences: the protocol mechanisms and the names are slightly different.
 \end{itemize}
 
-The slide shows the exchange for prefix delegation (DHCPv6-PD), in which a client
-requests an IPv6 prefix. The client and the server are on the local network. The
+A prefix delegation exchange is the usual example of DHCPv6 at work.
+In prefix delegation (DHCPv6-PD), a client
+requests a whole IPv6 prefix instead of a single address. A home router uses it to
+get a prefix from the provider and then distributes subnets of it to the home
+network. The client and the server are on the local network. The
 messages use the Identity Association for Prefix Delegation (\texttt{IA\_PD}) option.
 
 \begin{enumerate}

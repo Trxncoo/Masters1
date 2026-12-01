@@ -2,7 +2,7 @@
 \label{sec:02}
 
 A network protocol stack divides communication into layers. Each layer offers its
-own security solutions. This lecture compares the layers, introduces the basic
+own security solutions. This section compares the layers, introduces the basic
 vocabulary of cryptography, shows the oldest ciphers, and describes Transport
 Layer Security (TLS).
 
@@ -10,7 +10,12 @@ Layer Security (TLS).
 
 The Open Systems Interconnection (OSI) model has seven layers. The Transmission
 Control Protocol/Internet Protocol (TCP/IP) model has four layers. Each layer in
-the TCP/IP model groups one or more OSI layers.
+the TCP/IP model groups one or more OSI layers. The point of layering is that each
+layer only relies on the one below it and offers a simple service to the one above.
+A web browser does not care whether the bits travel over Wi-Fi or Ethernet, and
+Wi-Fi does not care what the bits mean. The same independence applies to security:
+protection added at one layer is invisible to the layers above and below, which is
+why there are several places to put it.
 
 \begin{tabular}{@{}p{2.6cm}p{3cm}p{7.6cm}@{}}
       \toprule
@@ -46,10 +51,14 @@ layer.
       \bottomrule
 \end{tabular}
 
-The slides write 802.11X for the network access example. The correct name of the
-standard is IEEE 802.1X.
+IEEE 802.1X is the standard that controls whether a device may use a network port
+or Wi-Fi access point at all.
 
-The protection at each layer has a different scope:
+The choice of layer decides what is protected and from whom. Protection high in
+the stack is specific to one application and can be end to end, but it leaves the
+lower headers (IP addresses, TCP ports) visible. Protection low in the stack covers
+everything that passes through without any application changes, but it usually only
+protects one hop or one tunnel. The protection at each layer has a different scope:
 
 \begin{itemize}
       \item Application layer: protects one specific service. Examples of protocols at
@@ -65,7 +74,10 @@ The protection at each layer has a different scope:
 The Instagram application uses HTTPS. HTTPS needs the support of TLS. Therefore,
 the application layer uses HTTP (HTTPS) and the transport layer uses TLS. The
 network access layer can also be secured. A VPN to access Instagram does not make
-sense, because HTTPS and TLS already protect the data.
+sense for protecting the content, because HTTPS and TLS already protect the data
+between the browser and the server. A VPN would only add a second encryption that
+ends at the VPN provider, and moves the trust from the local network to that
+provider.
 
 \subsubsection{Example: an organization}
 
@@ -84,7 +96,12 @@ and digital signatures.
 \subsubsection{Context and concepts}
 
 Cryptology is the science of secret communication. It has two branches:
-cryptography and cryptanalysis. This course focuses on cryptography.
+cryptography and cryptanalysis. This course focuses on cryptography. The two
+branches feed each other: designers only trust a cipher after analysts have failed to
+break it for years in public. This leads to Kerckhoffs's principle. A cryptosystem
+must stay secure even if the attacker knows everything about it except the key.
+Secret algorithms give false comfort, because they leak eventually and nobody has
+reviewed them. Only the key is secret, and it can be changed if it leaks.
 
 \begin{itemize}
       \item Cryptography: the science of securing communication against an adversary.
@@ -116,7 +133,8 @@ The notation is:
       \item $D$: the decryption algorithm.
 \end{itemize}
 
-Alice encrypts and Bob decrypts. Decryption of an encrypted message gives back
+Alice encrypts and Bob decrypts. The key is generated first and must reach both of
+them through a channel Eve cannot read. Decryption of an encrypted message gives back
 the original message:
 
 \[
@@ -136,6 +154,14 @@ A message encrypted with one key of the pair can be decrypted only with the othe
 key. This simplifies key distribution. The users distribute only the public key,
 and it needs no secrecy.
 
+The idea solves the key distribution problem of symmetric ciphers. With $n$ users
+who all want private conversations, symmetric keys need one secret per pair, about
+$n^2/2$ keys, each of which had to be delivered securely. With public keys each user
+only publishes one key. A good analogy is a padlock: anyone can snap a padlock shut
+(encrypt with the public key), but only the owner has the key that opens it. The
+remaining problem is knowing that a public key really belongs to the person you
+think it does, which is the job of certificates (Section~\ref{sec:06}).
+
 Public key encryption is much less efficient than secret key encryption. Practical
 systems use a combination of both types:
 
@@ -147,7 +173,11 @@ systems use a combination of both types:
 \subsubsection{Digital signatures}
 
 A digital signature is the public key equivalent of a Message Authentication Code
-(MAC).
+(MAC). A MAC uses a shared secret, so the receiver can check a message but could
+also have produced it, and cannot prove to a third party who wrote it. A signature
+is made with the private key and checked with the public key. Anyone can verify it,
+and only the owner could have created it. This gives authentication, integrity, and
+nonrepudiation. Section~\ref{sec:05} gives the details.
 
 \subsection{Historical perspective of cryptography}
 
@@ -159,6 +189,8 @@ with the Enigma machine.
 
 The Caesar cipher shifts each letter of the alphabet three places forward. The
 cipher has no key. An attacker who knows the algorithm can decrypt the message.
+This breaks Kerckhoffs's principle from the start: the security depends only on the
+method staying hidden.
 
 For example, the plaintext below gives the ciphertext below it. The letter b
 becomes E, the letter e becomes H, and so on:
@@ -178,8 +210,9 @@ $c_1 \dots c_l$, where each letter is converted with:
 \]
 
 The shift cipher is still too easy to break by a brute-force attack, because only
-26 keys are possible. The lesson is that the key space must be large enough: more
-than $2^{70}$ keys.
+26 keys are possible. The lesson is that the key space must be large enough, as a
+necessary condition: more than $2^{70}$ keys makes exhaustive search infeasible with
+today's hardware. It is not a sufficient condition, as the next cipher shows.
 
 \subsubsection{Mono-alphabetic substitution cipher}
 
@@ -189,13 +222,27 @@ letter. For example, a becomes M, b becomes D, and c becomes W.
 The key space has $26! = 26 \times 25 \times 24 \times \dots \times 2 \times 1
 \approx 2^{88}$ keys. This is much larger than $2^{70}$. A brute-force attack is
 infeasible, but the cipher is still not secure. An attacker can use the
-statistical patterns of the language.
+statistical patterns of the language. Each plaintext letter always maps to the same
+ciphertext letter, so the letter frequencies survive. In English, \texttt{e} is the
+most common letter, followed by \texttt{t} and \texttt{a}. The most frequent letter
+in a long ciphertext is probably the image of \texttt{e}, and common pairs such as
+\texttt{th} and short words such as \texttt{the} fix more letters until the whole
+text falls out. The lesson is that a good cipher must hide the statistics of the
+plaintext, not only have many keys. Modern ciphers do this with confusion and
+diffusion (Section~\ref{sec:03}).
 
 \subsubsection{Enigma machine}
 
 The Enigma machine was an encryption device of World War II. The Germans invented
 it and used it to communicate with their U-boat fleet. It had several versions
-in the Enigma series.
+in the Enigma series. Mechanically, each key press sent current through a plugboard
+and a stack of rotors that turned after each letter, so the substitution alphabet
+changed at every position. It was a poly-alphabetic cipher with a huge key space,
+which defeated simple frequency analysis. Its weaknesses were that a letter never
+encrypted to itself, that operators sent predictable text (weather reports, standard
+greetings), and that keys were reused across many messages. Those regularities gave
+the Allies known plaintext to guess against. The lesson is that a large key space
+does not help if the structure leaks and the operators are careless.
 
 \begin{itemize}
       \item Technology: a combination of mechanical and electronic systems;
@@ -208,7 +255,13 @@ in the Enigma series.
 
 \subsection{Transport Layer Security}
 
-TLS is not one protocol. It has two layers of protocols:
+TLS protects the data of an application between a client and a server. When a
+browser connects, the two sides first agree on algorithms and keys, and verify the
+server's identity, using the Handshake Protocol. Then they protect all later data with
+fast symmetric encryption, which is the hybrid design from the public key
+discussion. The result is confidentiality, integrity, and server authentication
+(and optionally client authentication). TLS is not one protocol. It has two layers of
+protocols:
 
 \begin{itemize}
       \item TLS Record Protocol: gives basic security services to the higher layer
@@ -239,6 +292,11 @@ A TLS session has these properties:
       \item Purpose: it avoids the expensive negotiation of new security parameters
             for each connection.
 \end{itemize}
+
+The expensive part of a handshake is the public key operations and the certificate
+checks. A browser that opens many connections to the same site, or comes back a
+minute later, can resume the session and derive fresh keys from the stored secret
+instead of repeating that work. Resumption is why a new connection can be cheap.
 
 \subsubsection{Session state}
 
@@ -282,6 +340,12 @@ The connection state has these elements:
             cipher spec message. A sequence number cannot exceed $2^{64} - 1$.
 \end{itemize}
 
+The session and connection states are the bookkeeping that the other protocols use.
+The important idea is that keys are separate for each direction (the client write
+key and the server write key). If both directions used the same key, an attacker
+could copy a message sent by one side and replay it to that same side as if it came
+from the other.
+
 \subsubsection{Record Protocol}
 
 The TLS Record Protocol gives two services to the TLS connections:
@@ -302,6 +366,15 @@ The Record Protocol processes the application data in these steps:
       \item Encrypt: the protocol encrypts the compressed fragment and the MAC;
       \item Append record header: the protocol adds the record header.
 \end{enumerate}
+
+The order matters. Compression comes before encryption because encrypted data does
+not compress. The MAC is computed over the data and the sequence number, so a
+record cannot be altered, removed, reordered, or replayed without detection. The
+list above is the classic design. Compression was later found to leak information
+(an attacker who can inject text next to a secret can learn the secret from the
+compressed size, as in the CRIME attack), and TLS 1.3 removed it. TLS 1.3 also
+replaced the separate MAC and cipher by authenticated encryption, where one
+operation does both (Section~\ref{sec:04}).
 
 \subsubsection{Handshake Protocol}
 
@@ -338,6 +411,19 @@ In the message flow, a message in braces uses keys from a
 \texttt{handshake\_traffic\_secret}. Application data uses keys from an
 \texttt{application\_traffic\_secret}. An asterisk marks an optional message or an
 extension that the parties do not always send.
+
+In plain terms, the flow is as follows. The client proposes algorithms and sends its
+half of a Diffie-Hellman exchange (Section~\ref{sec:05}) in the first message, so the
+key can be computed after a single round trip. The server answers with its own half,
+and from this point both can derive the handshake keys and everything after is
+encrypted. The server then sends its certificate and a signature over the handshake
+transcript so far (\texttt{CertificateVerify}). The signature proves that the server
+holds the private key matching the certificate, and the certificate ties that key to
+the domain name. The \texttt{Finished} message is a MAC over the whole handshake. It
+shows that both sides saw the same messages, so an attacker cannot have silently
+downgraded the negotiated algorithms. Because the Diffie-Hellman values are
+ephemeral, recording the traffic and later stealing the server's long-term key does
+not reveal past sessions. This is forward secrecy.
 
 Previous versions of TLS had a slower handshake. They also included legacy
 encryption algorithms. For example, some did not perform authentication.
@@ -376,5 +462,8 @@ answers in this order:
 The client then sends a \texttt{ChangeCipherSpec} (length 0x0001) and a
 \texttt{Finished} message (length 0x0024). Last, the server sends a
 \texttt{NewSessionTicket} (length 0x009c). A record header of length 0x0005 comes
-before each message. OpenSSL labels the first client record header as TLS 1.0 and
+before each message. The \texttt{ChangeCipherSpec} messages carry no information in
+TLS 1.3. They exist only so that middleboxes see something that looks like a TLS 1.2
+connection. The server sends its certificate encrypted, so an observer cannot even
+see which certificate was used. OpenSSL labels the first client record header as TLS 1.0 and
 the other record headers as TLS 1.2.

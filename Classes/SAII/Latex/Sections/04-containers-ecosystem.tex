@@ -24,7 +24,14 @@ small services called microservices, and each one would need its own VM.
 
 \subsection{Containers compared with processes and VMs}
 
-The solution is to run many applications in the same VM and to share the OS. Three
+The solution is to run many applications in the same VM and to share the OS. The
+important observation is that applications need isolation from each other, but they
+do not need their own kernel. A VM isolates by emulating a whole computer, which is a
+very strong but costly way to do it. A container isolates by asking the kernel of the
+host to give each group of processes a private view of the system. There is only one
+kernel, and the processes inside a container are normal processes of the host. This
+is why a container starts in about the time that it takes to start a process, and why
+its memory cost is just that of the application. Three
 approaches exist:
 
 \begin{itemize}
@@ -36,6 +43,8 @@ approaches exist:
             networking. It is lightweight.
 \end{itemize}
 
+Compared with a plain process, the container adds a private view of the file system,
+the network, and the process list. Compared with a VM, it removes the guest kernel.
 Container-based applications share the OS and its overhead, but:
 
 \begin{itemize}
@@ -48,8 +57,8 @@ In a VM stack, each application and its binaries and libraries (bins/lib) run on
 OS. A hypervisor (Section~\ref{sec:03}) sits between the guest OSs and the
 infrastructure. In a container stack, the applications and their libraries run on a
 container engine. The container engine runs on one OS, which runs on the infrastructure
-(laptop, server, or cloud). The question is whether the industry moves from ``fat
-servers'' to ``thin servers'' to ``thin services''.
+(laptop, server, or cloud). The industry has moved step by step from ``fat servers'' to ``thin servers'' (VMs) to
+``thin services'' (containers).
 
 \subsubsection{Properties that containers keep from VMs}
 
@@ -70,26 +79,29 @@ servers'' to ``thin servers'' to ``thin services''.
 
 \subsubsection{Comparison}
 
-\begin{center}
-\small
-\begin{tabular}{lll}
-\toprule
-Criterion & VM & Container \\
-\midrule
-Image size & 3 times the size & Size \\
-Boot time & $> 10\,\mathrm{s}$ & $\approx 1\,\mathrm{s}$ \\
-Compute overhead & $> 10\,\%$ & $< 5\,\%$ \\
-Disk I/O overhead & $> 50\,\%$ & Negligible \\
-Isolation & Good & Fair \\
-OS flexibility & Excellent & Poor \\
-Management & Excellent & Improving over time \\
-Support for legacy applications & Medium & Generally poor \\
-\bottomrule
-\end{tabular}
-\end{center}
+The practical differences between a container and a VM follow from the missing guest
+kernel:
 
-The source is M. K. Weldon, ``The Future X Network: A Bell Labs Perspective'' (CRC Press,
-2016). Current values can differ, but the relative comparison is still valid.
+\begin{itemize}
+      \item Size and start time: a container image holds only the application and its
+            libraries, so it is much smaller than a VM disk and starts in around a
+            second. A VM must boot a full operating system;
+      \item Overhead: a container runs at nearly native speed. A VM pays for the
+            virtualization of the CPU and especially of disk and network I/O;
+      \item Isolation: a VM isolation is stronger, because the attacker would need to
+            break the hypervisor, which is a small interface. Containers share the
+            kernel, so a kernel vulnerability can allow an escape from one container
+            to the host and to the other containers. Sensitive workloads from different
+            tenants are therefore often put in different VMs;
+      \item OS flexibility: all containers on a host use the same kernel. A Windows
+            container cannot run on a Linux kernel, and a VM can run any operating
+            system;
+      \item Legacy applications: old applications that need a specific operating
+            system or that assume that they own the whole machine fit a VM better.
+\end{itemize}
+
+The two are not exclusive. Cloud providers usually run containers inside VMs, to
+combine the isolation of VMs with the speed and density of containers.
 
 \subsection{Containers and the microservices paradigm}
 
@@ -132,9 +144,26 @@ The advantages of the microservice approach are:
 
 \subsection{VMs, Linux Containers, and Docker}
 
+\subsubsection{How the kernel builds a container}
+
+A container is not a kernel object. It is a combination of kernel features applied to
+a group of processes.
+
 Linux Containers (LXC) combine two Linux kernel features. Control groups (cgroups) limit
 and account for the resources of a group of processes. Namespaces isolate what the
-processes can see. Together they give applications an isolated environment. LXC runs only
+processes can see. Together they give applications an isolated environment.
+
+Namespaces change what a process can see. There is one kind per type of resource. A
+process in its own process namespace sees only its own children, and its first process
+has the number 1 as if it were the only program on the machine. A network namespace
+gives it its own network interfaces, routing table, and ports, so two containers can
+both listen on port 80 without conflict. A mount namespace gives it its own file
+system tree, with a different root directory. There are also namespaces for host names,
+users, and inter-process communication. Control groups change what a process can use.
+They set a limit for CPU time, memory, and disk and network bandwidth. If a container
+exceeds its memory limit, the kernel stops it, and the other containers are not
+affected. A single misbehaving container therefore cannot starve its neighbors.
+ LXC runs only
 inside Linux hosts. All LXC containers share the kernel of the Linux host OS, and each
 has its own user space.
 
@@ -157,6 +186,19 @@ Docker also provides:
             upload. Examples are Docker Hub (public), Amazon Elastic Container Registry
             (private), and the Google Cloud container registry (private).
 \end{itemize}
+
+The reason Docker became popular is not the isolation, which Linux already had. It is
+the packaging. A developer describes how to build the environment of an application
+in a text file (a Dockerfile) and gets an image that runs the same way on a laptop, on
+a test server, and in production. This removes the classic problem ``it works on my
+machine''. A Dockerfile is a list of steps, and each one becomes a layer:
+
+\begin{verbatim}
+FROM alpine:3.19            # start from a small base image
+RUN apk add nginx           # add a layer with the web server
+COPY site/ /var/www/        # add a layer with the static files
+CMD ["nginx", "-g", "daemon off;"]   # what runs when the container starts
+\end{verbatim}
 
 \subsection{Images, containers, registries, and layers}
 
@@ -201,10 +243,26 @@ for supply chain risk: the user must trust the code that comes from a third part
 The image layers are read-only. A container adds one writable (r/w) container layer on
 top of them.
 
+The layers make images cheap to store and to distribute. If ten images start from the
+same base layer, the base is stored once on the disk and downloaded once. A new
+version of an application changes only the top layers, so only those travel over the
+network. When a container modifies a file that belongs to a lower layer, the file is
+first copied into the writable layer and changed there (copy on write). The image
+stays unchanged, and every container started from it begins in the same state.
+
+This has an important consequence for data. The writable layer disappears when the
+container is removed. A container that must keep data (a database, uploaded files)
+needs a volume: a directory outside the container, on the host or on network storage,
+that is mounted inside it. The container is disposable, and the data is not.
+Networking also has a default model: each container gets a private address behind a
+virtual bridge on the host, and ports are published to the outside explicitly.
+
 \subsection{Container management}
 
 The Docker command line interface (CLI) is good for a developer. It does not suit
-production. Manual management needs a login to each host and a start command on each
+production. A real service has dozens or hundreds of containers on many hosts, and
+somebody has to decide where each container runs, restart it when it dies, spread
+the traffic, and roll out new versions without downtime. Manual management needs a login to each host and a start command on each
 host:
 
 \begin{verbatim}
@@ -228,10 +286,18 @@ $ kubectl scale deployment <name> --replicas=3
 The orchestrator provides load balancing, health checks, log aggregation and access, and
 a developer API for the containers.
 
+The command above does not start three containers. It declares that three should
+exist. This is the main idea of orchestration: the administrator describes the desired
+state, and the system works continuously to make the real state equal to it.
+
 \subsection{Kubernetes}
 
-Kubernetes (K8s) is a container manager. The architecture has a master and several
-nodes. The master runs the API server, the scheduler, the controller manager, and etcd.
+Kubernetes (K8s) is a container manager. Its design rests on the declarative model and
+on control loops. Each controller repeatedly compares the desired state (stored in
+etcd) with the observed state and takes action on the difference: a pod disappeared,
+so start another; a node is down, so reschedule its pods elsewhere. Because of this the
+cluster heals itself without a human giving commands. The architecture has a master and several
+nodes. The master (control plane) runs the API server, the scheduler, the controller manager, and etcd.
 Each node has the infrastructure, an OS, a container runtime, the kubelet, the
 kube-proxy, and its containers (C1, C2, and so on). An overlay network (for example
 Flannel, OpenVSwitch, or Weave) connects the containers. A physical network connects the
@@ -243,7 +309,7 @@ The application has three tiers: a web front end, an API back end, and a databas
 database stays outside Kubernetes for now. The user builds images for the front end and
 the back end, for example with Dockerfiles and \texttt{docker build}. The application
 already runs in a local environment, for example with Docker Compose. The deployment on
-Kubernetes has these goals:
+Kubernetes has these goals, and each goal is a statement of desired state:
 
 \begin{enumerate}
       \item run 5 containers with the image \texttt{atseashop/api:v1.3};
@@ -272,7 +338,14 @@ A load balancer spreads requests across several servers. The strategies are:
       \item First: fills one server first, and then starts to fill the next.
 \end{itemize}
 
-Two questions are open for discussion. The first is the difference between L4 and L7
+The right strategy depends on the work. Round-robin is fine when all requests cost
+about the same. When some connections last much longer than others (for example
+uploads or streaming), leastconn avoids piling long requests on one server.
+Source-based and header-based selection give stickiness, which matters when the server
+keeps session data in memory. A better solution is to keep the session in a shared
+store, so that any server can handle any request, but this is not always possible.
+
+Two questions are worth understanding. The first is the difference between L4 and L7
 load balancing and proxying. An L4 balancer decides from transport-layer data (IP
 addresses and ports). An L7 balancer decides from application-layer data (for example
 URI and headers). L7 is more flexible, but it needs more processing. The second
@@ -310,6 +383,10 @@ solution.
             server. This is a quick return to the previous state.
 \end{itemize}
 
+The cost of blue/green is that two full environments must exist during the change,
+and a database that both versions use must stay compatible with both. Its advantage is
+that the switch and the rollback are almost instantaneous.
+
 \subsubsection{Canary deployment}
 
 \begin{itemize}
@@ -321,6 +398,13 @@ solution.
       \item Steps: the number of users sent to the new version grows gradually. For
             example: canary-25, canary-50, canary-75, stable.
 \end{itemize}
+
+The name comes from the canary in the coal mine: if the new version is bad, only a
+small fraction of the users is harmed, and the rollout stops. Unlike blue/green, it
+uses few extra resources and tests the version with real traffic, but the rollout
+takes longer and two versions are live at the same time. The default Kubernetes
+rolling update is similar in spirit, replacing the pods a few at a time while the
+service continues.
 
 \subsubsection{Hardware abstraction}
 
@@ -356,21 +440,33 @@ container runtime (here Docker) runs the containers inside the pods.
 
 \subsubsection{Services}
 
-Pods get new IP addresses when they restart. A service gives a group of pods one stable IP
-address. In the example, the frontend service has IP \texttt{1.1.1.1}. It sends traffic
-to three pods: POD1 (\texttt{2.1.1.1}), POD2 (\texttt{2.1.1.2}), and POD3
-(\texttt{2.1.1.3}). The backend service has IP \texttt{1.1.1.2} and sends traffic to one
-pod (\texttt{2.1.1.4}).
+Pods get new IP addresses when they restart, and they can be created and destroyed at
+any time. Other components cannot depend on the address of a particular pod. A service
+gives a group of pods one stable IP address and a stable name inside the cluster. The
+group is chosen by labels, so any pod with the matching label is part of it. A client
+talks to the service, and Kubernetes spreads the connections among the pods that are
+currently healthy. For example, a frontend service with the address \texttt{1.1.1.1}
+can send traffic to three pods with the addresses \texttt{2.1.1.1}, \texttt{2.1.1.2},
+and \texttt{2.1.1.3}. If one of the pods is replaced, the service address does not
+change. This is the same idea as a load balancer in front of servers, built into the
+cluster. To receive traffic from outside the cluster, a service can be exposed through
+a cloud load balancer or an Ingress, which routes HTTP requests by host name and path.
 
 \subsubsection{Deployment controller}
 
-A deployment controller keeps the number of pods at the value in the specification. The
-example application has the label \texttt{app: televendcloud}. With
-\texttt{replicas: 1}, the controller starts one pod with one container on one node
-(NODE 1). With
-\texttt{replicas: 3}, three pods run, normally one on each of NODE 1, NODE 2, and NODE 3.
-If a node fails (NODE 3 in the example), the controller starts a new pod on a healthy
-node. NODE 2 then runs two pods, and the application keeps three replicas.
+A deployment controller keeps the number of pods at the value in the specification. If
+the specification says \texttt{replicas: 1}, the controller starts one pod on one node.
+With \texttt{replicas: 3}, three pods run, normally one on each of three nodes. If a
+node fails, the controller notices that only two pods exist and starts a new pod on a
+healthy node. That node then runs two pods, and the application keeps three replicas.
+The same mechanism handles updates: to change the image version, the administrator
+edits the specification, and the controller creates pods with the new version while it
+removes the old ones step by step.
+
+The scheduler decides which node receives a new pod. It looks at the CPU and memory
+that the pod requests, the free capacity of each node, and any constraints (for
+example, a pod that needs a node with a GPU). This is the mechanism that lets many
+containers share a pool of machines at a high occupancy.
 
 \subsection{Other container managers}
 

@@ -8,6 +8,11 @@ protocol. The Bluetooth Special Interest Group (SIG) designed it. Bluetooth repl
 the cables between many types of device, such as mobile phones with headsets and heart
 monitors with medical equipment. The devices communicate without a direct line of sight.
 
+The design problem differs from the WLAN case. A WLAN links computers to a network and
+tries to give high throughput over tens of metres. A PAN links the objects around one
+person, so the priorities are low cost, low power, tiny devices, and connections that
+set up with little user effort. The throughput is secondary.
+
 \subsection{Classic Bluetooth}
 
 This subsection describes the original Bluetooth technology. It starts with the idea,
@@ -22,7 +27,8 @@ properties:
 \begin{itemize}
       \item Use: it connects computers and peripherals, handheld devices, Personal Digital
             Assistants (PDAs), and cell phones. It replaces older technologies such as the
-            Infrared Data Association (IrDA) link;
+            Infrared Data Association (IrDA) link, which needed line of sight and
+            alignment, and serial cables;
       \item Cost: the chips are embedded in the devices and are very cheap;
       \item Spectrum: it uses the license-free Industrial, Scientific, and Medical (ISM)
             band at $2.45\,\mathrm{GHz}$;
@@ -30,45 +36,38 @@ properties:
       \item Traffic: it supports voice and data transmission.
 \end{itemize}
 
-\subsubsection{History and the Bluetooth SIG}
-
-The history of Bluetooth has these steps:
-
-\begin{itemize}
-      \item 1994: Ericsson starts the project ``MC-link'' to connect peripherals;
-      \item The project receives the name Bluetooth. This honours Harald Bl\aa tand Gormsen,
-            an old king of Denmark;
-      \item 1998: the Bluetooth SIG is founded;
-      \item 2001: the first consumer products for the mass market appear. Specification
-            version 1.1 is released;
-      \item 2005: the production reaches 5 million chips per week.
-\end{itemize}
-
-The Bluetooth SIG is an industry-led organisation. Its original founding members are
-Ericsson, Intel, IBM, Nokia, and Toshiba. Today it has more than 35000 members, mostly
-companies. It provides the common specifications and the certification of products.
+Bluetooth was created in the 1990s by Ericsson, to connect phones and peripherals, and
+the SIG (Ericsson, Intel, IBM, Nokia, and Toshiba as founders) was created in 1998 so
+that devices from different makers would interoperate. The SIG publishes the
+specifications and certifies products. The name comes from a Danish king who united
+tribes, an image of unifying devices.
 
 \subsubsection{Main characteristics}
 
 \begin{itemize}
-      \item Radio: the $2.4\,\mathrm{GHz}$ ISM band with 79 Radio Frequency (RF) channels. The
-            carrier spacing is $1\,\mathrm{MHz}$. Channel 0 is at $2402\,\mathrm{MHz}$ and
-            channel 78 is at $2480\,\mathrm{MHz}$;
-      \item Modulation: Gaussian Frequency Shift Keying (GFSK). The transmit power is from
-            $1\,\mathrm{mW}$ up to $100\,\mathrm{mW}$;
+      \item Radio: the $2.4\,\mathrm{GHz}$ ISM band divided into 79 channels of
+            $1\,\mathrm{MHz}$;
+      \item Modulation: Gaussian Frequency Shift Keying (GFSK), a simple and cheap
+            modulation. The transmit power ranges from $1\,\mathrm{mW}$ to
+            $100\,\mathrm{mW}$, with the lower end most common;
       \item Frequency Hopping Spread Spectrum (FHSS): the transceivers change the frequency
-            1600 times per second (1600 hops/s). A master device determines the hopping
+            1600 times per second. A master device determines the hopping
             sequence, and the sequence looks random (pseudo random);
       \item Time Division Duplex (TDD): sending and receiving use different time slots;
-      \item Voice link: Synchronous Connection Oriented (SCO). It uses Forward Error
-            Correction (FEC) and has no retransmission. It is full duplex at
-            $64\,\mathrm{kbit/s}$, point-to-point, and circuit-switched;
+      \item Voice link: Synchronous Connection Oriented (SCO). It is a circuit-like
+            link with reserved slots, at $64\,\mathrm{kbit/s}$ in both directions, and
+            with no retransmission;
       \item Data link: Asynchronous Connection Less (ACL). It uses acknowledgments and is
-            point-to-multipoint and packet-switched. The rate is up to
-            $433.9\,\mathrm{kbit/s}$ symmetric, or $723.2$ and $57.6\,\mathrm{kbit/s}$
-            asymmetric;
+            packet-switched;
       \item Topology: overlapping piconets (stars) form a scatternet.
 \end{itemize}
+
+The choice of frequency hopping answers the main problem of the ISM band, that
+many devices share it. Hopping 1600 times per second means that interference on one
+channel only damages the packets that happen to be sent on it. Those packets are
+simply sent again on a different channel. Also, two piconets in the same room use
+different hop sequences, so they collide only now and then, with no need for
+coordination between them.
 
 \subsubsection{Piconet}
 
@@ -79,317 +78,193 @@ A piconet is a collection of devices that connect in an ad hoc way:
             life of the piconet;
       \item The master determines the hopping pattern. The slaves must synchronise to it.
             Participation in a piconet means synchronisation to its hopping sequence;
-      \item Each piconet has a unique hopping pattern. This keeps the piconets apart. Two
-            piconets in the same place then rarely use the same frequency at the same time;
-      \item A piconet has one master and up to 7 simultaneous active slaves;
+      \item Each piconet has a unique hopping pattern. This keeps the piconets apart;
+      \item A piconet has one master and up to 7 simultaneous active slaves, because an
+            active member address has only 3 bits (the value 0 is reserved for broadcast);
       \item More than 200 other devices can be parked. A parked device stays synchronised
-            and listens sometimes to broadcasts, but it is not active;
+            and listens sometimes to broadcasts, but it is not active. It gives up its
+            3-bit address and keeps an 8-bit parked address, so many devices can wait
+            cheaply, and the master can bring one back when needed;
       \item A device in standby is in the initial state. It is not synchronised.
 \end{itemize}
 
 \subsubsection{Forming a piconet}
 
-All devices in a piconet hop together:
+All devices in a piconet hop together. They agree on the hop sequence because both
+parameters come from the master:
 
 \begin{enumerate}
-      \item The master gives its clock and its device ID to the slaves;
-      \item The hopping pattern comes from the device ID of the master. This ID has 48 bits
-            and is unique in the world;
-      \item The phase in the hopping pattern comes from the clock of the master.
+      \item The hopping pattern comes from the device address of the master. This address has
+            48 bits and is unique in the world, so different masters have different
+            patterns;
+      \item The phase in the hopping pattern (where in the sequence the piconet is at this
+            moment) comes from the clock of the master. A slave adds an offset to its own
+            clock so that it matches the master clock.
 \end{enumerate}
 
-Two address types identify the members:
-
-\begin{itemize}
-      \item Active Member Address (AMA): 3 bits, for the active slaves (up to 7);
-      \item Parked Member Address (PMA): 8 bits, for the parked devices.
-\end{itemize}
+Before this can happen, the devices must find each other. A device that wants to be found
+listens in inquiry scan state. The device that searches sends inquiry packets on many
+frequencies and gets replies with the address and clock of the responders. Then it pages
+a chosen device, using that device address and an estimate of its clock, to create the
+connection. This discovery is slow, since the two sides do not yet share a hopping pattern,
+which is one of the motivations for the simpler discovery of BLE.
 
 \subsubsection{Scatternet}
 
-A scatternet links several piconets in the same area. The piconets share a common master
-or slave device. A device can be a slave in one piconet and the master in another. A
-shared device communicates between the piconets. It jumps back and forth between them.
-Each piconet has a capacity of about $720\,\mathrm{kbit/s}$.
+A scatternet links several piconets in the same area. A device can be a slave in one
+piconet and the master in another, or a slave in both. A shared device communicates
+between the piconets by jumping back and forth between them. Because it can follow only
+one hopping pattern at a time, it is a bridge with limited capacity, and it must split
+its time. Each piconet has its own capacity of the order of $1\,\mathrm{Mbit/s}$, so a
+scatternet gives more total capacity but not a larger single piconet.
 
 \subsubsection{Layers}
 
 \begin{itemize}
-      \item Radio layer: $2.4\,\mathrm{GHz}$ with 79 channels of $1\,\mathrm{MHz}$. The typical
-            range is up to $10\,\mathrm{m}$. It uses FHSS and GFSK;
+      \item Radio layer: sends and receives the signal with FHSS and GFSK. The typical
+            range is about $10\,\mathrm{m}$, enough for personal use and small enough to
+            save power and reduce interference;
       \item Baseband layer: it uses Time Division Multiple Access (TDMA) with time slots of
-            $625\,\mu\mathrm{s}$. A station can get a maximum of 5 continuous slots;
-      \item Logical Link Control and Adaptation Protocol (L2CAP): it gives multiplexing,
-            segmentation and reassembly, QoS, and group management (multicast).
+            $625\,\mu\mathrm{s}$ (one hop). It handles the packets, the timing, the
+            error control, and the link types;
+      \item Logical Link Control and Adaptation Protocol (L2CAP): it gives multiplexing
+            (several higher-layer protocols share one link), segmentation and reassembly
+            (large higher-layer packets are cut to fit baseband packets), QoS, and group
+            management (multicast).
 \end{itemize}
 
-\subsubsection{Frequency selection}
+\subsubsection{Medium access and frequency selection}
+
+Bluetooth does not use random access like Wi-Fi. The master controls the medium by
+polling. This is possible because the piconet is small and there is a central node. The master
+sends in the even slots, and a slave can answer only in the slot that follows a packet
+addressed to it. As a result there are no collisions inside a piconet, and a slave
+that has nothing to say can sleep, but all communication between two slaves
+goes through the master.
 
 During data transmission, each slot normally uses a new frequency of the hopping
-sequence. The master tells the slaves the frequency
-for the data. The master sends in the even slots and the slaves answer in the odd
-slots. A packet can have these sizes:
-
-\begin{itemize}
-      \item 1 slot: this is the default size. The frequency changes in each slot;
-      \item 3 slots or 5 slots: they give higher data rates. The frequency stays the same for
-            the whole packet. The hop sequence continues as if the hops took place. For
-            example, a master packet of 3 slots on frequency $f_k$ is followed by the slave
-            packet on $f_{k+3}$. A slave packet of 5 slots on $f_{k+1}$ is followed by the
-            master packet on $f_{k+6}$.
-\end{itemize}
-
-Only the odd sizes (1, 3, 5) exist. With an odd size, the next packet starts in a slot of
-the other parity. The master then always starts in an even slot and the slave always
-starts in an odd slot.
+sequence. A packet can last 1, 3, or 5 slots. Longer packets carry more data per
+header and per switching gap, so they give higher throughput on a clean channel. They
+cost more if the channel is bad, because more data has to be sent again, and they use
+the same frequency for the entire packet. The hop sequence continues as if the hops
+had taken place, so the master and the slave stay in step. For example, a master
+packet of 3 slots on $f_k$ is followed by the slave packet on $f_{k+3}$. Only odd sizes
+exist, so that the master always starts in an even slot and the slave always starts in
+an odd slot.
 
 \subsubsection{Packet structure}
 
 A packet has three parts: the access code, the packet header, and the payload.
 
-\begin{center}
-\small
-\begin{tabular}{@{}lp{2.4cm}p{5.6cm}@{}}
-\toprule
-Part & Size (bits) & Content \\
-\midrule
-Access code & 68 (72) & Channel and device access, for example derived from the master;
-it gives the timing and frequency synchronisation \\
-Packet header & 54 (3 $\times$ 18) & Control information \\
-Payload & 0 to 2745 & User data \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The access code has a 4-bit preamble, a 64-bit synchronisation word, and an optional 4-bit
-trailer (hence 68 or 72 bits). The 18-bit header is sent three times. It has these fields
-(size in bits):
-
 \begin{itemize}
-      \item AM address (3): the active member address. The value for broadcast and the 7 slaves
-            fit in 3 bits;
-      \item Type (4): the packet type, and the link type;
-      \item Flow (1): flow control;
-      \item ARQN (1): the acknowledgment bit of the alternating bit Automatic Repeat reQuest
-            (ARQ);
-      \item SEQN (1): the sequence bit of the alternating bit scheme;
-      \item Header Error Check, HEC (8): the checksum of the header.
+      \item Access code: identifies the piconet (it is derived from the master address) and
+            gives timing and frequency synchronisation, so that devices ignore the
+            packets of other piconets;
+      \item Packet header: control information, protected by sending it three times
+            (a very simple error correction by repetition), because a damaged header
+            makes the whole packet useless. It has the active member address, the packet
+            type, a flow control bit, and an acknowledgment bit (ARQN) and a sequence
+            bit (SEQN) for retransmission, and a header checksum;
+      \item Payload: the user data, up to a few hundred bytes.
 \end{itemize}
 
-\subsubsection{SCO payload types}
-
-The base size of an SCO payload is 30 bytes. The HV types carry voice only. The DV type
-carries data and voice.
-
-\begin{center}
-\small
-\begin{tabular}{@{}lp{9cm}@{}}
-\toprule
-Type & Payload \\
-\midrule
-HV1 & 10 bytes of audio and 20 bytes of FEC (rate 1/3) \\
-HV2 & 20 bytes of audio and 10 bytes of FEC (rate 2/3) \\
-HV3 & 30 bytes of audio, no FEC \\
-DV & 10 bytes of audio; 1 byte of header; 0 to 9 bytes of data with 2/3 FEC; 2 bytes of
-CRC \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The HV types give ``High quality Voice'' at $64\,\mathrm{kbit/s}$ with different error
-correction settings. The packet rate compensates for the FEC overhead, so all types give
-$64\,\mathrm{kbit/s}$. An HV1 packet is sent every 2 slots, an HV2 packet every 4 slots,
-and an HV3 packet every 6 slots. For example, HV3 carries 30 bytes in every
-$3.75\,\mathrm{ms}$, which is $64\,\mathrm{kbit/s}$.
-
-\subsubsection{ACL payload types}
-
-The base size of an ACL payload is 343 bytes: a header of 1 or 2 bytes, a payload of 0 to
-339 bytes, and a 2-byte CRC. The DM types (Data Medium rate) use 2/3 FEC. The DH types
-(Data High rate) have no FEC. The number is the number of slots.
-
-\begin{center}
-\small
-\begin{tabular}{@{}lccl@{}}
-\toprule
-Type & Header (bytes) & Payload (bytes) & Protection \\
-\midrule
-DM1 & 1 & 0 to 17 & 2/3 FEC, CRC \\
-DH1 & 1 & 0 to 27 & CRC \\
-DM3 & 2 & 0 to 121 & 2/3 FEC, CRC \\
-DH3 & 2 & 0 to 183 & CRC \\
-DM5 & 2 & 0 to 224 & 2/3 FEC, CRC \\
-DH5 & 2 & 0 to 339 & CRC \\
-AUX1 & 1 & 0 to 29 & none \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\subsubsection{Data rates}
-
-The table gives the user payload and the maximum rates. The forward direction is from
-the master to the slave. The reverse direction is from the slave to the master. ``Sym.''
-is the symmetric maximum rate. ``Fwd / rev'' gives the forward and reverse rates. In the
-DV row, ``D'' marks the data part. The voice part has $64.0\,\mathrm{kbit/s}$ and the
-data part has $57.6\,\mathrm{kbit/s}$.
-
-\begin{center}
-\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}llccccrr@{}}
-\toprule
-Link & Type & Head. & Payload & FEC & CRC & Sym. & Fwd / rev \\
- & & (byte) & (byte) & & & (kbit/s) & (kbit/s) \\
-\midrule
-ACL 1 slot & DM1 & 1 & 0 to 17 & 2/3 & yes & 108.8 & 108.8 / 108.8 \\
-ACL 1 slot & DH1 & 1 & 0 to 27 & no & yes & 172.8 & 172.8 / 172.8 \\
-ACL 3 slots & DM3 & 2 & 0 to 121 & 2/3 & yes & 258.1 & 387.2 / 54.4 \\
-ACL 3 slots & DH3 & 2 & 0 to 183 & no & yes & 390.4 & 585.6 / 86.4 \\
-ACL 5 slots & DM5 & 2 & 0 to 224 & 2/3 & yes & 286.7 & 477.8 / 36.3 \\
-ACL 5 slots & DH5 & 2 & 0 to 339 & no & yes & 433.9 & 723.2 / 57.6 \\
-ACL & AUX1 & 1 & 0 to 29 & no & no & 185.6 & 185.6 / 185.6 \\
-SCO & HV1 & n/a & 10 & 1/3 & no & 64.0 & \\
-SCO & HV2 & n/a & 20 & 2/3 & no & 64.0 & \\
-SCO & HV3 & n/a & 30 & no & no & 64.0 & \\
-SCO & DV & 1 (D) & 10 + (0 to 9) D & 2/3 D & yes D & 64.0 + 57.6 D & \\
-\bottomrule
-\end{tabular}
-\end{center}
+The acknowledgment travels in the header of the next packet in the opposite direction,
+so it needs no packet of its own. The ARQ scheme only needs one bit of each kind: the
+sender alternates the SEQN bit for each new packet, so a retransmission can be told from
+a new packet, and the receiver says in ARQN whether the last one was received.
 
 \subsubsection{Link types}
 
-The master controls the medium with polling-based TDD. The master starts every exchange
-and polls the slaves. A slave answers in the slot after the packet that it receives from
-the master.
+Bluetooth offers two types of link, because voice and data have opposite needs.
 
 \begin{itemize}
-      \item SCO (voice): the master assigns single-slot packets at a fixed period. The link is
-            $64\,\mathrm{kbit/s}$ full duplex and point-to-point;
-      \item ACL (data): the packets have a variable size (1, 3, or 5 slots). The bandwidth is
-            asymmetric and the link is point-to-multipoint.
+      \item SCO (voice): the master reserves slots at a fixed period. This is a circuit:
+            the delay is constant and the rate is fixed at $64\,\mathrm{kbit/s}$
+            in both directions, point-to-point. A lost voice packet is not retransmitted,
+            since a late packet is useless in a conversation. Different packet types
+            (HV1, HV2, HV3) trade error correction against the use of the slots. HV1 has
+            a lot of FEC and uses all the slots, while HV3 has no FEC and leaves most of
+            the slots free for data. The voice rate stays the same in all of them;
+      \item ACL (data): packets with variable size (1, 3, or 5 slots), sent on request in
+            the free slots, with retransmission. The link is point-to-multipoint
+            and packet-switched. Packet types with FEC (DM) give robustness and types without
+            it (DH) give a higher throughput. The maximum rate of the basic
+            version is about $720\,\mathrm{kbit/s}$ in one direction, when one direction
+            has 5-slot packets and the other direction uses only short acknowledgment
+            packets. That is why it is called asymmetric.
 \end{itemize}
 
-In the example of the slide, the master sends SCO packets to slave 1 in every 6 slots,
-on frequencies $f_0$, $f_6$, $f_{12}$, and $f_{18}$. Slave 1 answers on $f_1$, $f_7$,
-$f_{13}$, and $f_{19}$. In the free slots the master sends ACL packets. Slave 2 receives
-a 1-slot packet on $f_4$ and answers on $f_5$. Slave 1 receives a packet on $f_8$ and
-answers on $f_9$. Slave 2 receives a 3-slot packet on $f_{14}$ and answers with a 1-slot
-packet on $f_{17}$. Then slave 2 receives a 1-slot packet on $f_{20}$ and answers with a
-3-slot packet on $f_{21}$.
+An example: the master sends SCO packets to slave 1 every 6 slots, and in the free
+slots it sends ACL packets to the slaves, which answer in the next slot. The SCO
+traffic keeps its rhythm, and the data fills the gaps.
 
 \subsubsection{Robustness}
 
 Bluetooth has three mechanisms against errors:
 
 \begin{itemize}
-      \item Slow frequency hopping: the master determines the pattern. It protects against
-            interference on some frequencies and separates the piconet from other piconets;
+      \item Frequency hopping: it protects against interference on some frequencies, and
+            separates the piconet from other piconets;
       \item Retransmission: only ACL uses it, and it is very fast. SCO does not use it,
             because a voice packet that arrives late is useless. It is fast because the
             receiver sends the acknowledgment (\texttt{ACK}) or the negative acknowledgment
             (\texttt{NAK}) in the header of its next packet, one slot later;
-      \item Forward error correction: SCO and ACL use it.
+      \item Forward error correction: redundant bits let the receiver fix some errors
+            without asking for a retransmission. It costs capacity all the time, even
+            when there are no errors, but gives no delay. It suits voice, and ACL
+            packets on poor channels.
 \end{itemize}
 
-In the example of the slide, an error occurs in the payload of a packet. The receiver
-sets a \texttt{NAK} in the next packet that it sends. The sender then sends the same
+For example, when an error occurs in the payload of a packet, the receiver sets a
+\texttt{NAK} in the next packet that it sends, and the sender then sends the same
 packet again.
 
 \subsection{Bluetooth versions}
 
+The versions of classic Bluetooth fixed problems and added features. The details of
+the numbers are less important than the reasons:
+
 \begin{itemize}
-      \item Bluetooth 1.1 (IEEE standard 802.15.1-2002): the first stable commercial standard;
-      \item Bluetooth 1.2 (IEEE 802.15.1-2005): it adds extended SCO (eSCO), with higher and
-            variable bit rates and retransmission for SCO. It also adds Adaptive Frequency
-            Hopping (AFH) to avoid interference;
-      \item Bluetooth 2.0 + EDR (2004, no more IEEE): the Enhanced Data Rate (EDR) is
-            $3.0\,\mathrm{Mbit/s}$ for ACL and eSCO. The power consumption is lower because
-            the duty cycle is shorter;
-      \item Bluetooth 2.1 + EDR (2007): better pairing support, for example with Near-Field
-            Communication (NFC), and improved security;
-      \item Bluetooth 3.0 + HS (High Speed, 2009): speeds up to $24\,\mathrm{Mbit/s}$, but not
-            over the Bluetooth link. The Bluetooth link negotiates and establishes the
-            connection. A collocated 802.11 link carries the high rate traffic;
-      \item Bluetooth 4.0: it combines Classic Bluetooth, Bluetooth High Speed, and Bluetooth
-            Low Energy.
+      \item Bluetooth 1.1 and 1.2: the first stable standard (also IEEE 802.15.1). Version
+            1.2 added Adaptive Frequency Hopping (AFH), in which the devices detect the
+            channels that have interference (for example, a busy Wi-Fi channel) and remove
+            them from the hop sequence, so that Bluetooth and Wi-Fi coexist in the same
+            band. It also added extended SCO (eSCO) with retransmission for voice;
+      \item Bluetooth 2.0 + EDR: Enhanced Data Rate, about $2$ to $3\,\mathrm{Mbit/s}$,
+            with a denser modulation for the payload. Sending data faster also means a
+            shorter time on the air, so the power consumption is lower;
+      \item Bluetooth 2.1: easier and safer pairing. The user no longer has to type a PIN
+            in many cases;
+      \item Bluetooth 3.0 + HS: the high rate does not come from Bluetooth itself. Bluetooth
+            sets up the connection and then a collocated 802.11 radio carries the data.
+            It shows that the Bluetooth radio was not a good candidate for high rates, and
+            it was little used;
+      \item Bluetooth 4.0: it combines classic Bluetooth, High Speed, and Bluetooth Low
+            Energy. It marks the change of focus to IoT and low-power devices;
+      \item Bluetooth 5 and later: more range and speed for BLE (with a coded, longer-range
+            mode, and a faster mode), better audio (LE Audio), direction finding (Angle of
+            Arrival and Angle of Departure) for accurate indoor positioning, and channel
+            sounding for secure distance measurement.
 \end{itemize}
 
-The tables below summarise the versions. The first table has the transmission rates of
-the early versions. The rate of 2.0 + EDR is $2.1\,\mathrm{Mbit/s}$ in the table. The text
-above gives the raw EDR rate of $3.0\,\mathrm{Mbit/s}$. The value
-of $2.1\,\mathrm{Mbit/s}$ is the usable rate of EDR.
-
-\begin{center}
-\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{2.6cm}cccccc@{}}
-\toprule
-Specification & 1.1 & 1.2 & 2.0 + EDR & 2.1 + EDR & 3.0 + HS & 4.0 \\
-\midrule
-Adopted & 2002 & 2005 & 2004 & 2007 & 2009 & 2010 \\
-Transmission rate & 723.1 kbps & 723.1 kbps & 2.1 Mbps & 3 Mbps & 24 Mbps &
-25 Mbps \\
-Standard PAN range & 10 m & 10 m & 10 m & 10 m & 10 m & 50 m \\
-Improved pairing (no PIN) & & & & yes & yes & yes \\
-Improved security & & yes & yes & yes & yes & yes \\
-NFC support & & & yes & yes & yes & yes \\
-Voice dialing & yes & yes & yes & yes & yes & yes \\
-Call mute & yes & yes & yes & yes & yes & yes \\
-Last-number redial & yes & yes & yes & yes & yes & yes \\
-Fast transmission speeds & & & yes & yes & yes & yes \\
-Lower power consumption & & & yes & yes & yes & yes \\
-Bluetooth Low Energy & & & & & & yes \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The second table has the maximum rates and the theoretical ranges of all versions. The
-slide highlights the Low Energy column. The LE rate grows from $1\,\mathrm{Mbit/s}$ to
-$3\,\mathrm{Mbit/s}$, and the range grows from $60\,\mathrm{m}$ to $300\,\mathrm{m}$.
-
-\begin{center}
-\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{1.2cm}p{1.4cm}p{1.9cm}p{1.3cm}p{1cm}p{3.6cm}@{}}
-\toprule
-Version & Year & Classic & Low Energy & Range & Features \\
-\midrule
-1.0 & 1999 & 723 kbit/s & N/A & 10 m & Basic Rate (BR) mode, to replace the RS-232 serial
-connection \\
-2.0 + EDR & 2004 & 2.1 Mbit/s & N/A & 10 m & EDR: higher speed, full-duplex support \\
-3.0 + HS & 2009 & 24 Mbit/s (high speed mode only) & N/A & 10 m & High Speed (HS) mode,
-with Wi-Fi technology \\
-4.0 to 4.2 & 2010, 2013, 2014 & 3 Mbit/s & 1 Mbit/s & 60 m & Low Energy (LE), optimised
-for the Internet of Things (IoT) \\
-5.0 & 2016 & 50 Mbit/s & 2 Mbit/s & 240 m & More speed and range, indoor positioning \\
-5.1 & 2019 & 50 Mbit/s & 2 Mbit/s & 240 m & Angle of Arrival (AoA) and Angle of
-Departure (AoD), for a better position accuracy \\
-5.2 & 2020 & 50 Mbit/s & 2 Mbit/s & 240 m & Better audio, LE Audio \\
-5.3 & 2021 & 50 Mbit/s & 2 Mbit/s & 240 m & Better transmission efficiency, stable
-connection security \\
-5.4 & 2023 & 50 Mbit/s & 2 Mbit/s & 240 m & Better transmission features and device
-interaction \\
-6.0 & 2024 & unknown & 3 Mbit/s & 300 m & Bluetooth Channel Sounding, for secure,
-fine-grained ranging \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The two tables disagree on the range and rate of version 4.0. The first table lists 25
-Mbit/s and 50 m. The second lists 3 Mbit/s (Classic), 1 Mbit/s (LE), and 60 m. The
-slides do not explain the difference.
+The pattern is that classic Bluetooth is an audio and data cable replacement, and
+most of the later innovation happens in BLE, which changes the goals.
 
 \subsection{Energy consumption}
 
 Traditional Bluetooth is connection-oriented. A device keeps the link even when no data
-flow. Other facts about its energy use:
+flow, and must keep following the hopping sequence, so the radio wakes up at regular
+intervals to stay synchronised. Other facts about its energy use:
 
 \begin{itemize}
-      \item Sniff modes let the devices sleep. This reduces the power consumption and gives
-            months of battery life. For example, a device wakes up every $100\,\mathrm{ms}$;
+      \item Sniff modes let the devices sleep and wake up only at agreed intervals, for example
+            every $100\,\mathrm{ms}$. This reduces the power consumption and gives months
+            of battery life for some devices;
       \item The peak transmit current is typically about $25\,\mathrm{mA}$;
-      \item Traditional Bluetooth uses less power than other radio standards. But it is still
-            not low enough for coin cells and energy harvesting applications.
+      \item Traditional Bluetooth uses less power than Wi-Fi, but it is still
+            not low enough for coin cells and energy harvesting applications. A sensor that
+            sends a few bytes per minute needs a much lighter protocol: this
+            is the origin of BLE.
 \end{itemize}
 
 \subsection{Bluetooth Low Energy}
@@ -407,162 +282,106 @@ Bluetooth classic, which is also called Basic Rate / Enhanced Data Rate (BR/EDR)
 these goals:
 
 \begin{itemize}
-      \item ultra low power, with coin cell battery use cases;
-      \item peak current below $20\,\mathrm{mA}$;
-      \item average current below $5\,\mu\mathrm{A}$;
+      \item ultra low power, with coin cell battery use cases, with a peak current below
+            $20\,\mathrm{mA}$ and an average current of a few microamperes;
       \item lower cost;
       \item use in healthcare, fitness, security, and entertainment devices.
 \end{itemize}
 
-\subsubsection{Short range wireless application areas}
-
-The table shows which technology fits which kind of traffic. ``State'' means data with
-low bandwidth and low latency. The technologies on the low power side are Bluetooth Low
-Energy, ZigBee, and ANT.
-
-\begin{center}
-\small
-\begin{tabular}{@{}lccccc@{}}
-\toprule
-Technology & Voice & Data & Audio & Video & State \\
-\midrule
-Bluetooth ACL / HS & & yes & yes & & \\
-Bluetooth SCO / eSCO & yes & & & & \\
-Bluetooth Low Energy & & & & & yes \\
-Wi-Fi & (VoIP) & yes & yes & yes & \\
-Wi-Fi Direct (peer to peer) & yes & yes & yes & & \\
-ZigBee & & & & & yes \\
-ANT & & & & & yes \\
-\bottomrule
-\end{tabular}
-\end{center}
+The key insight is that energy is the product of power and time. A radio uses most of
+its energy when it is on, whether transmitting or listening. The lowest consumption
+comes from keeping the radio off nearly all the time and from making every transaction
+as short as possible. All the design choices of BLE follow from this idea.
 
 \subsubsection{Basic concepts}
 
 BLE optimises everything for the lowest power consumption:
 
 \begin{itemize}
-      \item short packets reduce the peak transmit current;
-      \item short packets reduce the receive time;
-      \item fewer RF channels improve the discovery and connection time;
-      \item the state machine is simple;
-      \item there is a single protocol.
+      \item short packets reduce the peak transmit current and the receive time;
+      \item few RF channels for discovery: a device looks for others on only 3 channels,
+            not 32 as in classic Bluetooth, so connections are made in milliseconds;
+      \item the state machine is simple and there is a single protocol (the attribute
+            protocol), which means less code and less processing;
+      \item the devices sleep between events and wake up in agreed instants.
 \end{itemize}
 
-\subsubsection{Fact sheet}
-
-\begin{center}
-\small
-\begin{tabular}{@{}ll@{}}
-\toprule
-Parameter & Value \\
-\midrule
-Range & about $150\,\mathrm{m}$ in an open field \\
-Output power & about $10\,\mathrm{mW}$ ($10\,\mathrm{dBm}$) \\
-Maximum current & about $15\,\mathrm{mA}$ \\
-Latency & $3\,\mathrm{ms}$ \\
-Topology & star \\
-Connections & more than 2 billion (in theory) \\
-Modulation & GFSK at $2.4\,\mathrm{GHz}$ \\
-Robustness & Adaptive Frequency Hopping, 24-bit CRC \\
-Security & 128-bit AES-CCM \\
-Sleep current & about $1\,\mu\mathrm{A}$ \\
-Modes & broadcast, connection, event data models, reads, writes \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-AES-CCM is the Advanced Encryption Standard (AES) in Counter with CBC-MAC mode.
-
-For BLE, the data throughput is not a meaningful parameter. BLE does not support
-streaming. It has a data rate of $1\,\mathrm{Mbit/s}$, but it is not optimised for file
-transfer. It is designed to send small chunks of data that expose a state.
+BLE is not designed for streaming or file transfer. Its raw rate is about
+$1\,\mathrm{Mbit/s}$, but the useful characteristic is the ability to send small chunks of
+data very cheaply and very quickly, and to go back to sleep. The interesting
+parameters are latency (a few milliseconds to connect and send) and energy per
+transaction, not throughput. The security uses AES encryption, the topology is a star,
+and it uses adaptive frequency hopping and a 24-bit CRC for robustness.
 
 \subsubsection{Exposing state}
 
 A device that exposes state publishes small values. Examples are a temperature of
-$23.2\,^{\circ}\mathrm{C}$, a speed of $60.5\,\mathrm{km/h}$, the time, a boarding gate
-status, an energy value of $3.2\,\mathrm{kWh}$, a play button, and a network
-availability sign. This model has these properties:
+$23.2\,^{\circ}\mathrm{C}$, a speed, the time, the status of a boarding gate, or an
+energy value. This model has these properties:
 
 \begin{itemize}
       \item it is good for small, discrete data transfers;
       \item local events can trigger the data;
-      \item a client can read the data at any time, in a decoupled way, for example with
-            Message Queuing Telemetry Transport (MQTT);
+      \item a client can read the data at any time, in a decoupled way (the sensor does not
+            need to know who reads it);
       \item the interface model is very simple.
 \end{itemize}
 
 \subsubsection{Architecture}
 
-The BLE stack has three blocks. From top to bottom the layers are:
+The BLE stack has a controller and a host, with the Host Controller Interface (HCI) between
+them. The controller contains the radio (physical layer) and the link layer, which
+manage the timing and the packets. The host contains L2CAP, the Attribute Protocol (ATT),
+the Generic Attribute Profile (GATT), the Generic Access Profile (GAP), and the Security
+Manager. Applications are on top. The split allows the controller to be a separate low
+power chip, and the host to run on a phone.
 
-\begin{itemize}
-      \item Applications: the apps;
-      \item Host: the Generic Access Profile (GAP), the Generic Attribute Profile (GATT), the
-            Attribute Protocol (ATT) and the Security Manager (side by side), and L2CAP;
-      \item Host Controller Interface (HCI): the interface between the host and the controller;
-      \item Controller: the Link Layer and the Direct Test Mode (side by side), and the
-            Physical Layer.
-\end{itemize}
+ATT and GATT organise data as a table of attributes. A server (the sensor) has services
+(for example, heart rate) made of characteristics (values such as the heart-rate
+measurement), and a client reads, writes, or subscribes to notifications of changes.
+That is the practical form of ``exposing state''.
 
-\subsubsection{Device modes}
-
-\begin{itemize}
-      \item Dual mode: the device implements Bluetooth BR/EDR and BLE. It can replace any
-            device that uses BR/EDR today;
-      \item Single mode: the device implements only BLE. Some new devices and applications
-            use it, for example IoT devices.
-\end{itemize}
-
-The BR/EDR stack has the Serial Port Profile, the RFCOMM protocol (serial port emulation),
-L2CAP, the Link Manager, and the basic rate RF. The single-mode stack has the Attribute
-Profile, the Attribute Protocol, L2CAP, the Link Layer, and the low energy RF. The
-dual-mode stack has both: the BR/EDR parts and the BLE parts share L2CAP and the RF.
+Devices can be dual mode, with both BR/EDR and BLE, and share the radio and L2CAP, which
+is the case of a phone. They can also be single mode with only BLE, which is the case of a
+small sensor.
 
 \subsubsection{Physical layer}
 
 \begin{itemize}
       \item Band: the $2.4\,\mathrm{GHz}$ ISM band;
-      \item Modulation: GFSK at $1\,\mathrm{Mbit/s}$. The modulation index is larger than in
-            Bluetooth BR. This gives a better range;
-      \item Channels: 40 channels with $2\,\mathrm{MHz}$ spacing;
-      \item Channel types: 3 advertising channels and 37 data channels.
+      \item Modulation: GFSK at $1\,\mathrm{Mbit/s}$, with a larger modulation index than
+            Bluetooth BR, which gives a better range;
+      \item Channels: 40 channels with $2\,\mathrm{MHz}$ spacing, of which 3 are
+            advertising channels and 37 are data channels.
 \end{itemize}
 
-The advertising channels are 37, 38, and 39, at $2402$, $2426$, and $2480\,\mathrm{MHz}$.
-The data channels are 0 to 36, from $2404\,\mathrm{MHz}$ upward. The advertising channels
-do not overlap the Wi-Fi channels 1, 6, and 11. They are placed in the gaps between them.
-With these three Wi-Fi channels in use, 9 data channels are still free of Wi-Fi.
+The three advertising channels are placed in the gaps between the commonly used Wi-Fi
+channels (1, 6, 11), so that advertising is less affected by Wi-Fi, and the discovery
+works even in a busy environment. The data channels use adaptive frequency hopping,
+avoiding bad channels.
 
 \subsubsection{Link layer}
 
-The link layer has six states:
-
-\begin{itemize}
-      \item Standby: the device does not transmit or receive data. It is not connected to any
-            other device;
-      \item Advertiser: the device broadcasts advertisements periodically;
-      \item Scanner: the device looks actively for advertisers;
-      \item Initiator: the device tries to start a connection with another device;
-      \item Master: the device is connected to another device as a master;
-      \item Slave: the device is connected to another device as a slave.
-\end{itemize}
-
-All paths start in standby. The device that advertises goes from standby to advertiser
-and then becomes a slave when a connection starts. The device that scans goes from
-standby to scanner, then to initiator, and then becomes a master. From a connection, the
-device returns to standby.
+The link layer has these states: standby, advertiser, scanner, initiator, and the
+connected states (master and slave). A device that advertises goes from standby to
+advertiser and becomes a slave when a connection starts. A device that scans goes to
+scanner and then initiator and becomes a master. When the connection ends, both go
+back to standby.
 
 \subsubsection{Advertising}
+
+Discovery in BLE is asymmetric. The device that wants to be found (usually a small sensor)
+is the advertiser. It sends a short advertisement packet periodically on the three
+advertising channels. The other device scans, that is, listens on these channels. Because the
+advertiser sleeps between events, and the scanner has more energy (it is often a phone),
+the effort is placed on the device with the larger battery.
 
 A device advertises for these reasons:
 
 \begin{itemize}
-      \item to broadcast promiscuously, to any device;
-      \item to transmit signed data to a previously bonded device;
+      \item to broadcast data to any device, without a connection;
       \item to announce its presence to a device that wants to connect;
-      \item to reconnect asynchronously because of a local event.
+      \item to reconnect to a device that it already knows, because of a local event.
 \end{itemize}
 
 There are four types of advertisement:
@@ -570,160 +389,100 @@ There are four types of advertisement:
 \begin{itemize}
       \item Connectable undirected: any scanner can start a connection with this advertiser;
       \item Connectable directed: only one specific device can start a connection with this
-            advertiser;
-      \item Non-connectable undirected: no device can start a connection. It is mainly for the
-            general broadcast of data, with up to 31 bytes of payload;
+            advertiser. It is used for fast reconnection;
+      \item Non-connectable undirected: no device can start a connection. It is for the
+            general broadcast of data, with a small payload;
       \item Discoverable undirected: any scanner can ask for more information from the
-            advertiser, but no device can start a connection.
+            advertiser (a scan request and a scan response), but no device can start a
+            connection.
 \end{itemize}
 
-An advertising event sends the advertisement packet (\texttt{ADV\_IND}) on channels 37,
-38, and 39 in turn. The gap between two packets is less than $10\,\mathrm{ms}$. A
-scanner can answer with a scan request (\texttt{SCAN\_REQ}) after $150\,\mu\mathrm{s}$. The
-advertiser answers with a scan response (\texttt{SCAN\_RSP}) after $150\,\mu\mathrm{s}$.
-The time between two advertising events is $T_{advEvent}$.
+An advertising event sends the advertisement packet on channels 37, 38, and 39 in turn.
+A scanner that wants more data replies with a scan request, and the advertiser answers
+with a scan response, each after a very short fixed gap (about $150\,\mu\mathrm{s}$).
+The time between two advertising events sets a trade-off. A short interval makes the
+device quick to discover but uses more energy. A long interval saves energy but makes the
+connection slower.
 
 \subsubsection{Data transfer}
 
 When the central device wants to connect, it answers an advertisement with a connection
-request (\texttt{CONNECT\_REQ}) on the same advertising channel. The first connection
-event starts after more than $1.25\,\mathrm{ms}$. In a connection event, the master sends
-a packet on a data channel, and the slave answers after $150\,\mu\mathrm{s}$. After the
-connection is made:
+request on the same advertising channel. That request contains the parameters of the
+connection: the hopping sequence, the interval between connection events, and the
+timing. After this, the two devices leave the advertising channels:
 
 \begin{itemize}
-      \item the master tells the slave the hopping sequence and when to wake up;
-      \item all later transactions use the 37 data channels;
-      \item the transactions can be encrypted;
-      \item both devices can go into deep sleep between transactions.
+      \item they meet only at the agreed instants (connection events), and in between both
+            can go into deep sleep;
+      \item in each connection event, the master sends a packet on a data channel and the
+            slave answers, even with an empty packet if it has no data. This keeps
+            the link alive;
+      \item the slave can skip several events if it has nothing to say (slave latency),
+            which saves more energy;
+      \item all later transactions use the 37 data channels and can be encrypted.
 \end{itemize}
 
-\subsubsection{Link layer connections}
-
-A BLE connection has a very low latency. A full transaction takes less than
-$3\,\mathrm{ms}$:
-
-\begin{enumerate}
-      \item The advertiser sends an advertisement, and the initiator answers with a connect
-            request. Both use the advertising channels;
-      \item The roles change to master and slave. They use the data channels;
-      \item The master sends a poll, and the slave answers with data;
-      \item The master sends an acknowledgment;
-      \item The slave sends a link layer terminate message (\texttt{LL\_TERMINATE\_IND}), and
-            the master acknowledges it.
-\end{enumerate}
-
-The slide gives an example with the time and the radio activity (times in
-$\mu\mathrm{s}$):
-
-\begin{center}
-\small
-\begin{tabular}{@{}rlrl@{}}
-\toprule
-Time & Master transmits & Radio active & Slave transmits \\
-\midrule
-0 & & 176 & \texttt{ADV\_DIRECT\_IND} \\
-326 & \texttt{CONNECT\_REQ} & 352 & \\
-1928 & empty packet & 80 & \\
-2158 & & 144 & ATT handle value indication \\
-2452 & empty packet (acknowledgment) & 80 & \\
-2682 & & 96 & \texttt{LL\_TERMINATE\_IND} \\
-2928 & empty packet (acknowledgment) & 80 & \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The whole exchange takes about $3\,\mathrm{ms}$.
+A complete minimal transaction, from advertisement, through the connection, the transfer
+of one value, to the termination, takes only a few milliseconds. This is why a sensor that
+sends a reading and disconnects uses so little energy.
 
 \subsubsection{Energy per transaction}
 
-The slide estimates the energy of one minimal transaction:
-
-\begin{enumerate}
-      \item The upper bound for a minimal transaction is $3\,\mathrm{ms}$;
-      \item The estimated transmit power is $15\,\mathrm{mW}$. The power amplifier is the main
-            part of it, for 65 nm chips;
-      \item A battery of $1.5\,\mathrm{V}$ gives a current of $10\,\mathrm{mA}$;
-      \item The energy is $0.015\,\mathrm{W} \times 0.003\,\mathrm{s} = 45\,\mu\mathrm{J}$.
-\end{enumerate}
-
-The question is how long a sensor can work on a battery. The example battery is a Lenmar
-WC357, with $1.55\,\mathrm{V}$ and $180\,\mathrm{mAh}$, which costs 2 to 5 US dollars:
-
-\begin{itemize}
-      \item $180\,\mathrm{mAh} / 10\,\mathrm{mA} = 18\,\mathrm{h} = 64800\,\mathrm{s}$. This is
-            $21.6$ million transactions;
-      \item If the sensor sends a report every minute, it sends 1440 reports per day;
-      \item For the BLE transactions alone, the battery lasts 15000 days, which is more than
-            40 years;
-      \item This is much longer than the life of the battery or the product. The battery costs
-            more than the electronics;
-      \item The sensor could work with scavenged power, for example ambient light.
-\end{itemize}
+An estimate shows why BLE can run for years on a coin cell. Suppose a transaction takes
+$3\,\mathrm{ms}$ with a transmit power of about $15\,\mathrm{mW}$. The energy is
+$0.015\,\mathrm{W} \times 0.003\,\mathrm{s} = 45\,\mu\mathrm{J}$. With a typical coin cell
+of $1.5\,\mathrm{V}$ and $180\,\mathrm{mAh}$ and a current of about $10\,\mathrm{mA}$ during
+the transaction, the battery holds about $21$ million such transactions. Even a sensor
+that reports every minute (1440 per day) would be limited by the shelf life of the battery,
+not by the transactions. In practice, the sleep current and the self-discharge dominate,
+and the battery can last for years. The device could even run on harvested energy such as
+ambient light.
 
 \subsubsection{Use cases}
 
-BLE use cases include:
+BLE is a good fit when a device sends small values, rarely, and must live for years.
+Examples are sensors (temperature, humidity, HVAC, battery status), health and fitness
+devices (heart rate, glucose, cycling, pulse oximeter), and simple remote controls.
 
-\begin{itemize}
-      \item proximity, time, emergency, network availability, personal user interface, simple
-            remote control, and browse over Bluetooth;
-      \item temperature sensor, humidity sensor, Heating Ventilation and Air Conditioning
-            (HVAC), generic Input/Output (I/O) for automation, and battery status;
-      \item heart rate monitor, physical activity monitor, blood glucose monitor, cycling
-            sensors, pulse oximeter, and body thermometer.
-\end{itemize}
-
-BLE can detect proximity. The device can tell that the user is in the car, in the office,
-in the meeting room, or in the movie theatre. BLE can also detect presence. For example,
-the system turns the lights on when the user walks in the house, locks the door when the
-user leaves home, and turns the alarm off if the user is already awake.
-
-BLE and the Internet of Things (IoT) fit together. Small devices tell their state, for
-example a pulse, a temperature, or a blood glucose value.
+BLE can detect proximity and presence. The phone can tell that the user is in the car or
+in the meeting room, and the system can turn the lights on when the user walks in, lock
+the door when the user leaves, or turn off the alarm. Together with the IoT, BLE gives
+a cheap last hop between small devices and the phone, which acts as a gateway to the
+Internet.
 
 \subsection{Generic Access Profile}
 
 The Generic Access Profile (GAP) is a base profile that all Bluetooth devices implement.
-It ties the layers together to form the basic requirements of a Bluetooth device. It also
-defines generic procedures for connection-related services:
-
-\begin{itemize}
-      \item device discovery;
-      \item link establishment;
-      \item link management;
-      \item link termination;
-      \item initiation of security features.
-\end{itemize}
+It ties the layers together to form the basic requirements of a Bluetooth device, and
+defines the procedures of discovery, link establishment, link management, link
+termination, and the start of security features. It gives every device the same
+behaviour at the start, so that products from different makers can find and connect to
+each other.
 
 \subsubsection{Roles}
 
 The GAP layer works in one of four profile roles:
 
 \begin{itemize}
-      \item Broadcaster: an advertiser that is non-connectable;
-      \item Observer: it scans for advertisements but cannot start connections;
+      \item Broadcaster: an advertiser that is non-connectable. It only sends;
+      \item Observer: it scans for advertisements but cannot start connections. It only
+            receives;
       \item Peripheral: an advertiser that is connectable. It can work as a slave in a single
             link layer connection;
       \item Central: it scans for advertisements and starts connections. It works as a master
             in a single or in multiple link layer connections.
 \end{itemize}
 
-In the example of the slide, a temperature sensor (broadcaster) sends to a temperature
-display (observer). A watch (peripheral) connects with a mobile phone (central).
+For example, a temperature sensor (broadcaster) sends to a temperature display
+(observer), with no connection. A watch (peripheral) connects with a mobile phone
+(central).
 
 \subsubsection{Discoverable modes}
 
-GAP supports three discoverable modes:
-
-\begin{itemize}
-      \item Non-discoverable mode: the device sends no advertisements;
-      \item Limited discoverable mode: the device advertises for a limited time and then returns
-            to the standby state;
-      \item General discoverable mode: the device advertises continuously.
-\end{itemize}
-
-GAP manages the data that the device sends in the advertisement and scan response packets.
+A device can be non-discoverable (it sends no advertisements), limited discoverable (it
+advertises for a limited time, for example after the user presses a button, and then
+returns to standby), or general discoverable (it advertises continuously). The limited
+mode saves energy and limits exposure.
 
 \subsubsection{Pairing}
 
@@ -731,53 +490,38 @@ Pairing is the process in which two devices set up encryption. Either the centra
 peripheral device can start it:
 
 \begin{itemize}
-      \item The two devices generate and exchange Short-Term Keys (STK). The devices use them to
-            decrypt the data packets;
+      \item The two devices generate and exchange temporary keys (Short-Term Keys, STK) that
+            encrypt the link;
       \item Either device can ask to enable ``bonding''. Bonding creates a long-term
             relationship between the two devices;
       \item With bonding, the devices generate, exchange, and store a Long-Term Key (LTK). The
             LTK lets them encrypt the link again quickly when they reconnect, without a
-            complete pairing process;
-      \item The devices also remember the profile and service configuration data. The user does
-            not need to configure the device at every reconnection.
+            complete pairing process, and the user does not need to configure the devices
+            again.
 \end{itemize}
 
-Each device states its input and output capabilities. There are five possibilities:
+The method used depends on the input and output capabilities of the two devices. A device
+can have only a display, only a keyboard, a display with yes/no buttons, both display and
+keyboard, or nothing (a simple sensor). The methods are:
 
 \begin{itemize}
-      \item DisplayOnly: the user cannot input anything, but the device can output data;
-      \item DisplayYesNo: the user can input ``yes'' or ``no'' and nothing else. The device can
-            also display data;
-      \item KeyboardOnly: the user can input a password or a Personal Identification Number
-            (PIN). There is no display;
-      \item NoInputNoOutput: the device has no means for user input and no display;
-      \item KeyboardDisplay: the device has a display and a means for input.
-\end{itemize}
-
-The combination of the capabilities of the two devices selects one of two pairing methods:
-
-\begin{itemize}
-      \item Passkey entry: one device displays a randomly generated passkey. The other device
-            asks the user to enter it. This gives an authenticated link, with protection against
-            a Man-In-The-Middle (MITM) attack;
+      \item Passkey entry: one device displays a randomly generated number and the user types
+            it on the other device. This gives an authenticated link, with protection against
+            a Man-In-The-Middle (MITM) attack, because an attacker in the middle does not
+            know the number that the user sees and confirms;
       \item Just Works: the pairing completes without a passkey. The link is encrypted but not
-            authenticated.
+            authenticated. It is convenient for devices with no interface, but an active
+            attacker could intercept the pairing.
 \end{itemize}
 
-If one of the two devices does not require authentication, Just Works is the default. The
-user can then skip the passkey entry.
+If one of the two devices does not require authentication, or cannot provide input or
+output, Just Works is the default. This is a usability and security trade-off.
 
 \subsection{BLE beacons}
 
-A Bluetooth beacon transmits a unique ID number. A Bluetooth receiver reads it, and an
-application on a smartphone can use it. Beacons are now small devices, many with a
-battery. They broadcast signals with a BLE antenna. The smartphone apps identify the
-location of the beacon and activate information for that location on the smartphone.
-Beacons are used in many location-based applications:
-
-\begin{itemize}
-      \item advertisement and coupon distribution;
-      \item home automation systems;
-      \item transportation systems;
-      \item sport stadiums, stores, and similar places.
-\end{itemize}
+A Bluetooth beacon is a small device that does nothing but advertise a unique ID. No
+connection is made. A smartphone application hears the advertisement, recognises the ID,
+and shows information that belongs to that place. Since the strength of the signal gives
+a rough idea of the distance, beacons give coarse indoor positioning, where GPS does not
+work. Beacons are used for advertisement and coupons in stores, home automation,
+transportation systems, and sports stadiums and similar places.

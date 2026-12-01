@@ -8,52 +8,23 @@ procedure. It ends with the improvements of LTE-Advanced.
 
 \subsection{Context and goals of 4G}
 
-This subsection explains why the industry develops 4G. It reviews the evolution of
+This subsection explains why the industry developed 4G. It reviews the evolution of
 mobile networks and the purpose of 4G. Then it compares LTE with WiMAX and lists the
 performance requirements.
 
 \subsubsection{Evolution of mobile networks}
 
-Section~\ref{sec:06b} gives the 10-year cycle of the generations. For each generation,
-the slide adds the main service and the main technologies:
+Section~\ref{sec:06b} gives the 10-year cycle of the generations. Each generation can
+be summarised by its main service: 1G was analogue voice, 2G was digital voice with
+simple data, 3G was mobile broadband, and 4G is a faster mobile Internet with more
+capacity, built on LTE and LTE-Advanced (LTE-A). 5G follows in the 2020s.
 
-\begin{itemize}
-      \item 1G (1980s): analog voice. Examples are the Advanced Mobile Phone System
-            (AMPS), the Nordic Mobile Telephone (NMT) system, and the Total Access
-            Communication System (TACS);
-      \item 2G (1990s): digital voice and simple data. Examples are the Global System
-            for Mobile Communications (GSM), the General Packet Radio Service (GPRS),
-            Enhanced Data rates for GSM Evolution (EDGE), and cdmaOne;
-      \item 3G (2000s): mobile broadband. Examples are the Wideband Code Division
-            Multiple Access (WCDMA) and its High Speed Packet Access (HSPA+),
-            CDMA2000 with Evolution-Data Optimized (EV-DO), and the Time Division
-            Synchronous CDMA (TD-SCDMA);
-      \item 4G (2010s): mobile Internet that is faster and has more capacity. The
-            standards are LTE and LTE-Advanced (LTE-A);
-      \item 5G (2020s): the next generation. Research on systems beyond 5G continues.
-\end{itemize}
-
-The 3rd Generation Partnership Project (3GPP) is an international standards body.
-It evolves and standardizes GSM, the Universal Mobile Telecommunications System
-(UMTS), and LTE, among others. LTE is mostly based on 3GPP standards.
-
-The next table shows the standards of each generation and their standards bodies.
-The 3GPP2 body and the WiMAX Forum are the other bodies.
-
-\begin{center}
-\small
-\begin{tabular}{@{}lp{3cm}p{3.6cm}p{3.8cm}@{}}
-\toprule
-Generation & 3GPP circuit switched & 3GPP packet switched & Other \\
-\midrule
-2G & GSM & GPRS & cdmaOne (3GPP2) \\
-2.5G and 2.75G & GSM & GPRS, EDGE & \\
-3G & UMTS & UMTS packet service & CDMA2000 (3GPP2) \\
-3.5G & UMTS & HSPA, HSPA+ & CDMA EV-DO (3GPP2) \\
-4G & none & LTE & WiMAX (WiMAX Forum) \\
-\bottomrule
-\end{tabular}
-\end{center}
+The 3rd Generation Partnership Project (3GPP) is the international standards body
+that evolves and standardizes GSM, UMTS, and LTE, among others. Competing families
+existed in each generation (cdmaOne and CDMA2000 from 3GPP2, and WiMAX from the WiMAX
+Forum), but LTE ended as the single global 4G standard. Notice in the series
+2G, 2.5G, 3G, 3.5G that each step added packet data on top of a voice-oriented core. In
+4G there is no circuit-switched part: only a packet-switched network remains.
 
 \subsubsection{Purpose and approach of 4G}
 
@@ -69,96 +40,72 @@ for:
 \begin{itemize}
       \item Ultra-mobile broadband access: access for a variety of mobile devices;
       \item All-IP packet switched network: all traffic uses the Internet Protocol (IP);
-      \item Theoretical peak data rates: up to $100\,\mathrm{Mbps}$ for high-mobility
-            access and up to $1\,\mathrm{Gbps}$ for low-mobility access;
+      \item High peak data rates: of the order of $100\,\mathrm{Mbit/s}$ for high-mobility
+            access and of $1\,\mathrm{Gbit/s}$ for low-mobility access;
       \item Dynamic sharing of network resources: the network shares and uses its
             resources dynamically;
-      \item Smooth handovers: a handover moves a connection from one cell to another.
-            The handovers must work across heterogeneous networks. These are 2G and
-            3G networks, small cells (picocells, femtocells, and relays), and
-            Wireless Local Area Networks (WLANs);
-      \item High Quality of Service (QoS): QoS must be high for multimedia
-            applications.
+      \item Smooth handovers across heterogeneous networks: 2G and 3G networks, small cells
+            (picocells, femtocells, and relays), and Wireless Local Area Networks
+            (WLANs);
+      \item High Quality of Service (QoS) for multimedia applications.
 \end{itemize}
 
 \subsubsection{From 3G to 4G LTE}
 
-3G gives mobile broadband with $42+\,\mathrm{Mbps}$. 4G LTE gives mobile broadband
-with $300+\,\mathrm{Mbps}$. LTE is the first global standard for 4G. It brings:
+3G HSPA+ gives mobile broadband at tens of Mbit/s. 4G LTE gives hundreds of Mbit/s. The
+key changes are:
 
 \begin{itemize}
-      \item Higher speed;
-      \item An IP-based network: all circuits are gone;
-      \item A new air interface: Orthogonal Frequency-Division Multiple Access
-            (OFDMA) and Multiple-Input Multiple-Output (MIMO), which uses multiple
-            antennas. The new design also includes duplexing, timing, carrier
-            spacing, and coding;
-      \item A new service paradigm: voice uses Voice over LTE (VoLTE);
-      \item No spread spectrum: Orthogonal Frequency-Division Multiplexing (OFDM)
-            replaces it.
+      \item A new air interface: Orthogonal Frequency-Division Multiple Access (OFDMA) and
+            Multiple-Input Multiple-Output (MIMO) replace the CDMA of 3G. There is no
+            spread spectrum. OFDM handles multipath at high data rates more simply and
+            efficiently, since each subcarrier is slow and narrow, so the receiver needs no
+            complex equaliser (as seen in the WLAN section). The carrier bandwidth is also
+            flexible, from $1.4$ to $20\,\mathrm{MHz}$, so that operators with different
+            amounts of spectrum can use LTE;
+      \item An IP-based network: all circuits are gone. Data and voice are carried as
+            IP packets;
+      \item A simpler, flat architecture, with fewer node types and less protocol
+            processing (explained below), which gives lower latency and cost;
+      \item A new service paradigm: since there is no circuit-switched domain, voice uses
+            Voice over LTE (VoLTE) on top of IP.
 \end{itemize}
 
-The network architecture changes in each generation:
-
-\begin{itemize}
-      \item 2G: circuit switching for voice. GPRS adds ad-hoc packet data;
-      \item 3G: circuit switching for voice and packet switching for data. The
-            telecommunication infrastructure stays separate from the IP-based
-            Internet;
-      \item 4G: packet switching for everything. The network is IP-based.
-\end{itemize}
+The network architecture changes in each generation. In 2G, circuit switching carried
+voice, and GPRS added ad-hoc packet data. In 3G, circuit switching carried voice and
+packet switching carried data, in two parallel cores that remained separate from the
+Internet. In 4G, packet switching carries everything and the network is IP-based.
 
 \subsubsection{LTE versus WiMAX}
 
-Two technologies were candidates for 4G:
+Two technologies were candidates for 4G: IEEE 802.16 WiMAX, which started as a fixed
+wireless access standard and was extended for mobility, and LTE, led by 3GPP and
+backed by the operators of the GSM and UMTS world. Both use OFDM and OFDMA in a
+similar way. LTE won mostly for non-technical reasons: it is the natural upgrade for
+the very large installed base of GSM and UMTS operators, who could reuse the sites,
+the spectrum, and part of the core, and who had the manufacturers on their side. WiMAX
+lost momentum in Europe and other regions.
 
-\begin{itemize}
-      \item IEEE 802.16 WiMAX: an enhancement of the previous Fixed Wireless Access
-            (FWA) standards for mobility. It lost momentum in Europe and other
-            geographies;
-      \item LTE: led by 3GPP, a consortium of Asian, European, and North American
-            telecommunications standards organizations.
-\end{itemize}
-
-Both use OFDM and OFDMA in a similar way. LTE became the universal 4G standard. All
-major carriers in the United States and Europe use it.
-
-Some LTE features started in the 3G era of 3GPP. The first LTE data rates were
-similar to 3G data rates. For this reason, some people call LTE ``3.95G'' and not
-4G. The two main steps are:
-
-\begin{itemize}
-      \item 3GPP Release 8: a clean slate approach with a completely new air
-            interface (OFDM, OFDMA, and MIMO);
-      \item 3GPP Release 10: known as LTE-Advanced. Releases 11 and 12 enhance it.
-\end{itemize}
+The first LTE data rates were close to those of 3G, so some people call LTE
+``3.95G''. The two main steps are 3GPP Release 8, a clean slate design with a
+completely new air interface (OFDM, OFDMA, and MIMO), and Release 10, known as
+LTE-Advanced, the first release that meets the ITU 4G requirements. Releases 11 and
+12 enhance it.
 
 \subsubsection{Performance requirements}
 
-The next table gives the performance targets of LTE and LTE-Advanced.
-
-\begin{center}
-\small
-\begin{tabular}{lp{3.2cm}p{3.2cm}p{3.2cm}}
-\toprule
-Metric & Case & LTE & LTE-Advanced \\
-\midrule
-Peak rate & Downlink & $100\,\mathrm{Mbps}$ at $20\,\mathrm{MHz}$ &
-$1\,\mathrm{Gbps}$ at $100\,\mathrm{MHz}$ \\
- & Uplink & $50\,\mathrm{Mbps}$ at $20\,\mathrm{MHz}$ &
-$500\,\mathrm{Mbps}$ at $100\,\mathrm{MHz}$ \\
-Control plane delay & Idle to connected & $<100\,\mathrm{ms}$ &
-$<50\,\mathrm{ms}$ \\
- & Dormant to active & $<50\,\mathrm{ms}$ & $<10\,\mathrm{ms}$ \\
-User plane delay & & $<5\,\mathrm{ms}$ & Lower than LTE \\
-Peak spectral efficiency & Downlink & $5\,\mathrm{bps/Hz}$ with $2\times2$ MIMO &
-$30\,\mathrm{bps/Hz}$ with $8\times8$ MIMO \\
- & Uplink & $2.5\,\mathrm{bps/Hz}$ with $1\times2$ MIMO &
-$15\,\mathrm{bps/Hz}$ with $4\times4$ MIMO \\
-Mobility & & Up to $350\,\mathrm{km/h}$ & Up to $350$ to $500\,\mathrm{km/h}$ \\
-\bottomrule
-\end{tabular}
-\end{center}
+The targets compare LTE with LTE-Advanced as follows. Peak rates of about
+$100\,\mathrm{Mbit/s}$ downlink and $50\,\mathrm{Mbit/s}$ uplink in
+$20\,\mathrm{MHz}$ for LTE, and up to $1\,\mathrm{Gbit/s}$ downlink in $100\,\mathrm{MHz}$ for
+LTE-Advanced. The peak spectral efficiency is of the order of $5\,\mathrm{bit/s/Hz}$ for
+LTE and $30\,\mathrm{bit/s/Hz}$ for LTE-Advanced (with up to $8\times8$ MIMO). Delay targets are
+also important: a user plane delay below about $5\,\mathrm{ms}$, and a fast
+transition from idle to connected state (below $100\,\mathrm{ms}$ for LTE, and less
+for LTE-Advanced). Mobility is supported up to several hundred km/h. Note that
+the peak rate is the product of bandwidth and spectral efficiency, which shows the
+three ways to raise capacity: more spectrum (carrier aggregation), more bits per Hz
+(better modulation and MIMO), and more cells (small cells), which are the
+themes of LTE-Advanced.
 
 \subsection{LTE architecture}
 
@@ -169,16 +116,25 @@ Packet Core.
 \subsubsection{The eNodeB and the Evolved Packet System}
 
 The evolved NodeB (eNodeB) is the base station of LTE. Most devices connect to the
-network through it. It evolves the NodeB of 3GPP 3G (the NodeB is the 3G base
-station).
+network through it. It evolves the NodeB of 3G.
 
 \begin{itemize}
       \item Radio access: the eNodeB uses OFDMA and not Code Division Multiple Access
             (CDMA);
       \item Own control: the eNodeB has its own control functions. In 3G UMTS the
             Radio Network Controller (RNC) gave them. The eNodeB supports radio
-            resource control, admission control, and mobility management.
+            resource control, admission control, scheduling, and mobility management.
 \end{itemize}
+
+Removing the RNC is the central architectural change. In 3G, the RNC sat between
+the Node-Bs and the core network, and it controlled retransmissions and handovers. Every
+packet crossed one more node, and every decision needed signalling to the RNC. Putting
+the intelligence in the eNodeB makes the network flat: the radio access is a mesh of
+eNodeBs with a direct interface among them. The benefits are lower latency (the retransmission
+and scheduling decisions are local), fewer nodes to buy and operate, and faster
+handovers. Soft handover disappears with it: since there is no RNC to combine the
+signals, a UE connects to only one eNodeB at a time (hard handover). With OFDMA, where
+neighbouring cells can use different resource blocks, soft handover is not needed.
 
 The overall architecture is the Evolved Packet System (EPS). The 3GPP standards
 divide it into two parts, and each part evolves independently:
@@ -188,43 +144,26 @@ divide it into two parts, and each part evolves independently:
       \item Core Network (CN): the operator or carrier network behind the RAN.
 \end{itemize}
 
-LTE focuses on the evolved RAN. This evolved RAN is the Evolved UMTS Terrestrial
-Radio Access (E-UTRA). It enhances the 3G RAN of 3GPP. The network that uses it is
-the Evolved UMTS Terrestrial Radio Access Network (E-UTRAN). The eNodeB is the only
-logical node in the E-UTRAN. There is no RNC.
-
-The core network is the Evolved Packet Core (EPC). The design principles of the
-EPS are:
+LTE focuses on the evolved RAN, the Evolved UMTS Terrestrial Radio Access Network
+(E-UTRAN), where the eNodeB is the only logical node. The core network is the Evolved
+Packet Core (EPC). The design principles of the EPS are:
 
 \begin{itemize}
-      \item Clean slate design;
-      \item Packet-switched transport for traffic of all QoS classes: conversational,
-            streaming, real-time, non-real-time, and background;
-      \item Radio resource management for end-to-end QoS, transport for higher
-            layers, load sharing and balancing, and policy management and
+      \item Clean slate design, not constrained by the legacy;
+      \item Packet-switched transport for traffic of all QoS classes (conversational,
+            streaming, real-time, non-real-time, and background);
+      \item Radio resource management for end-to-end QoS, load balancing, and policy
             enforcement across different radio access technologies;
       \item Integration with the existing 3GPP 2G and 3G networks;
-      \item Scalable bandwidth from $1.4\,\mathrm{MHz}$ to $20\,\mathrm{MHz}$;
-      \item Carrier aggregation for overall bandwidths up to $100\,\mathrm{MHz}$.
+      \item Scalable bandwidth, and carrier aggregation for overall bandwidths up to
+            $100\,\mathrm{MHz}$.
 \end{itemize}
 
-The EPS has these functions:
-
-\begin{itemize}
-      \item Network access control: network selection, authentication,
-            authorization, admission control, policy and charging enforcement, and
-            lawful interception;
-      \item Packet routing and transfer;
-      \item Security: ciphering, integrity protection, and protection of the physical
-            link of the network interfaces;
-      \item Mobility management: it keeps track of the location of the User Equipment
-            (UE), which is the mobile device;
-      \item Radio resource management: it assigns, reassigns, and releases radio
-            resources, with single-cell and multi-cell aspects;
-      \item Network management: it supports operation and maintenance;
-      \item IP networking functions: connection of eNodeBs, E-UTRAN sharing, and
-            emergency session support.
-\end{itemize}
+The EPS functions are network access control (selection, authentication, admission,
+policy and charging, lawful interception), packet routing and transfer, security
+(ciphering and integrity protection), mobility management (tracking the location of
+the User Equipment, UE, which is the mobile device), radio resource management
+(assigning, reassigning and releasing radio resources), and network management.
 
 \subsubsection{The Evolved Packet Core}
 
@@ -232,389 +171,334 @@ The network core is entirely packet switched. It is based on IP, and voice uses
 Voice over IP (VoIP). The key components are:
 
 \begin{itemize}
-      \item Mobility Management Entity (MME): it supports the UE context, identity,
-            authentication, and authorization;
-      \item Serving Gateway (SGW): it receives and sends packets between the eNodeB
-            and the core network;
+      \item Mobility Management Entity (MME): the control node. It handles the signalling
+            with the UE and the eNodeBs: attach, authentication and authorization,
+            tracking the location of idle UEs (and paging them), choosing the gateways, and
+            setting up the bearers. It never touches user data;
+      \item Serving Gateway (SGW): it is the anchor for user data inside the operator
+            network. It forwards the packets between the eNodeB and the PGW, and acts as
+            the fixed point when the UE moves between eNodeBs, so that the path towards
+            the PGW does not change;
       \item Packet Data Network Gateway (PGW): it connects the EPC with external
-            networks, for example the Internet;
-      \item Home Subscriber Server (HSS): it is the database of user-related and
-            subscriber-related information.
+            networks, such as the Internet. It assigns the IP address to the UE, and
+            applies policy, filtering, and charging. It is the anchor for the whole
+            session, even when the UE moves across the network;
+      \item Home Subscriber Server (HSS): it is the database of subscriber information
+            and the keys for authentication. It is the evolution of the HLR and the AuC
+            of 2G and 3G.
 \end{itemize}
 
-Two interfaces carry both control traffic and user plane data traffic:
+The control plane and the user plane are separate. Control goes through the MME. Data goes
+through the SGW and the PGW. This separation (inherited from the SGSN and GGSN of
+GPRS, but made more explicit) lets operators scale the two independently: the
+control needs many transactions, and the user plane needs high throughput. It is also
+the basis for the later network virtualisation and software-defined networking of 5G.
+
+Two interfaces connect the E-UTRAN and the EPC and the eNodeBs:
 
 \begin{itemize}
-      \item S1: the interface between the E-UTRAN and the EPC. Its control part is
-            S1-MME, between the eNodeB and the MME. Its user data part is S1-U,
-            between the eNodeB and the SGW;
-      \item X2: the interface that lets the eNodeBs interact with each other.
+      \item S1: between the E-UTRAN and the EPC. Its control part is S1-MME, between the
+            eNodeB and the MME. Its user data part is S1-U, between the eNodeB and the
+            SGW;
+      \item X2: lets the eNodeBs interact with each other directly, for handover and
+            interference coordination.
 \end{itemize}
-
-The architecture diagram has two parts. At the top, UEs connect by radio to eNodeBs
-in the E-UTRAN. The eNodeBs connect to each other by X2. Below the E-UTRAN, the EPC
-contains the MME, the SGW, the PGW, and the HSS. The MME connects to the eNodeBs by
-S1-MME, to the SGW, and to the HSS. The SGW connects to the eNodeBs by S1-U and to
-the PGW. The PGW connects to the Internet. Control traffic goes through the MME.
-Data traffic goes through the SGW and the PGW.
 
 In practice there are many eNodeBs and many instances of the EPC elements. The links
 are many-to-many between eNodeBs and MMEs, between MMEs and SGWs, and between SGWs
-and PGWs.
+and PGWs, which gives load sharing and redundancy.
 
 \subsection{Resource management and QoS}
 
-LTE uses bearers for QoS control instead of circuits. A bearer is a logical channel
-with defined QoS parameters.
+In a circuit-switched network, QoS is simple: the circuit is reserved. In a packet
+network, all packets share the same resources, and some traffic (a voice call) is
+sensitive to delay, while other traffic (a file download) is not. LTE uses
+bearers for QoS control. A bearer is a logical channel that has defined QoS parameters
+and that the network treats in a defined way.
 
 \begin{itemize}
-      \item EPS bearer: it runs between the PGW and the UE. It maps to specific QoS
-            parameters, for example data rate, delay, and packet error rate;
-      \item QoS Class Identifier (QCI): each bearer has one QCI;
-      \item Service Data Flow (SDF): it differentiates the traffic that flows between
-            applications on a client and on a service. SDFs must map to EPS bearers
-            to get QoS treatment. This lets different traffic types get different
-            treatment.
+      \item EPS bearer: it runs between the PGW and the UE. All traffic on the bearer
+            gets the same treatment, for example in data rate, delay, and packet error
+            rate;
+      \item QoS Class Identifier (QCI): each bearer has one QCI, a label that says what
+            forwarding treatment it gets (priority, delay budget, acceptable loss), so that
+            all nodes in the path apply the same rules without negotiating them;
+      \item Service Data Flow (SDF): the traffic of an application that is identified by
+            filters (addresses, ports). The SDFs are mapped to EPS bearers, so that different
+            traffic types get different treatment: for example, a voice call
+            on a bearer with low delay and a web page on the default bearer.
 \end{itemize}
 
-LTE does not control the end-to-end service completely.
-
-The bearer diagram shows the chain of bearers. From left to right, the nodes are the
-UE, the eNodeB, the SGW, the PGW, and the peer entity on the Internet. The
-end-to-end service spans from the UE to the peer entity. It has two parts: the EPS
-bearer from the UE to the PGW, and an external bearer from the PGW to the peer
-entity. The EPS bearer has three segments: the radio bearer (UE to eNodeB, over the
-radio interface), the S1 bearer (eNodeB to SGW), and the S5/S8 bearer (SGW to PGW).
-The E-UTRAN covers the radio and S1 interfaces. The EPC covers the S1, S5/S8, and SGi
-interfaces. SGi is the interface between the PGW and the Internet.
+The EPS bearer has three segments: the radio bearer (UE to eNodeB), the S1 bearer
+(eNodeB to SGW), and the S5/S8 bearer (SGW to PGW). LTE does not control the end-to-end
+service completely: beyond the PGW, in the Internet, there is no bearer
+and no QoS guarantee.
 
 \subsubsection{Classes of bearers}
 
 \begin{itemize}
-      \item Guaranteed Bit Rate (GBR) bearers: the network guarantees a minimum bit
-            rate. The bearer can also get higher rates if resources are available.
-            They suit voice, interactive video, and real-time gaming, if the customer
-            pays for it;
-      \item Non-GBR bearers: the network does not guarantee a minimum bit rate. The
-            performance depends on the number of UEs that the eNodeB serves and on
-            the system load. They suit e-mail, file transfer, Web browsing, and
-            Peer-to-Peer (P2P) file sharing.
+      \item Guaranteed Bit Rate (GBR) bearers: the network reserves resources and
+            guarantees a minimum bit rate. They suit voice, interactive video, and
+            real-time gaming. Because they take resources even when idle, the network
+            admits them only if resources exist (admission control);
+      \item Non-GBR bearers: the network does not guarantee a bit rate. The
+            performance depends on the load of the cell. They suit e-mail, web browsing,
+            and file transfer. A UE always has at least a default non-GBR bearer, which
+            gives it an ``always on'' IP connectivity.
 \end{itemize}
 
 \subsubsection{Bearer management}
 
-Each QCI has a standard forwarding treatment. The treatment defines the scheduling
-policy, the admission thresholds, the rate-shaping policy, the queue management
-thresholds, and the link layer protocol configuration. The next table gives the
-standard QCI characteristics.
-
-\begin{center}
-\small
-\begin{tabular}{@{}llllp{1.4cm}p{4.6cm}@{}}
-\toprule
-QCI & Type & Priority & Delay budget & Loss rate & Example services \\
-\midrule
-1 & GBR & 2 & $100\,\mathrm{ms}$ & $10^{-2}$ & Conversational voice \\
-2 & GBR & 4 & $150\,\mathrm{ms}$ & $10^{-3}$ & Conversational video (live
-streaming) \\
-3 & GBR & 3 & $50\,\mathrm{ms}$ & $10^{-3}$ & Real-time gaming \\
-4 & GBR & 5 & $300\,\mathrm{ms}$ & $10^{-6}$ & Non-conversational video
-(buffered streaming) \\
-5 & Non-GBR & 1 & $100\,\mathrm{ms}$ & $10^{-6}$ & IMS signaling \\
-6 & Non-GBR & 6 & $300\,\mathrm{ms}$ & $10^{-6}$ & Buffered video streaming and
-TCP-based services (Web, e-mail, chat, FTP, P2P, progressive video) \\
-7 & Non-GBR & 7 & $100\,\mathrm{ms}$ & $10^{-3}$ & Voice, live video streaming,
-interactive gaming \\
-8 & Non-GBR & 8 & $300\,\mathrm{ms}$ & $10^{-6}$ & Buffered video streaming and
-TCP-based services \\
-9 & Non-GBR & 9 & $300\,\mathrm{ms}$ & $10^{-6}$ & Buffered video streaming and
-TCP-based services \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The delay budget is the packet delay budget. The error loss rate is the packet error
-loss rate. QCI 9 is typically for the default bearer. The IP Multimedia Subsystem
-(IMS) is the network that controls voice over IP (see the section on VoLTE).
-
-The network associates this information with each bearer:
-
-\begin{itemize}
-      \item QCI value: it gives the forwarding treatment;
-      \item Allocation and Retention Priority (ARP): it decides if the network accepts
-            or rejects a bearer request.
-\end{itemize}
-
-A GBR bearer also has two more values:
-
-\begin{itemize}
-      \item Guaranteed Bit Rate (GBR): the minimum rate that the UE expects from the
-            network;
-      \item Maximum Bit Rate (MBR): the bit rate that the UE must not exceed into the
-            bearer.
-\end{itemize}
+Each QCI has a standard forwarding treatment that defines the scheduling priority, the
+delay budget, and the tolerated packet loss. For instance, conversational voice has a tight delay budget (of the
+order of $100\,\mathrm{ms}$) and tolerates some loss, whereas buffered video streaming
+tolerates delay but needs very low loss, since TCP reacts badly to loss, and a buffer
+absorbs the delay. The network also associates an Allocation and Retention Priority
+(ARP) with a bearer, which decides if a new bearer request is accepted or rejected
+when the network is congested, and whether the bearer can pre-empt others. A GBR
+bearer has two more values, the guaranteed bit rate and the maximum bit rate (the UE must not exceed it).
 
 \subsubsection{Mobility management}
 
-Mobility management works as follows:
+LTE has two types of handover, depending on the interface used:
 
 \begin{itemize}
-      \item X2 interface: the UE uses it to move within a RAN that one MME
-            coordinates;
-      \item S1 interface: the UE uses it to move to another MME;
-      \item Hard handovers: a UE connects to only one eNodeB at a time.
+      \item X2 handover: the source eNodeB talks directly to the target eNodeB over X2,
+            transfers the context of the UE and forwards the buffered packets, so that
+            no data is lost. The core network is only told afterwards, to switch the data
+            path at the SGW. It is fast, and used when the same MME serves both cells;
+      \item S1 handover: the source eNodeB signals through the MME. It is used when no X2
+            exists, or when the UE moves to another MME area.
 \end{itemize}
+
+In both cases, the handover is hard (break-before-make, from the UE's point of view),
+with data forwarding between eNodeBs to reduce the interruption. The handover is
+decided by the network, with the help of measurements that the UE sends of the signal
+from the neighbouring cells.
 
 \subsubsection{Inter-cell interference coordination}
 
-Inter-Cell Interference Coordination (ICIC) reduces the interference when a
-neighboring cell uses the same frequency. The goal is universal frequency reuse:
-every cell uses the whole band. The network must avoid interference when UEs are
-near each other at cell edges. It uses interference randomization, cancellation,
-coordination, and avoidance.
-
-The eNodeBs send indicators to each other: the Relative Narrowband Transmit Power,
-the High Interference, and the Overload indicators. Later LTE releases improve the
-interference control.
+In OFDMA, users in the same cell do not interfere with each other (they use different
+subcarriers), but the users at the edge of neighbouring cells that use the same
+frequencies do. LTE aims at universal frequency reuse: every cell uses the whole band,
+for maximum capacity, as opposed to the cluster-based reuse of 2G. The price is
+interference at the cell edges, where the signal from the serving cell is weak and the
+signal from the neighbour is strong. Inter-Cell Interference Coordination (ICIC) reduces it: neighbouring eNodeBs
+exchange information over X2 (for example, which resource blocks they are using
+with high power, or which suffer high interference), so that they can avoid using the
+same resource blocks for their edge users at the same time. Later releases
+improve the coordination.
 
 \subsection{Channel structure and protocols}
 
-The channel structure is hierarchical between the layers of the protocol stack. It
-supports QoS efficiently. The LTE radio interface has two planes:
+The radio interface has two planes:
 
 \begin{itemize}
-      \item Control plane: it carries the signaling;
-      \item User plane: it carries the user packets. Its protocols are part of the
-            Access Stratum. They transport packets between the UE and the PGW.
+      \item Control plane: it carries the signalling;
+      \item User plane: it carries the user packets between the UE and the PGW.
 \end{itemize}
-
-In the user plane, the Packet Data Convergence Protocol (PDCP) transports packets
-between the UE and the eNodeB on the radio interface. The GPRS Tunneling Protocol
-(GTP) sends packets through the other interfaces.
 
 \subsubsection{Protocol layers}
 
 The radio interface has five layers. The Radio Resource Control (RRC) layer is only
-in the control plane. The other four layers serve both planes. From top to bottom:
+in the control plane. The other layers serve both planes. From top to bottom:
 
 \begin{itemize}
-      \item Radio Resource Control (RRC): it performs the control plane functions that
-            control the radio resources. It uses two connection states,
-            \texttt{RRC\_IDLE} and \texttt{RRC\_CONNECTED};
-      \item Packet Data Convergence Protocol (PDCP): it delivers packets from the UE to
-            the eNodeB. It does header compression, ciphering, integrity
-            protection, in-sequence delivery, and buffering and forwarding of
-            packets during handover;
-      \item Radio Link Control (RLC): it segments or concatenates data units. It
-            performs Automatic Repeat reQuest (ARQ) when the Hybrid ARQ (H-ARQ) of
-            the MAC layer fails;
-      \item Medium Access Control (MAC): it performs H-ARQ. It prioritizes the UEs and
+      \item Radio Resource Control (RRC): it controls the radio resources: it sets up,
+            reconfigures, and releases radio bearers and handles handover commands and
+            measurement configuration. It has two states: \texttt{RRC\_IDLE}, where the
+            UE has no connection, saves battery by listening to paging only now and
+            then, and the network knows its location only roughly (a tracking area),
+            and \texttt{RRC\_CONNECTED}, where the UE has a connection, and the network knows
+            its cell and can send and receive data;
+      \item Packet Data Convergence Protocol (PDCP): it does header compression (IP
+            headers are large relative to small packets such as voice), ciphering,
+            integrity protection, and in-sequence delivery and forwarding of packets
+            during handover;
+      \item Radio Link Control (RLC): it segments or concatenates data units to fit the
+            size that the radio can carry at that moment. It performs Automatic Repeat
+            reQuest (ARQ) retransmissions when the Hybrid ARQ below fails;
+      \item Medium Access Control (MAC): it performs the fast retransmission with Hybrid
+            ARQ (H-ARQ), and does the scheduling. It prioritizes the UEs and
             radio bearers and decides which of them send or receive data on which
-            shared physical resources. It also decides the transmission format: the
-            modulation format, the code rate, the MIMO rank, and the power level;
+            shared physical resources. It also decides the transmission format:
+            modulation, code rate, MIMO rank, and power;
       \item Physical layer (PHY): it transmits the data.
 \end{itemize}
 
+Two levels of retransmission work together. H-ARQ in the MAC is fast (a few
+milliseconds): the receiver keeps the corrupted block and combines it with the
+retransmission, so that the combination can succeed. This corrects most errors
+quickly but occasionally fails. The ARQ in the RLC is slower and catches the remaining
+errors, so that IP sees a reliable link. This keeps TCP from interpreting radio
+losses as congestion.
+
 \subsubsection{User plane protocol stack}
 
-The user plane stack has four nodes: the UE, the eNodeB, the SGW, and the PGW. The
-interfaces between them are LTE-Uu (radio, UE to eNodeB), S1-U (eNodeB to SGW),
-S5/S8 (SGW to PGW), and SGi (PGW to the Internet).
+The user plane stack crosses four nodes: the UE, the eNodeB, the SGW, and the PGW, over
+the interfaces LTE-Uu (radio), S1-U, S5/S8, and SGi (towards the Internet). On the
+radio side, PDCP, RLC, MAC and the physical layer exist only between the UE and the
+eNodeB. In the core network, the packets cross the interfaces inside GPRS Tunneling
+Protocol (GTP-U) tunnels over UDP/IP. The IP packet of the user (and the
+application) is end to end: between the UE and the PGW and beyond. The eNodeB and the SGW do not
+route it. They carry it inside the tunnels.
 
-\begin{center}
-\small
-\begin{tabular}{lp{9.5cm}}
-\toprule
-Node & Layers \\
-\midrule
-UE & Application, IP, PDCP, RLC, MAC, L1 \\
-eNodeB & Radio side: PDCP, RLC, MAC, L1. Network side: GTP-U, UDP/IP, L2, L1 \\
-SGW & Both sides: GTP-U, UDP/IP, L2, L1 \\
-PGW & IP, GTP-U, UDP/IP, L2, L1 \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The GTP-U is the user plane part of GTP. UDP is the User Datagram Protocol. L1 and L2
-are the physical and data link layers. The user IP layer and the application are
-end to end: the IP layer of the UE connects to the IP layer of the PGW, and the
-application connects beyond the PGW over SGi. PDCP, RLC, and MAC exist only between
-the UE and the eNodeB.
-
-The slide asks the reader to notice something strange. The user IP packet does not
-appear as an IP hop in the eNodeB or in the SGW. These nodes do not process it. They
-carry it inside GTP-U tunnels over UDP/IP. This is the tunneling model of LTE.
+Tunnels are what makes mobility transparent. The IP address of the UE belongs to the
+PGW. When the UE moves, only the tunnel endpoints inside the operator network change (the
+eNodeB end), and the IP address and the PGW stay the same, so the connections of the UE
+(for example, TCP) survive the movement.
 
 \subsubsection{Control plane protocol stack}
 
-The control plane stack has three nodes: the UE, the eNodeB, and the MME. The
-interfaces are LTE-Uu (UE to eNodeB) and S1-MME (eNodeB to MME).
-
-\begin{center}
-\small
-\begin{tabular}{lp{9.5cm}}
-\toprule
-Node & Layers \\
-\midrule
-UE & NAS, RRC, PDCP, RLC, MAC, L1 \\
-eNodeB & Radio side: RRC, PDCP, RLC, MAC, L1. Network side: S1-AP, SCTP, IP, L2,
-L1 \\
-MME & NAS, S1-AP, SCTP, IP, L2, L1 \\
-\bottomrule
-\end{tabular}
-\end{center}
+The control plane stack crosses the UE, the eNodeB, and the MME, over LTE-Uu and S1-MME.
 
 \begin{itemize}
-      \item Non-Access Stratum (NAS): it is the signaling between the UE and the MME.
-            It crosses the eNodeB without change;
-      \item S1 Application Protocol (S1-AP): it is the signaling protocol between the
-            eNodeB and the MME;
-      \item Stream Control Transmission Protocol (SCTP): it is the transport protocol
-            of S1-AP.
+      \item Non-Access Stratum (NAS): the signalling between the UE and the MME (attach,
+            authentication, mobility management, session management). It crosses the
+            eNodeB without change, and so keeps the core independent of the radio;
+      \item S1 Application Protocol (S1-AP): the signalling protocol between the eNodeB and
+            the MME;
+      \item Stream Control Transmission Protocol (SCTP): the transport protocol of S1-AP,
+            chosen for its reliable and message-oriented delivery.
 \end{itemize}
+
+The division in the Access Stratum (radio, between the UE and the eNodeB) and the
+Non-Access Stratum (core network signalling) is useful: it lets radio and core evolve
+independently.
 
 \subsection{Radio interface}
 
-This subsection describes the LTE air interface. It covers the frame structure and the
-resource blocks. Then it explains the physical transmission and the power-on procedure
-of a device.
+This subsection describes the LTE air interface. It covers OFDMA, the frame structure
+and the resource blocks. Then it explains the physical transmission and the power-on
+procedure of a device.
+
+\subsubsection{OFDMA and SC-FDMA}
+
+In OFDM, the data is split over many narrow subcarriers (spaced $15\,\mathrm{kHz}$ in LTE),
+each carrying a slow symbol stream. A long symbol (about $66.7\,\mu\mathrm{s}$ in
+LTE) is much longer than the multipath delay spread, so inter-symbol interference
+is small. A Cyclic Prefix (CP), a copy of the end of the symbol placed before it,
+absorbs the remaining echoes and also keeps the subcarriers orthogonal. OFDMA goes a step
+further: in the downlink, different users are given different groups of subcarriers
+(and time slots) at the same time. This is a flexible mix of FDMA and TDMA, and the
+scheduler can give each user the subcarriers where its channel is good at that moment.
+
+For the uplink, LTE uses a variant called Single Carrier FDMA (SC-FDMA). The reason
+is the phone: an OFDM signal is a sum of many subcarriers and has large peaks
+in power (a high peak-to-average power ratio). A power amplifier must stay linear over
+the peaks, so it is inefficient and drains the battery. SC-FDMA precodes the data
+so that the transmitted signal behaves like a single carrier, with a lower peak-to-average
+ratio, so the phone can use a more efficient amplifier. The base station, with mains power,
+can afford OFDMA.
 
 \subsubsection{Frame structure}
-
-OFDM uses many subcarriers. Each subcarrier has a spacing of $15\,\mathrm{kHz}$. The
-time structure uses three units, and it has two types.
 
 The FDD frame structure (type 1) applies to Frequency Division Duplex (FDD). It uses
 three time units:
 
 \begin{itemize}
-      \item Slot: $T_{slot} = 15360 \times T_s = 0.5\,\mathrm{ms}$, where $T_s$ is the
-            basic time unit of LTE;
+      \item Slot: $0.5\,\mathrm{ms}$;
       \item Subframe: two consecutive slots make a subframe of $1\,\mathrm{ms}$. It is
-            the Transmission Time Interval (TTI). Channel-dependent scheduling and
-            link adaptation (adaptive modulation and coding) happen at the time
-            scale of a subframe, which is 1000 times per second;
-      \item Radio frame: 20 slots (10 subframes) make a radio frame of
-            $10\,\mathrm{ms}$. Radio frames schedule the distribution of information
-            that changes slowly, for example system information and reference
-            signals.
+            the Transmission Time Interval (TTI), the scheduling unit. The eNodeB
+            decides every millisecond which user gets which resources, with which
+            modulation and coding. A short TTI means that the scheduler follows
+            channel changes quickly and has a low latency (and H-ARQ retransmissions
+            are quick);
+      \item Radio frame: 10 subframes make a radio frame of $10\,\mathrm{ms}$. The slowly
+            changing information, such as system information and reference signals,
+            is scheduled at this scale.
 \end{itemize}
 
-Each OFDM symbol lasts $66.7\,\mu\mathrm{s}$. The Cyclic Prefix (CP) is a copy of the
-end of the symbol that the sender puts before it. It protects against multipath.
+The CP has two lengths. With a normal CP, a slot has 7 OFDM symbols. With an extended
+CP, a slot has only 6, which reduces the throughput by about 14\% but tolerates larger
+multipath delays, such as in big cells or in broadcast.
 
-\begin{itemize}
-      \item Normal CP: a slot has 7 OFDM symbols, numbered 0 to 6;
-      \item Extended CP: a slot has only 6 OFDM symbols, numbered 0 to 5. The
-            throughput is $1/7 = 14.3\%$ lower. The extended CP compensates the
-            multipath better.
-\end{itemize}
-
-The TDD frame structure (type 2) applies to Time Division Duplex (TDD). The radio
-frame is again $10\,\mathrm{ms}$. It has two half frames of $5\,\mathrm{ms}$, with
-subframes 0 to 4 and 5 to 9. The frame includes special subframes for the switch
-from downlink to uplink. A special subframe has three parts:
-
-\begin{itemize}
-      \item Downlink Pilot TimeSlot (DwPTS): an ordinary but shorter downlink subframe
-            of 3 to 12 OFDM symbols;
-      \item Uplink Pilot TimeSlot (UpPTS): a short part of one or two OFDM symbols. It
-            carries sounding reference signals or random access preambles;
-      \item Guard Period (GP): the remaining symbols between the two parts. It gives
-            time to switch between downlink and uplink.
-\end{itemize}
-
-The slide diagram shows the special subframe as subframe 1 between subframes 0 and 2.
+The TDD frame structure (type 2) applies to Time Division Duplex (TDD), where uplink
+and downlink share one frequency and alternate in time. The radio frame is again
+$10\,\mathrm{ms}$. Some subframes are for the downlink and others for the uplink, in a
+configurable pattern, which allows the operator to match the asymmetry of the
+traffic. A special subframe separates a downlink part from the uplink part. It has a
+downlink pilot part, a guard period, and an uplink pilot part. The guard period is
+needed because the signal takes time to travel: the UEs far away must start transmitting
+earlier (timing advance) while the base station has just finished sending, so the radio needs
+time to switch from sending to receiving. A longer guard period allows larger cells.
 
 \subsubsection{Resource blocks}
 
-A time-frequency grid shows the allocation of physical resources. Each column has 6
-or 7 OFDM symbols, which is one slot. Each row is one subcarrier of $15\,\mathrm{kHz}$.
-Some subcarriers form guard bands. For channel bandwidths of $3\,\mathrm{MHz}$ and
-above, $10\%$ of the bandwidth is for guard bands.
+The physical resources are a time-frequency grid. Each row is one subcarrier of
+$15\,\mathrm{kHz}$, and each column is one OFDM symbol. A resource element is one cell of the
+grid: one subcarrier during one OFDM symbol. A Resource Block (RB) is the smallest unit
+that the scheduler assigns to a user: it has 12 subcarriers (that is $180\,\mathrm{kHz}$) over
+one slot (6 or 7 OFDM symbols), so 72 or 84 resource elements. A $20\,\mathrm{MHz}$ carrier has 100
+RBs; some of the bandwidth is kept as guard band. Some resource elements carry
+reference signals and control information instead of data, which is overhead that
+the channel estimation and the signalling need.
 
-A resource element is one cell of the grid: one subcarrier during one OFDM symbol. A
-Resource Block (RB) has 12 subcarriers and 6 or 7 OFDM symbols. This gives
-$12 \times 6 = 72$ or $12 \times 7 = 84$ resource elements in an RB.
+The eNodeB assigns RBs to users with channel-dependent scheduling. It exploits
+multiuser diversity: radio channels vary in time and frequency, because of fading, and
+differently for each user. When the scheduler assigns an RB to the UE that has a
+favourable channel on that subcarrier at that moment, the total throughput
+increases. The scheduler must also consider fairness (otherwise users with poor
+channels never get served), QoS priorities, and the amount of data each user
+has waiting. Choosing between a ``maximum throughput'' and a ``fair'' scheduler is a typical
+trade-off.
 
-\begin{itemize}
-      \item Uplink: the 12 subcarriers must be contiguous in frequency. This is a
-            physical resource block;
-      \item Downlink: the frequencies need not be contiguous. This is a virtual
-            resource block.
-\end{itemize}
-
-MIMO uses 4$\times$4 antennas in LTE and 8$\times$8 in LTE-Advanced. There is a
-separate resource grid for each antenna port.
-
-The eNodeB assigns RBs with channel-dependent scheduling. It can use multiuser
-diversity: it assigns an RB to a UE that has a favorable channel at that time and
-subcarrier. This increases the efficiency of the bandwidth use. The scheduler can
-also consider:
-
-\begin{itemize}
-      \item Fairness;
-      \item The locations of the UEs;
-      \item The typical channel conditions versus fading;
-      \item QoS priorities.
-\end{itemize}
+MIMO uses several antennas at the eNodeB and the UE, and there is a separate resource grid
+for each antenna port. LTE supports up to $4\times4$ MIMO, and LTE-Advanced $8\times8$. MIMO
+can be used to increase the rate (spatial multiplexing: several independent streams in the
+same resources, if the channel is good), or to increase reliability (diversity), or to
+direct the signal towards the user (beamforming).
 
 \subsubsection{Physical transmission}
 
-The eNodeB uses the Physical Downlink
-Control Channel (PDCCH) to communicate the resource block allocations and the timing
-advances for synchronization. Coding uses two types of convolutional codes of rate
-$1/3$. The modulation is QPSK, 16QAM, or 64QAM, chosen by the channel conditions.
+How does the eNodeB know what to send to a UE, and how does the UE know what to
+receive? The eNodeB uses a control channel (PDCCH) at the start of every subframe to
+tell each UE which resource blocks carry data for it and which modulation and coding
+are used, and to send timing advance commands for synchronization. Uplink
+transmissions are also granted by the eNodeB.
 
-The UE measures the channel and reports a Channel Quality Indicator (CQI) index. It
-chooses the index that gives the highest throughput with a block error rate of at
-most $10\%$. The code rate in the table is multiplied by 1024. The efficiency is in
-bits per symbol.
-
-\begin{center}
-\small
-\begin{tabular}{llll}
-\toprule
-CQI index & Modulation & Code rate $\times$ 1024 & Efficiency \\
-\midrule
-0 & Out of range & & \\
-1 & QPSK & 78 & 0.1523 \\
-2 & QPSK & 120 & 0.2344 \\
-3 & QPSK & 193 & 0.3770 \\
-4 & QPSK & 308 & 0.6016 \\
-5 & QPSK & 449 & 0.8770 \\
-6 & QPSK & 602 & 1.1758 \\
-7 & 16QAM & 378 & 1.4766 \\
-8 & 16QAM & 490 & 1.9141 \\
-9 & 16QAM & 616 & 2.4063 \\
-10 & 64QAM & 466 & 2.7305 \\
-11 & 64QAM & 567 & 3.3223 \\
-12 & 64QAM & 666 & 3.9023 \\
-13 & 64QAM & 772 & 4.5234 \\
-14 & 64QAM & 873 & 5.1152 \\
-15 & 64QAM & 948 & 5.5547 \\
-\bottomrule
-\end{tabular}
-\end{center}
+The modulation is QPSK, 16QAM, or 64QAM, together with channel coding, and both
+are chosen according to the channel quality (adaptive modulation and coding, as in
+the fundamentals). The UE measures the channel with the reference signals and reports
+a Channel Quality Indicator (CQI): the highest modulation and coding that it could decode
+with a block error rate of at most about $10\%$. The eNodeB uses it to choose.
+The mapping goes from robust and slow (QPSK with heavy coding, below one bit per
+symbol) to fast and fragile (64QAM with light coding, above five bits per symbol).
+Accepting a $10\%$ block error rate looks high, but H-ARQ corrects the errors
+quickly, and the more aggressive choice gives a higher throughput on average.
 
 \subsubsection{Power-on procedure}
 
+When a UE is switched on, it goes through a sequence that shows how the pieces
+cooperate:
+
 \begin{enumerate}
-      \item The UE powers on;
-      \item The UE selects a network;
-      \item The UE selects a suitable cell;
-      \item The UE uses contention-based random access to contact an eNodeB;
-      \item The UE establishes an RRC connection;
-      \item Attach: the UE registers its location with the MME. The network configures
-            the control bearers and the default EPS bearer;
-      \item The UE transmits a packet;
-      \item The UE can request improved QoS. If it does, it gets a dedicated bearer.
+      \item The UE selects a network (usually the last one used, or the home operator);
+      \item The UE searches for a suitable cell: it detects the synchronization signals,
+            gets the timing, and reads the system information broadcast by the cell;
+      \item The UE uses contention-based random access to contact the eNodeB: it sends a
+            preamble, and the eNodeB answers with a resource allocation and timing
+            advance. Since several UEs can choose the same preamble, there is a
+            contention resolution step;
+      \item The UE establishes an RRC connection with the eNodeB;
+      \item Attach: the UE registers with the MME, which authenticates it with the help
+            of the HSS, selects the gateways, and registers its location. The network
+            configures the control bearers and the default EPS bearer, and the PGW assigns
+            an IP address. The UE is then ``always connected'';
+      \item The UE transmits a packet over the default bearer;
+      \item If an application needs better QoS (for example, a voice call), the network sets
+            up a dedicated bearer with the appropriate QCI.
 \end{enumerate}
+
+After this, if the UE has no traffic for a while, it returns to the idle state to
+save battery, and keeps its IP address and its registration. When there is new traffic, it
+switches back to connected state quickly.
 
 \subsection{LTE-Advanced}
 
 The previous subsections describe Release 8. Release 10 is the first release that meets
-the ITU 4G guidelines. The key improvements of LTE-Advanced are:
+the ITU 4G requirements. The key improvements of LTE-Advanced aim at higher peak rates,
+better coverage and edge performance, and higher capacity in dense areas:
 
 \begin{itemize}
       \item Carrier aggregation;
@@ -628,102 +512,99 @@ the ITU 4G guidelines. The key improvements of LTE-Advanced are:
 
 \subsubsection{Carrier aggregation}
 
-The LTE-Advanced goal is a bandwidth of $100\,\mathrm{MHz}$. The network combines up
-to 5 Component Carriers (CCs). Each CC is $1.4$, $3$, $5$, $10$, $15$, or
-$20\,\mathrm{MHz}$ wide. A UE that supports carrier aggregation sees the CCs as one
-wide channel. 3G stations each use one carrier component. A 4G station uses several.
-There are three ways to combine CCs:
-
-\begin{itemize}
-      \item Intra-band contiguous: the CCs are adjacent in the same band;
-      \item Intra-band noncontiguous: the CCs belong to the same band, but there is a
-            gap between them;
-      \item Inter-band noncontiguous: the CCs are in different bands.
-\end{itemize}
+The LTE-Advanced goal is a bandwidth of $100\,\mathrm{MHz}$, but a contiguous band of
+that width is rarely available. Carrier aggregation combines up to 5 Component Carriers
+(CCs) of at most $20\,\mathrm{MHz}$ each, so that a UE that supports it sees them as
+one wide channel. Backward compatibility is preserved: each CC is a normal LTE
+carrier, and an old UE just uses one. There are three ways to combine CCs: contiguous in the same
+band, non-contiguous in the same band (with a gap), or in different bands. The last is
+the most useful for operators because spectrum is fragmented, but it needs a more
+complex radio in the phone. The scheduler can also balance the load across carriers.
 
 \subsubsection{Enhanced MIMO}
 
-\begin{itemize}
-      \item Higher dimension: MIMO expands to $8\times8$, with 8 parallel layers;
-      \item Multi-user MIMO: up to 4 mobiles can receive signals at the same time. The
-            eNodeB can switch between single-user and multi-user MIMO in every
-            subframe;
-      \item Downlink reference signals: they measure the channels and are key to MIMO.
-            The UEs recommend the MIMO, precoding, modulation, and coding schemes.
-            The eNodeB sends the reference signals on dynamically assigned subframes
-            and resource blocks.
-\end{itemize}
+LTE-Advanced raises MIMO to $8\times8$ downlink, with up to 8 parallel layers. It also
+adds multi-user MIMO, where the eNodeB sends different streams to several mobiles (up to 4)
+on the same resources, using spatial separation by beamforming. The eNodeB can switch
+between single-user and multi-user MIMO in every subframe. MIMO needs good knowledge of
+the channel, so the downlink reference signals are key: the UEs measure them and recommend the
+precoding, modulation, and coding schemes to the eNodeB.
 
 \subsubsection{Relaying}
 
-A Relay Node (RN) extends the coverage area of an eNodeB. It receives, demodulates,
-and decodes the data from a UE. It applies error correction as needed. Then it
-transmits a new signal to the base station. In the other direction, the RN serves
-the UEs at the edge of the cell. The eNodeB that serves the RN is the donor eNodeB.
-An RN works like a new base station with a smaller cell radius. It can use
-out-of-band frequencies (different from the donor link) or in-band frequencies (the
-same as the donor link).
+A Relay Node (RN) extends the coverage of an eNodeB without a cable to it. It receives,
+demodulates, and decodes the data from a UE, applies error correction, and then sends a
+new, clean signal to the base station (and the other way round). This differs from a repeater, which only
+amplifies the noise together with the signal. The eNodeB that serves the RN is the donor
+eNodeB. The RN looks like a base station with a smaller cell to the UEs at the edge, and
+like a UE to the donor. The backhaul to the donor uses the radio, either in the same
+frequencies as the access (in-band, which saves spectrum but needs care to avoid
+self-interference), or in other frequencies (out-of-band). It is a cheaper way to
+cover holes and edges than a full site.
 
 \subsubsection{Heterogeneous networks}
 
-It is increasingly difficult to meet the data demand in densely populated areas.
-Two types of cells help:
+It is increasingly difficult to meet the data demand in densely populated areas by
+adding macro sites alone, and also hard to find more spectrum. The remaining way is
+to make the cells smaller, so that the spectrum is reused more often:
 
 \begin{itemize}
-      \item Small cells: low-power access nodes. They work in licensed or unlicensed
-            spectrum. The range is from $10\,\mathrm{m}$ to several hundred meters,
-            indoors or outdoors. They suit low-speed or stationary users;
-      \item Macro cells: they give the typical cellular coverage. The range is several
-            kilometers. They suit highly mobile users.
+      \item Small cells: low-power access nodes, in licensed or unlicensed spectrum, with
+            a range of from about $10\,\mathrm{m}$ to a few hundred metres, indoors or outdoors. They
+            suit low-speed or stationary users and hotspots;
+      \item Macro cells: they give the typical cellular coverage, with a range of several
+            kilometres, and suit highly mobile users.
 \end{itemize}
 
-A femtocell is a low-power, short-range, self-contained base station. It is easy to
-deploy in residential homes and uses the home broadband line for backhaul. It also
-exists in enterprise or metropolitan locations. In the diagram, the femtocell access
-point (radius of several meters) connects through a DSL or Fiber To The Home (FTTH)
-line to the Internet. A femtocell gateway links the Internet to the operator macrocell
-system. The base station of the macrocell has a radius of several kilometers.
-
-Network densification is the use of many small cells. Its issues are handovers,
-frequency reuse, QoS, and security. A network of large and small cells is a
-Heterogeneous Network (HetNet).
+A femtocell is a low-power, short-range, self-contained base station that is easy to deploy in
+homes and uses the home broadband line for backhaul. A femtocell gateway links these to
+the operator core. A network that mixes large and small cells is a Heterogeneous Network
+(HetNet). Network densification brings new issues: handovers (users cross small cells
+quickly), interference (a small cell inside the macro coverage reuses the same
+spectrum), backhaul for many sites, QoS, and security. The coordination mechanisms below
+address the interference.
 
 \subsubsection{Coordinated multipoint transmission and reception}
 
-Release 8 provides ICIC. Small cells create new interference problems. Release 10
-provides enhanced ICIC to manage them. Release 11 implements Coordinated Multipoint
-transmission and reception (CoMP). CoMP controls the scheduling across distributed
-antennas and cells. It has three modes:
+Release 8 provides ICIC. Small cells create new interference problems, so Release 10 provides
+enhanced ICIC. Release 11 goes further with Coordinated Multipoint transmission and
+reception (CoMP): the interference between cells is turned into a useful signal by
+coordinating several cells that cooperate for the same users. It has three modes:
 
 \begin{itemize}
-      \item Coordinated scheduling and coordinated beamforming (CS/CB): the cells steer
-            the antenna beam nulls and main lobes;
-      \item Joint processing (JT): several transmission points send data to the same UE
-            at the same time;
-      \item Dynamic point selection (DPS): several transmission points are available,
-            but only one transmits at a time.
+      \item Coordinated scheduling and coordinated beamforming: the cells coordinate their
+            transmissions, and steer beam nulls towards the users of the others so that
+            they interfere less;
+      \item Joint transmission: several transmission points send data to the same UE at
+            the same time, so that the signals add up at the UE, and the cell-edge user
+            benefits instead of suffering;
+      \item Dynamic point selection: several transmission points are available, but only one
+            transmits at a time, chosen as the best at that moment.
 \end{itemize}
+
+CoMP needs fast links between the cooperating cells, which is a reason why it is hard to
+deploy in practice.
 
 \subsubsection{Other enhancements}
 
-\begin{itemize}
-      \item Traffic offload: the network diverts traffic onto non-LTE networks, for
-            example a local Wi-Fi network;
-      \item Adjustable capacity and interference coordination;
-      \item Enhancements for machine-type communications;
-      \item Dynamic adaptation of the TDD configuration: the network can follow
-            traffic fluctuations.
-\end{itemize}
+Other enhancements include traffic offload to non-LTE networks, such as local Wi-Fi,
+to relieve the cellular network, adjustable capacity and interference coordination,
+support for machine-type communications (which prepares the IoT variants of
+cellular), and dynamic adaptation of the TDD configuration, so that the network follows
+traffic fluctuations.
 
 \subsubsection{Voice over LTE}
 
-The GSM Association is the main trade association of the cellular industry. Its
-documents give extra specifications for issues that the 3GPP specifications leave as
-implementation options. It defined the profiles and services for VoLTE.
-
-VoLTE uses the IP Multimedia Subsystem (IMS) to control the delivery of voice over IP
-streams. IMS is not part of LTE. It is a separate network, and it mainly handles
-signaling.
-
-The GSM Association also specifies services beyond voice in the Rich Communication
-Services (RCS): video calls, instant messaging, chat, and file transfer.
+There is a problem with voice. LTE has no circuit-switched domain, but voice was the
+main service of cellular networks, and it must keep working with good quality, low
+delay, handover, and emergency calls. The first solution, circuit-switched fallback
+(CSFB), moves the phone to 2G or 3G when a call starts or arrives. It works but delays
+the call set-up and uses the old networks. The solution in the long term is VoLTE: the voice is
+carried as IP packets on a bearer with guaranteed bit rate and a low-delay QoS class, and the
+call is controlled by the IP Multimedia Subsystem (IMS), based on SIP signalling. IMS is not
+part of LTE. It is a separate network of servers that mainly handles the signalling and the
+services of a call. The GSM Association, the main trade association of the cellular
+industry, defined the profiles and services for VoLTE, so that operators and
+manufacturers interoperate on options that the 3GPP specifications leave open. The same
+association specifies services beyond voice in the Rich Communication Services (RCS): video
+calls, instant messaging, chat, and file transfer.

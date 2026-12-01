@@ -17,6 +17,13 @@ Wireless transmission has three common forms:
       \item Laser transmission.
 \end{itemize}
 
+Wireless means that the signal travels through open space instead of a cable. This one
+change explains almost everything in the rest of the course. A cable is a private,
+protected channel: only the two ends touch it, and its properties barely change. Open
+space is shared by everyone, it changes with weather, movement and obstacles, and it
+gives no isolation between users. Most wireless techniques exist to cope with these
+three facts: errors, sharing, and mobility.
+
 \subsubsection{Advantages and disadvantages}
 
 Advantages of wireless transmission:
@@ -31,7 +38,8 @@ Advantages of wireless transmission:
             (LAN), Wide Area Networks (WAN), and satellite networks.
 \end{itemize}
 
-Disadvantages of wireless transmission:
+Disadvantages of wireless transmission (all of them follow from the shared, open
+medium):
 
 \begin{itemize}
       \item Higher Bit Error Rate (BER): the BER is the fraction of received bits that
@@ -44,6 +52,12 @@ Disadvantages of wireless transmission:
       \item Licensing: wireless transmission can need a licence or compliance with the
             rules of spectrum usage.
 \end{itemize}
+
+A high BER changes how protocols are designed. A protocol built for a wired link, such
+as TCP, assumes that a lost packet means congestion, and it slows down. On a wireless
+link the packet is often lost because of a bad moment in the channel. Slowing down then
+only wastes capacity. This is why wireless links add their own retransmissions and error
+correction below the transport layer.
 
 \subsection{Electromagnetic spectrum}
 
@@ -81,6 +95,12 @@ c = \lambda f
 Example: for $f = 2.4\,\mathrm{GHz}$, the wavelength is
 $\lambda = 3 \times 10^{8} / 2.4 \times 10^{9} = 0.125\,\mathrm{m}$.
 
+The wavelength matters because it sets the scale at which the wave interacts with the
+world. An antenna works well when its size is a fraction of the wavelength, so low
+frequencies need large antennas and high frequencies allow small ones. An obstacle
+affects a wave strongly when it is larger than the wavelength. A wall blocks a
+millimetre wave easily, while a long wave simply goes around buildings and hills.
+
 \subsubsection{Transmission bands}
 
 By convention, the spectrum has several transmission bands. In order of increasing
@@ -89,6 +109,11 @@ waves, microwaves, infrared, visible light, ultraviolet, X-rays, and gamma rays.
 
 In general, lower frequencies penetrate objects better and reach longer distances. But
 they provide less bandwidth. Higher frequencies give more bandwidth but a shorter range.
+Two reasons explain this. First, the loss over distance grows with frequency (see the
+path loss equation below). Second, a channel of a given relative width is wider in hertz
+at high frequency: a $1\%$ slice of $100\,\mathrm{MHz}$ is $1\,\mathrm{MHz}$, while a
+$1\%$ slice of $10\,\mathrm{GHz}$ is $100\,\mathrm{MHz}$. This trade-off between range
+and capacity drives the choice of bands in every generation of cellular networks.
 
 \begin{itemize}
       \item Radio waves: the lowest part of the spectrum. Low frequencies have a long
@@ -101,52 +126,23 @@ they provide less bandwidth. Higher frequencies give more bandwidth but a shorte
             It serves for short-range systems, normally indoors.
 \end{itemize}
 
-\paragraph{Radio bands.}
-
-\begin{center}
-\small
-\begin{tabular}{@{}lll@{}}
-\toprule
-Frequency & Band & Main applications \\
-\midrule
-$< 3\,\mathrm{kHz}$ & Extremely Low Frequency (ELF) & Submarine communications \\
-$3$ to $30\,\mathrm{kHz}$ & Very Low Frequency (VLF) & Marine communications \\
-$20$ to $300\,\mathrm{kHz}$ & Long Wave (LW) & AM radio \\
-$300\,\mathrm{kHz}$ to $3\,\mathrm{MHz}$ & Medium Wave (MW) & AM radio \\
-$3$ to $30\,\mathrm{MHz}$ & Short Wave (SW) & AM radio \\
-$30$ to $300\,\mathrm{MHz}$ & Very High Frequency (VHF) & FM radio; TV \\
-$300\,\mathrm{MHz}$ to $3\,\mathrm{GHz}$ & Ultra High Frequency (UHF) &
-TV; cellular telephony \\
-$3$ to $30\,\mathrm{GHz}$ & Super High Frequency (SHF) & Satellites \\
-$30$ to $300\,\mathrm{GHz}$ & Extra High Frequency (EHF) & Satellites; radars \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\paragraph{Microwave bands.}
-
-\begin{center}
-\small
-\begin{tabular}{@{}lll@{}}
-\toprule
-Frequency & Band & Main applications \\
-\midrule
-$0.4$ to $1.5\,\mathrm{GHz}$ & L & Broadcasting; cellular \\
-$1.5$ to $5.2\,\mathrm{GHz}$ & S & Cellular; wireless LAN \\
-$3.9$ to $6.2\,\mathrm{GHz}$ & C & Satellites \\
-$5.2$ to $10.9\,\mathrm{GHz}$ & X & Fixed wireless; satellites \\
-$10.9$ to $36\,\mathrm{GHz}$ & K & Fixed wireless; satellites \\
-$36$ to $46\,\mathrm{GHz}$ & Q & Fixed wireless \\
-$46$ to $56\,\mathrm{GHz}$ & V & Fixed wireless \\
-$56$ to $100\,\mathrm{GHz}$ & W & Fixed wireless \\
-\bottomrule
-\end{tabular}
-\end{center}
+The radio part is split into named bands, from the very low frequencies
+(kHz, used for submarine and marine communication) through the AM and FM broadcast
+bands, to the UHF and SHF bands (hundreds of MHz to tens of GHz). Cellular telephony,
+Wi-Fi, Bluetooth, and most IoT radios sit in the upper UHF and lower SHF range, roughly
+from $0.4$ to $6\,\mathrm{GHz}$. This is a compromise: the frequencies are high enough
+for small antennas and useful bandwidth, and low enough to cross walls and cover
+reasonable distances. Satellites and fixed links use higher microwave bands, where the
+beams are narrow and the bandwidth is large, but where line of sight is needed. Newer
+systems (5G millimetre waves) move even higher to get more bandwidth, at the price of
+range and penetration.
 
 \subsubsection{Spectrum regulation}
 
-The spectrum is a limited resource. Regulation minimises interference between users.
-The regulators are:
+The spectrum is a limited resource, and the physics does not allow two transmitters to
+use the same frequency in the same place at the same time without damaging each other.
+Regulation exists to prevent this and to share the spectrum among very different
+services (broadcast, military, aviation, mobile, satellites). The regulators are:
 
 \begin{itemize}
       \item International: the International Telecommunication Union (ITU) and the
@@ -155,9 +151,10 @@ The regulators are:
             USA and ANACOM in Portugal.
 \end{itemize}
 
-A national regulator publishes a frequency allocation chart. The chart of the United
-States (National Telecommunications and Information Administration) assigns every part
-of the spectrum, from very low to very high frequencies, to radio services.
+A national regulator publishes a frequency allocation chart that assigns every part of
+the spectrum to one or more radio services. Because radio waves cross borders, the ITU
+coordinates the broad allocation worldwide, and each country then fills in the details.
+This is why a phone sold in one region sometimes lacks bands used in another.
 
 Spectrum management includes these elements:
 
@@ -166,8 +163,13 @@ Spectrum management includes these elements:
             other public uses;
       \item Commercial bands: regulators assign the frequencies by public auction or by
             other political and commercial policies;
-      \item Unlicensed bands: anyone can use them. Example: $2.4\,\mathrm{GHz}$, used by
-            IEEE 802.11 (Wi-Fi) and Bluetooth;
+      \item Unlicensed bands: anyone can use them if the device respects the power limits.
+            Example: $2.4\,\mathrm{GHz}$, used by IEEE 802.11 (Wi-Fi) and Bluetooth. The
+            price of free access is that nobody protects you from interference by
+            other users of the same band, so the technologies in these bands need
+            robust access rules (see the WLAN and PAN sections). A licensed band is the
+            opposite: the operator pays for exclusive use and can plan the network so
+            that interference is controlled, which is why cellular operators value it;
       \item Power limits: a maximum power for antennas;
       \item Other issues: frequency pollution, reservation policies that differ between
             countries, and the possible future use of whitespace radios (radios that use
@@ -187,6 +189,11 @@ Path loss is the attenuation of the signal as a function of the distance $r$ bet
 the transmitter and the receiver. The received power is proportional to $r^{-2}$.
 The signal spreads over a sphere of area $4\pi r^{2}$, so the power per unit area
 falls with $r^{2}$. Other factors besides distance also affect the received power.
+
+A useful picture is a balloon being inflated: the same amount of paint is spread over a
+larger and larger surface, so each patch is thinner. Note that the signal is not
+absorbed in free space. The energy is only diluted. An antenna with a finite size
+captures only a small patch of the sphere, and this is why the received power falls.
 
 The Friis free-space equation gives the loss for isotropic antennas:
 
@@ -211,6 +218,17 @@ Example: $f = 2400\,\mathrm{MHz}$ and $r = 0.1\,\mathrm{km}$.
 \end{enumerate}
 
 If the distance doubles, the loss increases by $20\log_{10}2 \approx 6\,\mathrm{dB}$.
+The same holds for the frequency: doubling $f$ costs another $6\,\mathrm{dB}$. This is
+the quantitative reason why higher bands have a shorter range. The $\lambda$ in the
+equation does not mean that the physical medium absorbs high frequencies more. It
+comes from the receiving antenna, whose effective area shrinks with $\lambda^{2}$.
+
+Decibels are used because losses along a path multiply, and logarithms turn products
+into sums. Total loss in dB is the sum of the individual terms, which makes link
+budgets easy: transmit power plus antenna gains minus losses must stay above the
+minimum power the receiver needs (its sensitivity). Real environments have an exponent
+larger than 2 (often 3 to 4 indoors or in cities), so the real loss grows faster than
+in free space.
 
 \subsubsection{Doppler effect}
 
@@ -224,6 +242,13 @@ For a speed $v$ along the line between the two nodes, the shift is
 $f_d = v f / c$. Example: $v = 100\,\mathrm{km/h} = 27.78\,\mathrm{m/s}$ and
 $f = 2\,\mathrm{GHz}$ give
 $f_d = 27.78 \times 2 \times 10^{9} / (3 \times 10^{8}) \approx 185\,\mathrm{Hz}$.
+
+An everyday analogy is the siren of an ambulance: the pitch is higher as it approaches
+and lower as it leaves. For radio, the shift is small compared with the carrier, but it
+is large compared with the narrow subcarrier spacing of some systems. A receiver that
+does not compensate for it loses the alignment of its channels. This is one reason why
+high-speed mobility is harder for systems with narrow channels, and why the designers of
+a cellular standard fix the channel spacing with the Doppler shift in mind.
 
 \subsubsection{Multipath propagation}
 
@@ -248,6 +273,22 @@ Multipath has these effects:
             a receiver that has no direct line of sight.
 \end{itemize}
 
+Consider a receiver that gets the direct signal and one reflection that travelled
+$30\,\mathrm{m}$ farther. The extra delay is $30/(3\times10^{8}) = 100\,\mathrm{ns}$.
+If the system sends one symbol every $10\,\mathrm{ns}$ (a $100\,\mathrm{Mbaud}$ rate),
+the echo of one symbol lands on top of the next ten symbols. If it sends one symbol
+every $10\,\mu\mathrm{s}$, the echo is only a small fraction of the symbol duration and
+causes little ISI. So the higher the symbol rate, the worse the ISI. This is the main
+motivation for the techniques that appear later in the course: spreading the signal
+(CDMA, DSSS), splitting it into many slow parallel subcarriers (OFDM, used in Wi-Fi and
+LTE), and equalisation.
+
+Another effect is fast fading. When the copies are in phase, they add and the signal is
+strong. When they are in opposite phase, they cancel and the signal collapses (a fade).
+Moving by a fraction of a wavelength is enough to go from one situation to the other.
+Fades are narrow in space, so a receiver with two antennas placed apart (diversity) is
+unlikely to be in a fade on both at once.
+
 \subsubsection{Line-of-sight communication and the Fresnel zone}
 
 LoS needs more than a straight line between the antennas. Around the line is an
@@ -257,8 +298,16 @@ to the two antennas. Obstacles that enter this zone degrade the link, even if th
 not block the straight line. The Earth
 surface and the terrain can enter the zone.
 
-Some technologies, for example laser links, do not suffer from these problems. They
-have their own problems.
+The reason is that the wave does not travel as a thin ray. Part of the energy passes
+around the line, and reflections from objects near the line can arrive half a
+wavelength out of phase with the direct signal and cancel it. The first Fresnel zone is
+the region where such paths differ by less than half a wavelength. A common design
+rule is to keep at least about $60\%$ of its radius clear. This is why long point-to-point
+links need antennas on high masts, not just a visible path.
+
+Some technologies, for example laser links, do not suffer from these problems because
+their beam is extremely narrow. They have their own problems: they need precise
+alignment, and fog, rain and dust block them.
 
 \subsubsection{Signal strength and data rate}
 
@@ -277,6 +326,16 @@ where:
       \item $H$: the channel bandwidth (Hz);
       \item $S/N$: the signal-to-noise power ratio, as a linear ratio and not in dB.
 \end{itemize}
+
+Read the formula as a statement about two resources. Bandwidth multiplies the capacity
+directly: twice the bandwidth, twice the capacity. Power only helps logarithmically:
+at high SNR, doubling the signal power adds only one bit per hertz. It follows that,
+when spectrum is available, it is more effective to widen the channel than to shout
+louder. It also explains why far-away users get lower rates (lower SNR) and why a
+cellular system gives each user a modulation that fits the current SNR.
+
+Shannon's result is a ceiling, not a recipe. It says that error-free communication is
+possible at any rate below $W$ with suitable coding, and impossible above it.
 
 Example: $H = 1\,\mathrm{MHz}$ and $S/N = 30\,\mathrm{dB}$.
 
@@ -299,6 +358,12 @@ continuous values in time. It can take any value between a minimum and a maximum
 When noise adds to the signal, the receiver cannot separate the two, or can separate
 them only with difficulty. Modulation reduces this limitation.
 
+The reason for modulation is practical. A baseband signal such as voice (a few kHz)
+cannot be radiated efficiently, since the antenna would need to be kilometres long,
+and every transmitter would use the same frequencies. Shifting the signal onto a
+carrier at a high frequency solves both: the antenna is small, and each transmitter
+picks its own carrier.
+
 \subsubsection{Analog modulation}
 
 An analog signal modulates a carrier wave. Modulation modifies one property of the
@@ -311,7 +376,9 @@ carrier. The two examples are:
       \item Frequency Modulation (FM): the modulating signal $x(t)$ changes the
             frequency of the carrier. The signal is
             $s(t) = A\cos\left(2\pi f t + \int x(t)\,dt\right)$. FM resists noise
-            better than AM.
+            better than AM. Noise mostly adds random amplitude variations, and an
+            FM receiver ignores the amplitude, because the information is in the
+            frequency. FM pays for this with a wider bandwidth.
 \end{itemize}
 
 \subsubsection{Digital transmission}
@@ -325,6 +392,12 @@ specific points in time. Advantages:
       \item Efficient use of the spectrum: compression techniques reduce the data.
 \end{itemize}
 
+The key idea is that the receiver only has to choose between a few known possibilities.
+A small amount of noise does not change the decision, and a repeater can regenerate a
+clean signal instead of amplifying the noise as well. Digital data also has the same
+form whether it came from voice, video or text, so a single network can carry all
+of it, and it can be compressed, encrypted, and protected with error-correcting codes.
+
 Example, voice coding: the system samples the voice signal strength at regular
 intervals. It rounds each sample to one of 16 levels (0 to 15). Each level becomes a
 4-bit group. The result is a bit stream such as \texttt{1001 1001 1010 0100 0101 0111 1001
@@ -333,7 +406,8 @@ intervals. It rounds each sample to one of 16 levels (0 to 15). Each level becom
 \subsubsection{Digital modulation}
 
 Digital modulation converts a bit stream into a continuous-time waveform. The changes
-to the carrier occur at discrete time intervals. There are three basic techniques:
+to the carrier occur at discrete time intervals. There are three basic techniques,
+one for each property of a sine wave that can be changed:
 
 \begin{itemize}
       \item Amplitude Shift Keying (ASK): binary 1 uses a waveform of amplitude $A_1$,
@@ -349,7 +423,17 @@ $\log_2 M$ bits. Example: $M = 4$ gives 2 bits per symbol, so the bit stream
 \texttt{10 01 11 00} needs only four symbols.
 
 It is possible to combine amplitudes, frequencies, and phases to send more bits in each
-physical symbol. Two rates apply:
+physical symbol. A common combination uses amplitude and phase together (QAM). Each
+allowed (amplitude, phase) pair is a point in a plane, the constellation. With few
+points the points are far apart and the receiver rarely confuses them. With many points
+the symbol carries more bits, but the points are close, so a little noise moves a
+received point to the neighbouring one and causes an error. This is the central
+trade-off of modulation: bits per symbol against robustness. Good links with high SNR
+(a user near the base station) use dense constellations and get high rates. Poor links
+use sparse ones (BPSK, QPSK) and get low rates but still work. Adaptive modulation,
+which changes the choice as the channel changes, appears in Wi-Fi, LTE and 5G.
+
+Two rates apply:
 
 \begin{itemize}
       \item Baud rate: the number of symbols per second;
@@ -365,12 +449,16 @@ C = 2B\log_{2}M
 
 Example: $B = 3000\,\mathrm{Hz}$ and $M = 4$ give
 $C = 2 \times 3000 \times 2 = 12000\,\mathrm{bit/s}$. This rate cannot exceed the
-Shannon limit, which the SNR imposes.
+Shannon limit, which the SNR imposes. Nyquist says what the bandwidth allows if the
+symbols can be told apart. Shannon says how many symbols can be told apart given the
+noise. The real limit is the smaller of the two.
 
 \subsubsection{Multiple access}
 
 Multiple access techniques let the nodes share the wireless medium. The medium is a
-limited resource, so its use must be maximised. The main techniques are Frequency
+limited resource, so its use must be maximised. Without a rule, two simultaneous
+transmissions collide and both are lost. The idea of all techniques is to separate
+users along one dimension: frequency, time, or code. The main techniques are Frequency
 Division Multiple Access (FDMA), Time Division Multiple Access (TDMA), and Code
 Division Multiple Access (CDMA).
 
@@ -393,6 +481,10 @@ channels exist for the uplink and for the downlink.
             interference. They lower the utilisation of the spectrum.
 \end{itemize}
 
+FDMA is like radio stations, each on its own frequency. It is simple and a user has
+a continuous channel, but an idle user still holds its channel, and a fixed channel
+width is inflexible.
+
 \paragraph{TDMA.}
 
 TDMA divides time into slots, and each user transmits in its own slot. There are two
@@ -406,6 +498,14 @@ variants:
             Then there are slots $1$ to $N$ for the downlink.
 \end{itemize}
 
+TDMA is like people taking turns to speak. Users must be synchronised so that their
+bursts do not overlap, and each burst is preceded by a small guard time to absorb timing
+errors. A user transmits in bursts, so the radio can sleep between slots, which saves
+battery. TDD adapts easily to asymmetric traffic by changing how many slots go to each
+direction, and it uses the channel in both directions with a single band.
+FDD is better when the two directions need continuous transmission, and it avoids
+the switching gap of TDD.
+
 \paragraph{CDMA.}
 
 CDMA comes from the spread spectrum technique, in particular Direct Sequence Spread
@@ -418,6 +518,18 @@ resists multipath interference. All CDMA-based cellular systems use it.
             own code;
       \item Reception: the receiver uses the code to extract the traffic of the user.
 \end{itemize}
+
+The best analogy is a room where many pairs hold conversations in different languages at
+once. Each listener understands only its own language, and the other conversations are
+heard as background noise. In CDMA, each data bit is multiplied by the node's
+code (a faster sequence of $\pm1$ chips), which spreads the signal. The receiver
+multiplies the sum of all signals by the same code. For the intended sender the product
+adds up to the original bit. For other senders, whose codes are orthogonal or nearly
+so, it adds up to about zero. The cost is that each user needs more bandwidth. The gain
+is that the spread signal tolerates narrowband interference and resolves multipath
+echoes, and that there is no hard limit on users: each added user only raises the
+background noise a little (capacity is soft). CDMA needs power control: a nearby user
+that transmits at full power drowns a distant one (the near-far problem).
 
 \subsection{Cellular networks}
 
@@ -433,9 +545,19 @@ different frequency channels. Cells that are far apart can use the same channels
 is frequency reuse. It gives a better use of the spectrum and increases the overall
 capacity of the network.
 
-Example from the slide: three channel sets (1, 2, 3) cover a group of hexagonal cells.
-Each cell has a different set from its neighbours. The same set reappears in cells
-that are not adjacent.
+Before cellular, a single powerful transmitter covered a whole city, and the number of
+simultaneous calls equalled the number of channels, a few dozen. Cellular replaces
+this with many low-power transmitters. Since the signal weakens with distance, a
+channel used in one cell does not disturb a cell far enough away, so the same channel
+can be reused. Capacity then grows with the number of cells, not with the spectrum.
+
+Example: three channel sets (1, 2, 3) cover a group of hexagonal cells. Each cell has a
+different set from its neighbours. The same set reappears in cells that are not
+adjacent. The group of cells that uses every set once is a cluster, and a larger
+cluster means that co-channel cells are farther apart (less interference) but each
+cell has fewer channels. The designer therefore trades interference against capacity.
+Hexagons are only an idealised shape that tiles the plane without gaps. Real cells are
+irregular.
 
 \subsubsection{System architecture}
 
@@ -465,6 +587,10 @@ Each cell has three types of logical channels. The names differ between systems.
 
 \subsubsection{Cell size trade-offs}
 
+Splitting a cell into smaller cells is the main way operators raise capacity: the same
+spectrum is reused over more, smaller areas. The cost is more base stations and more
+handoffs, since users cross boundaries more often.
+
 \begin{itemize}
       \item Bigger cells: lower frequencies give bigger cells. The network needs fewer
             cells, so the infrastructure costs less. But the maximum number of users is
@@ -488,9 +614,18 @@ Each cell has three types of logical channels. The names differ between systems.
             spectrum is optimal, but the MSCs become more complex.
 \end{itemize}
 
+Traffic is not uniform. A stadium cell is crowded during a match and the neighbouring
+cells are idle, and a city centre is busy at noon while the suburbs are busy in the
+evening. Fixed allocation wastes channels in the idle cells, and the dynamic approaches
+move capacity to where it is needed.
+
 \subsubsection{User location}
 
-Each mobile terminal registers with one MSC as its home area. Each MSC keeps two
+The network must know roughly where a terminal is, otherwise it cannot deliver a call.
+Asking every cell (paging everywhere) is wasteful, and tracking the exact cell at all
+times costs signalling and battery. The compromise is that the terminal reports its
+position when it changes area, and the network pages only in the last known area. Each
+mobile terminal registers with one MSC as its home area. Each MSC keeps two
 databases:
 
 \begin{itemize}
@@ -499,6 +634,11 @@ databases:
       \item Visitor Location Register (VLR): has data on the users of other MSCs that are
             temporarily in the area of this MSC.
 \end{itemize}
+
+The home register is a permanent record of the subscriber (identity, services,
+current location pointer). The visitor register is a temporary copy that the visited
+area creates, so that it does not have to query the distant home network for every
+call.
 
 Since LTE/4G, these functions are consolidated with others. The LTE Home Subscriber
 Service (HSS) combines the HLR with the Authentication Centre (AuC). This increases the
@@ -521,6 +661,14 @@ When a call for a mobile terminal arrives:
 Handoff (or handover) is the change of BS during a call. It occurs when the terminal
 moves from one cell to another, when the quality of the connection to the BS changes, or
 both.
+
+Without handoff, a call would drop when the user leaves the coverage of the first BS.
+The network or the terminal measures the signal from the current and neighbouring BSs.
+When a neighbour is clearly better (usually with some hysteresis, a margin that avoids
+bouncing between two cells at the border) the network moves the call: it reserves
+resources in the new cell, tells the terminal to switch, and reroutes the traffic
+through the new BS. The measurements are what trigger the decision, and the decision
+must be taken before the old link becomes too weak.
 
 Handoff is more difficult for users that cross cell boundaries at high speed. It needs
 a fast response from the network. Multilayer cellular networks (microcells inside
